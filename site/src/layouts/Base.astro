@@ -15,14 +15,14 @@ const meta = getMeta();
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const fullTitle =
   title === "SafeZone"
-    ? "SafeZone: crime statistics for every police station in South Africa"
-    : `${title} | SafeZone`;
+    ? "SafeZone Atlas: a profile of every area in South Africa"
+    : `${title} | SafeZone Atlas`;
 const current = Astro.url.pathname;
 const nav = [
-  { href: url(""), label: "Search" },
+  { href: url(""), label: "Explore" },
   { href: url("compare/"), label: "Compare" },
   { href: url("province/"), label: "Provinces" },
-  { href: url("about/"), label: "Methodology" },
+  { href: url("about/"), label: "Sources and methods" },
 ];
 ---
 
@@ -35,7 +35,7 @@ const nav = [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical.href} />
     <link rel="icon" href={url("favicon.svg")} type="image/svg+xml" />
-    <meta name="theme-color" content="#1757ac" />
+    <meta name="theme-color" content="#0f5c63" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -53,7 +53,7 @@ const nav = [
       <div class="inner">
         <a class="brand" href={url("")}>
           <img src={url("favicon.svg")} alt="" width="24" height="24" />
-          SafeZone
+          SafeZone <span style="color:var(--accent)">Atlas</span>
         </a>
         <nav aria-label="Main">
           {nav.map((n) => (
@@ -70,8 +70,9 @@ const nav = [
     <footer class="site-footer">
       <div class="inner">
         <span>
-          Source: SAPS crime statistics {meta.years[0]} to{" "}
-          {meta.partial ? `${meta.partial.year} (partial)` : meta.latest_year}. Data refreshed{" "}
+          Sources: SAPS crime statistics {meta.years[0]} to{" "}
+          {meta.partial ? `${meta.partial.year} (partial)` : meta.latest_year}, Stats SA, IEC, MindEarth
+          SUPR-NTL, WorldPop, OpenStreetMap, Municipal Money. Data refreshed{" "}
           {new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "medium" })}.
         </span>
         <span>

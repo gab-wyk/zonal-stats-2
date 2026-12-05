@@ -63,3 +63,14 @@ OpenStreetMap Nominatim forbids autocomplete. v2 only geocodes on submit, rate-l
 ## Data that could not be verified here
 
 `safezone/nightlights.py` was written against SUPR-NTL's published layout but could not be run during development, because the host was unreachable. Its first run is the `nightlights.yml` workflow, which opens a pull request for review.
+
+## Area profiles (December 2026)
+
+The site moved from a crime-statistics lookup to an area profile. The page unit stays the police precinct: it is the smallest area with crime figures, every other dataset can be summarised to it, and all existing URLs keep working.
+
+- **Outlines.** SAPS precinct polygons come from the CSIR's public ArcGIS service. When they can't be fetched, each area is the land nearest its station (Voronoi), clipped to South Africa's outline, and the site says "approximate".
+- **People.** Census 2022 is not published by precinct, and its household-services questions were withheld below municipal level, so residents per precinct are a sum of WorldPop's 100 m grid.
+- **Amenities.** One Overpass query for the whole country; each place is assigned to the precinct containing it and counted again if within 1 km of the station.
+- **Municipality.** Derived from the station's IEC ward id (the first five digits encode the municipality), so no municipal boundary file is needed.
+- **Maps.** One `areas.geojson` (polygons plus the figures maps colour by) serves both the national explore map and each profile map. Choropleths use one-hue ramps in fixed fifths; safety keeps the tier colours.
+- Every new source is optional: the pipeline and site build without it, and the page says when a figure arrives with the next refresh.

@@ -531,7 +531,7 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
 
     electoral: pd.DataFrame = canonical["electoral"]
     if len(electoral):
-        from .municipal import station_municipalities
+        from .municipal import METRO_NAMES, station_municipalities
 
         codes = station_municipalities(electoral).set_index("station_id")["code"]
         by_code = {c: g.sort_values("year") for c, g in audit.groupby("code")} if audit is not None else {}
@@ -544,7 +544,7 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
             g = by_code.get(code)
             out["municipality"][sid] = {
                 "code": code,
-                "name": str(g["name"].iloc[-1]) if g is not None else None,
+                "name": str(g["name"].iloc[-1]) if g is not None else METRO_NAMES.get(code),
                 "audit": [
                     {
                         "year": int(r.year),

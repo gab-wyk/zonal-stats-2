@@ -36,6 +36,17 @@ METRO_PREFIXES = {
     "79900": "TSH",
 }
 
+METRO_NAMES = {
+    "CPT": "City of Cape Town",
+    "BUF": "Buffalo City",
+    "NMA": "Nelson Mandela Bay",
+    "MAN": "Mangaung",
+    "ETH": "eThekwini",
+    "EKU": "City of Ekurhuleni",
+    "JHB": "City of Johannesburg",
+    "TSH": "City of Tshwane",
+}
+
 # Fallback labels for Auditor-General outcome codes, used when the API gives none.
 OPINIONS = {
     "unqualified_emphasis_of_matter": "Unqualified with findings",

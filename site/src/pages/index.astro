@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Delta from "../components/Delta.astro";
-import { getIndex, getMeta } from "../lib/data";
+import { getIndex, getMeta, getStation } from "../lib/data";
 import { monthRange, num } from "../lib/format";
 import { stationUrl, url } from "../lib/paths";
 
@@ -15,23 +15,27 @@ const partial = meta.partial;
 const scored = index.filter((r) => r.yoy !== null && (r.total ?? 0) >= 500 && (r.total_prev ?? 0) >= 500);
 const risers = [...scored].sort((a, b) => (b.yoy ?? 0) - (a.yoy ?? 0)).slice(0, 5);
 const fallers = [...scored].sort((a, b) => (a.yoy ?? 0) - (b.yoy ?? 0)).slice(0, 5);
-const tiers = meta.model.tiers;
-const description = `Look up crime statistics for any South African address: the nearest SAPS police station's risk tier, ${meta.years.length}-year trend and every crime category, updated with each SAPS release.`;
+const brightest = index
+  .map((r) => ({ ...r, lights: getStation(r.id).lights?.mean_5km ?? null }))
+  .filter((r) => r.lights !== null)
+  .sort((a, b) => (b.lights ?? 0) - (a.lights ?? 0))
+  .slice(0, 8);
+const description = `A profile of any South African area: night-time activity, people, amenities, local government and SAPS crime statistics for all ${meta.station_count} police precincts, with maps.`;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: "SafeZone",
+  name: "SafeZone Atlas",
   url: new URL(url(""), Astro.site).href,
   description,
 };
 ---
 
 <Base title="SafeZone" description={description} jsonLd={jsonLd}>
-  <section style="max-width:44rem">
-    <h1>How safe is the area around an address?</h1>
-    <p class="muted">
-      Official SAPS crime statistics for all {num(meta.station_count)} police stations in South Africa,{" "}
-      {meta.years[0]} to {partial ? monthRange(partial.first_month, partial.last_month) : meta.latest_year}.
+  <section style="max-width:48rem">
+    <h1>Know any area in South Africa</h1>
+    <p class="lede">
+      Night-time activity, people, everyday amenities, local government and safety for all{" "}
+      {num(meta.station_count)} police precincts, on one map.
     </p>
 
     <form id="search-form" role="search" autocomplete="off" class="card" style="margin-top:1rem">
@@ -58,14 +62,72 @@ const jsonLd = {
         </button>
       </div>
       <p id="search-help" class="small muted" style="margin:.5rem 0 0">
-        Station names match as you type. Addresses are looked up with OpenStreetMap when you press Search.
+        Area names match as you type. Addresses are looked up with OpenStreetMap when you press Search.
       </p>
       <div id="status" role="status" aria-live="polite" class="small" style="margin-top:.5rem"></div>
       <ul id="results" class="results" aria-label="Search results"></ul>
     </form>
   </section>
 
-  <h2>South Africa, {meta.latest_year}</h2>
+  <h2>Explore the map</h2>
+  <div class="explore">
+    <section class="card map-card" aria-label="Map of South Africa's police precincts">
+      <div class="map-bar" role="group" aria-label="Colour the map by">
+        <span class="small muted">Colour areas by</span>
+        <button type="button" class="toggle" data-metric="lights" aria-pressed="true">
+          Night-time activity
+        </button>
+        <button type="button" class="toggle" data-metric="density" aria-pressed="false">
+          Population density
+        </button>
+        <button type="button" class="toggle" data-metric="amenities" aria-pressed="false">
+          Amenities
+        </button>
+        <button type="button" class="toggle" data-metric="tier" aria-pressed="false">
+          Safety tier
+        </button>
+        <button type="button" class="toggle" data-metric="turnout" aria-pressed="false">
+          Voter turnout
+        </button>
+      </div>
+      <div
+        id="explore-map"
+        class="map tall"
+        role="region"
+        aria-label="Map of police precincts, coloured by the measure chosen above. Every area is also listed on the province pages."
+      >
+        <p class="muted small" style="padding:1rem">
+          The map loads when you scroll to it.
+        </p>
+      </div>
+      <div class="map-foot">
+        <span class="scale" id="legend"></span>
+        <span>
+          {meta.area?.method === "approximate" ? "Area outlines are approximate. " : ""}Map data ©{" "}
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by{" "}
+          <a href="https://openfreemap.org">OpenFreeMap</a>.
+        </span>
+      </div>
+    </section>
+    <aside>
+      <div class="card" id="hover-panel" aria-live="polite">
+        <h3>Point at an area</h3>
+        <p class="small muted">Its figures show here. Click it to open the full area profile.</p>
+      </div>
+      <div class="card">
+        <h3>Brightest areas at night</h3>
+        <ol class="small" style="margin:0;padding-left:1.2rem">
+          {brightest.map((r) => (
+            <li>
+              <a href={stationUrl(r.id)}>{r.name}</a> <span class="muted">{r.province}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </aside>
+  </div>
+
+  <h2>Safety across South Africa, {meta.latest_year}</h2>
   <section class="grid grid-4">
     <div class="card tile">
       <div class="label">17 serious crimes</div>
@@ -99,29 +161,6 @@ const jsonLd = {
       </div>
     )}
   </section>
-
-  <h2>Every station on the map</h2>
-  <div class="card">
-    <div class="chips" style="margin-bottom:.75rem" aria-label="Risk tiers">
-      {tiers.map((t) => (
-        <span class={`tier tier-${t.key}`}>{t.label}</span>
-      ))}
-    </div>
-    <div
-      id="map"
-      class="map"
-      role="region"
-      aria-label="Map of police stations coloured by risk tier. The same stations are listed on the province pages."
-    >
-      <p class="muted small" style="padding:1rem">
-        The map loads when you scroll to it.
-      </p>
-    </div>
-    <p class="small muted" style="margin-top:.5rem">
-      Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by{" "}
-      <a href="https://openfreemap.org">OpenFreeMap</a>.
-    </p>
-  </div>
 
   <div class="grid grid-2" style="margin-top:1rem">
     <div class="card">
@@ -200,7 +239,12 @@ const jsonLd = {
 
 <script>
   import { initSearch } from "../scripts/search";
-  import { lazyMap } from "../scripts/map";
+  import { lazyExplore } from "../scripts/areamap";
   initSearch();
-  lazyMap(document.getElementById("map"));
+  lazyExplore(document.getElementById("explore-map"), {
+    buttons: [...document.querySelectorAll<HTMLButtonElement>(".map-bar [data-metric]")],
+    legend: document.getElementById("legend"),
+    panel: document.getElementById("hover-panel"),
+    initial: "lights",
+  });
 </script>

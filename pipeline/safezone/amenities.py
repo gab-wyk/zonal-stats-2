@@ -1,7 +1,7 @@
 """Everyday amenities in and around each precinct, from OpenStreetMap.
 
 One Overpass API query fetches schools, health facilities, pharmacies, food
-shops, public transport stops, parks, libraries and police stations for the
+shops, public transport stops, parks and libraries for the
 whole country. Each one is assigned to the precinct that contains it, and
 counted again if it lies within ``NEAR_KM`` of the police station (a rough
 "walkable centre").
@@ -42,7 +42,6 @@ CATEGORIES: dict[str, tuple[str, list[tuple[str, tuple[str, ...]]]]] = {
     "transport": ("Bus and taxi stops", [("highway", ("bus_stop",)), ("amenity", ("bus_station", "taxi"))]),
     "parks": ("Parks", [("leisure", ("park",))]),
     "libraries": ("Libraries", [("amenity", ("library",))]),
-    "police": ("Police stations", [("amenity", ("police",))]),
 }
 LABELS = {k: v[0] for k, v in CATEGORIES.items()}
 
