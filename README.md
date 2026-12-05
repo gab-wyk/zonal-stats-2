@@ -10,7 +10,7 @@ v2 is a ground-up rebuild of [zonal_intel](https://github.com/gab-wyk/zonal_inte
 
 |                         |                                                                                                                                                |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1,174 area profiles** | Static pages with a layered map (night lights, density, safety, turnout, amenity pins), people, amenities, local government and crime detail |
+| **1,174 area profiles** | Static pages with a layered map (night lights, density, safety, turnout, amenity pins), people, amenities, local government and crime detail   |
 | **Explore map**         | Every precinct on one national map, coloured by the measure you pick                                                                           |
 | **Search**              | Station names (including former names like Grahamstown) match instantly offline; addresses are geocoded with OpenStreetMap only when submitted |
 | **Compare**             | Up to three stations side by side; the URL holds the selection so it can be shared                                                             |
@@ -44,7 +44,7 @@ Design decisions and trade-offs are in [docs/DECISIONS.md](docs/DECISIONS.md).
 | ------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `data-refresh.yml` | Mondays, or by hand | Downloads new SAPS workbooks, ingests and checks them, and opens a pull request with the changes                                  |
 | `nightlights.yml`  | Yearly, or by hand  | Summarises MindEarth SUPR-NTL night-time light around each station and opens a pull request                                       |
-| `area-data.yml`    | Yearly, or by hand  | Precinct outlines, WorldPop population, OpenStreetMap amenities and Municipal Money audit outcomes, as a pull request              |
+| `area-data.yml`    | Yearly, or by hand  | Precinct outlines, WorldPop population, OpenStreetMap amenities and Municipal Money audit outcomes, as a pull request             |
 | `ci.yml`           | Every PR            | Ruff, pytest, data checks, `astro check`, Vitest, build, and Playwright tests with axe accessibility checks on desktop and mobile |
 | `deploy.yml`       | Push to `main`      | Builds the data and the site, and deploys to GitHub Pages                                                                         |
 
