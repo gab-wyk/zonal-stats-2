@@ -48,6 +48,11 @@ Design decisions and trade-offs are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 New data never goes live without a reviewed merge.
 
+### Repository settings these workflows need
+
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions**, for `deploy.yml`.
+2. **Settings → Actions → General → Workflow permissions: tick “Allow GitHub Actions to create and approve pull requests”**, so `data-refresh.yml` and `nightlights.yml` can open their pull requests.
+
 ## Run it locally
 
 ```bash

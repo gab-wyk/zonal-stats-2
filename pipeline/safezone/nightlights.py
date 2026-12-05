@@ -29,7 +29,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-URL = "https://data.source.coop/mindearth/supr-ntl/supr-ntl-world.zarr"
+# Source Cooperative's S3 API (its plain HTTPS host cannot list directories,
+# which zarr needs). Values as given in the dataset's README.
+S3_BUCKET = "eu-central-1.opendata.source.coop"
+S3_PREFIX = "mindearth/supr-ntl/supr-ntl-world.zarr"
+S3_REGION = "eu-central-1"
 VARIABLE = "me-DNB"
 GROUP = "0"
 RADII_KM = (1, 5)
@@ -41,13 +45,14 @@ CITATION = (
 )
 
 
-def open_dataset(url: str = URL):  # pragma: no cover - network
+def open_dataset():  # pragma: no cover - network
     import xarray as xr
-    import zarr
-    from obstore.store import HTTPStore
+    from obstore.store import S3Store
+    from zarr.storage import ObjectStore
 
-    store = zarr.storage.ObjectStore(HTTPStore.from_url(url), read_only=True)
-    return xr.open_zarr(store, group=GROUP, consolidated=False)
+    s3 = S3Store(S3_BUCKET, prefix=S3_PREFIX, region=S3_REGION, skip_signature=True)
+    # chunks=None: read only the small windows we index, without dask.
+    return xr.open_zarr(ObjectStore(s3, read_only=True), group=GROUP, consolidated=False, chunks=None)
 
 
 def circle_stats(window: np.ndarray, ys: np.ndarray, xs: np.ndarray, lat: float, lon: float) -> dict:
