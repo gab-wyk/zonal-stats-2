@@ -1,0 +1,53 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getIndex, getMeta } from "../../lib/data";
+import { num, slug } from "../../lib/format";
+import { provinceUrl } from "../../lib/paths";
+
+const meta = getMeta();
+const index = getIndex();
+const provinces = [...new Set(index.map((r) => r.province))].sort().map((p) => {
+  const rows = index.filter((r) => r.province === p);
+  return {
+    name: p,
+    stations: rows.length,
+    total: rows.reduce((a, r) => a + (r.total ?? 0), 0),
+    critical: rows.filter((r) => r.tier === "critical").length,
+  };
+});
+---
+
+<Base
+  title="Crime statistics by province"
+  description="Serious crime by province and police station in South Africa, from official SAPS statistics."
+>
+  <h1>Provinces</h1>
+  <p class="muted">
+    Serious crimes recorded in {meta.latest_year}, and how many stations in each province are in the critical
+    tier.
+  </p>
+  <div class="card table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+    <table>
+      <thead>
+        <tr>
+          <th>Province</th>
+          <th class="r">Stations</th>
+          <th class="r">Serious crimes</th>
+          <th class="r">Critical-tier stations</th>
+        </tr>
+      </thead>
+      <tbody>
+        {provinces.map((p) => (
+          <tr>
+            <td>
+              <a href={provinceUrl(slug(p.name))}>{p.name}</a>
+            </td>
+            <td class="r num">{p.stations}</td>
+            <td class="r num">{num(p.total)}</td>
+            <td class="r num">{p.critical}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</Base>

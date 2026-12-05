@@ -1,0 +1,185 @@
+---
+import Base from "../layouts/Base.astro";
+import { categoryLabel, getMeta } from "../lib/data";
+import { monthRange, num } from "../lib/format";
+
+const meta = getMeta();
+const weights = Object.entries(meta.model.weights);
+const tiers = meta.model.tiers;
+const partial = meta.partial;
+const saps = meta.sources.filter((s) => s.id.startsWith("saps-"));
+const v1 = meta.sources.find((s) => s.id === "v1-seed");
+const faq = [
+  {
+    q: "Which police station covers my address?",
+    a: "SafeZone picks the nearest police station by straight-line distance. Precinct boundaries do not always follow distance, so check the nearby stations listed on each station page.",
+  },
+  {
+    q: "How often is the data updated?",
+    a: "SAPS publishes quarterly statistics about every three months and an audited annual release once a year. A scheduled job checks for new releases every week and proposes an update.",
+  },
+  {
+    q: "Is this a professional risk assessment?",
+    a: "No. It summarises recorded crime. It is not security, insurance or investment advice.",
+  },
+];
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faq.map((f) => ({
+    "@type": "Question",
+    name: f.q,
+    acceptedAnswer: { "@type": "Answer", text: f.a },
+  })),
+};
+---
+
+<Base
+  title="Methodology and sources"
+  description="How SafeZone turns SAPS crime statistics into station risk tiers: data sources, scoring formula, known limitations."
+  jsonLd={jsonLd}
+>
+  <article style="max-width:46rem">
+    <h1>Methodology and sources</h1>
+    <p>
+      SafeZone summarises crime recorded by the South African Police Service (SAPS) at each of its
+      {num(meta.station_count)} police stations. Every number on the site is computed by an open pipeline from
+      the SAPS spreadsheets listed below.
+    </p>
+
+    <h2>Which crimes are counted</h2>
+    <p>
+      Headline figures use SAPS's <strong>17 community-reported serious crimes</strong>: contact crimes
+      (murder, sexual offences, assault, robbery), contact-related crimes (arson, malicious damage), property
+      crimes (burglary, vehicle theft, stock theft) and other serious crimes (theft, commercial crime,
+      shoplifting). Crimes found through police action, such as drug possession, are shown per station but
+      left out of the headline total, because they measure police activity as much as crime.
+    </p>
+
+    <h2>Years</h2>
+    <p>
+      SAPS reports by financial year, April to March. The latest complete year is{" "}
+      <strong>{meta.latest_year}</strong>.
+      {meta.basis.latest === "quarterly"
+        ? ` SAPS has not yet published its audited annual figures for ${meta.latest_year}, so that year is the sum of its four quarterly releases. Changes against ${meta.previous_year} compare quarterly figures with quarterly figures, so both years are counted the same way.`
+        : ""}
+    </p>
+    {partial && (
+      <p>
+        <strong>{partial.year}</strong> is in progress: {partial.months} months so far (
+        {monthRange(partial.first_month, partial.last_month)}). It is only ever compared with the same months
+        a year earlier ({monthRange(partial.previous_first_month, partial.previous_last_month)}), never with a
+        full year.
+      </p>
+    )}
+
+    <h2>Risk score and tiers</h2>
+    <p>Each station gets a severity-weighted count for {meta.latest_year}:</p>
+    <div class="card num" style="font-family:ui-monospace,monospace;font-size:.9rem">
+      score ={" "}
+      {weights.map(([k, w], i) => (
+        <span>
+          {i > 0 && " + "}
+          {w}×{categoryLabel(k).toLowerCase()}
+        </span>
+      ))}
+    </div>
+    <p style="margin-top:1rem">
+      The <strong>risk score</strong> (0 to 100) is the share of stations with a lower weighted count. Tiers
+      are the score's fifths, so each holds about one station in five:
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Tier</th>
+          <th class="r">Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tiers.map((t, i) => (
+          <tr>
+            <td>
+              <span class={`tier tier-${t.key}`}>{t.label}</span>
+            </td>
+            <td class="r num">
+              {t.min}–{tiers[i + 1] ? tiers[i + 1]!.min - 1 : 100}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>The score measures volume, not likelihood.</strong> A busy city-centre station serving hundreds
+      of thousands of people and commuters records far more crime than a rural one. Use the per-person rates
+      and the category comparison alongside it.
+    </div>
+
+    <h2>Per-person rates</h2>
+    <p>
+      Census 2022 counts people by district, not by police precinct, so rates per 100,000 people are given for
+      the station's district, province and the country, never for the station alone.
+    </p>
+
+    <h2>Renamed stations</h2>
+    <p>
+      SAPS has renamed many stations (Grahamstown is now Makhanda, East London is now Kugompo). The pipeline
+      detects a rename when a station disappears and a new one in the same district shows identical history,
+      and joins the two. Old names still find the station in search, and old links redirect.
+    </p>
+
+    {meta.nightlights && (
+      <>
+        <h2>Night-time light</h2>
+        <p>
+          Satellite night-time light within 1 km and 5 km of each station, from MindEarth's super-resolution
+          SUPR-NTL dataset ({meta.nightlights.year}). Light is a rough sign of how built-up and lit an area
+          is. Values under {meta.nightlights.lit_threshold} nW/cm²/sr count as unlit, because the source warns
+          that lower values are noisy.
+        </p>
+        <p class="small muted">
+          {meta.nightlights.citation} Licensed {meta.nightlights.license}.
+        </p>
+      </>
+    )}
+
+    <h2>Sources</h2>
+    <ul>
+      {saps.map((s) => (
+        <li>
+          SAPS {s.kind === "annual" ? "annual" : "quarterly"} release <code>{s.file}</code> ({s.first_period}{" "}
+          to {s.last_period})
+        </li>
+      ))}
+      {v1 && (
+        <li>
+          SafeZone v1 data (<a href={v1.url}>stations.json</a>): station coordinates, Census 2022 district
+          population, IEC ward results and station history before{" "}
+          {saps.find((s) => s.kind === "annual")?.first_period ?? "2015/16"}.
+        </li>
+      )}
+      <li>
+        Address search: <a href="https://nominatim.openstreetmap.org">OpenStreetMap Nominatim</a>. Map: ©
+        OpenStreetMap contributors, OpenFreeMap.
+      </li>
+    </ul>
+
+    <h2>Limitations</h2>
+    <ul>
+      <li>Recorded crime is not all crime: some crimes are rarely reported.</li>
+      <li>Quarterly figures are preliminary and SAPS revises them in its annual release.</li>
+      <li>
+        Station coordinates mark the police station, not its precinct; matching an address to the nearest
+        station is an approximation.
+      </li>
+      <li>SAPS occasionally publishes a count of −1 after reclassifying a case; these are shown as 0.</li>
+    </ul>
+
+    <h2>Questions</h2>
+    {faq.map((f) => (
+      <details>
+        <summary>{f.q}</summary>
+        <p>{f.a}</p>
+      </details>
+    ))}
+  </article>
+</Base>

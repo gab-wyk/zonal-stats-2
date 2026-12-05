@@ -1,0 +1,61 @@
+name: Refresh SAPS data
+
+# Checks SAPS for new crime-statistics workbooks every Monday. When there is
+# one, it ingests it, runs the data checks, and opens a pull request so a
+# person reviews the new numbers before they go live.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays 07:17 South African time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pipeline/pyproject.toml
+      - run: pip install -e .
+      - name: Download new SAPS workbooks
+        run: python -m safezone fetch
+      - name: Ingest
+        id: ingest
+        run: |
+          python -m safezone update | tee ../update.json
+          if git diff --quiet -- ../data/canonical; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check
+        if: steps.ingest.outputs.changed == 'true'
+        run: python -m safezone check | tee ../check.txt
+      - name: Build (smoke test)
+        if: steps.ingest.outputs.changed == 'true'
+        run: python -m safezone build
+      - name: Open pull request
+        if: steps.ingest.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: data/saps-refresh
+          delete-branch: true
+          add-paths: data/canonical
+          commit-message: "data: ingest new SAPS release"
+          title: "Data: new SAPS crime statistics release"
+          body-path: check.txt
+          labels: data

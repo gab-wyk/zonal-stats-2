@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+import { url } from "../lib/paths";
+---
+
+<Base title="Page not found" description="This page does not exist.">
+  <h1>Page not found</h1>
+  <p>The station or page you were looking for isn't here. Stations are sometimes renamed by SAPS.</p>
+  <p>
+    <a class="btn primary" href={url("")}>
+      Search for a station
+    </a>
+  </p>
+</Base>

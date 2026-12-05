@@ -1,0 +1,77 @@
+---
+import Base from "../../layouts/Base.astro";
+import TierBadge from "../../components/TierBadge.astro";
+import Delta from "../../components/Delta.astro";
+import { getIndex, getMeta } from "../../lib/data";
+import { num, slug as toSlug } from "../../lib/format";
+import { stationUrl } from "../../lib/paths";
+
+export function getStaticPaths() {
+  return [...new Set(getIndex().map((r) => r.province))].map((p) => ({
+    params: { slug: toSlug(p) },
+    props: { province: p },
+  }));
+}
+
+const { province } = Astro.props as { province: string };
+const meta = getMeta();
+const rows = getIndex()
+  .filter((r) => r.province === province)
+  .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name));
+const districts = [...new Set(rows.map((r) => r.district))].sort();
+---
+
+<Base
+  title={`Crime statistics for ${province} police stations`}
+  description={`All ${rows.length} police stations in ${province} ranked by risk score, with ${meta.latest_year} serious crime counts and year-on-year change.`}
+>
+  <h1>{province}</h1>
+  <p class="muted">
+    {rows.length} police stations in {districts.length} districts, ranked by risk score ({meta.latest_year}).
+  </p>
+  <div class="card no-print" style="margin-bottom:1rem">
+    <label for="filter" class="small muted">
+      Filter by name or district
+    </label>
+    <input id="filter" type="search" placeholder="Type to filter" style="margin-top:.35rem" />
+  </div>
+  <div class="card table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+    <table id="stations">
+      <thead>
+        <tr>
+          <th>Station</th>
+          <th>District</th>
+          <th>Risk tier</th>
+          <th class="r">Serious crimes</th>
+          <th class="r">Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr data-search={`${r.name} ${r.district} ${r.aliases.join(" ")}`.toLowerCase()}>
+            <td>
+              <a href={stationUrl(r.id)}>{r.name}</a>
+            </td>
+            <td class="small muted">{r.district}</td>
+            <td>
+              <TierBadge tier={r.tier} score={r.score} />
+            </td>
+            <td class="r num">{num(r.total)}</td>
+            <td class="r">
+              <Delta change={r.yoy} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</Base>
+
+<script>
+  const input = document.getElementById("filter") as HTMLInputElement | null;
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>("#stations tbody tr")];
+  input?.addEventListener("input", () => {
+    const q = input.value.trim().toLowerCase();
+    for (const tr of rows) tr.hidden = q.length > 0 && !(tr.dataset["search"] ?? "").includes(q);
+  });
+</script>

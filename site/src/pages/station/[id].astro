@@ -1,0 +1,418 @@
+---
+import Base from "../../layouts/Base.astro";
+import TierBadge from "../../components/TierBadge.astro";
+import Delta from "../../components/Delta.astro";
+import { categoryLabel, getIndex, getMeta, getStation, inlineJson } from "../../lib/data";
+import { monthLabel, monthRange, num, ordinal, pct, slug, titleCase } from "../../lib/format";
+import { nearest } from "../../lib/geo";
+import { provinceUrl, stationUrl, url } from "../../lib/paths";
+
+export function getStaticPaths() {
+  return getIndex().map((row) => ({ params: { id: row.id } }));
+}
+
+const { id } = Astro.params as { id: string };
+const s = getStation(id);
+const meta = getMeta();
+const index = getIndex();
+const latest = meta.latest_year;
+const prevLabel = meta.previous_year ?? "";
+const partial = meta.partial;
+const partialRange = partial ? monthRange(partial.first_month, partial.last_month) : "";
+const partialPrevRange = partial ? monthRange(partial.previous_first_month, partial.previous_last_month) : "";
+
+const headline = meta.model.headline
+  .map((k) => s.categories.find((c) => c.key === k))
+  .filter((c): c is NonNullable<typeof c> => Boolean(c));
+const groups = Object.entries(meta.groups)
+  .map(([key, label]) => ({
+    key,
+    label,
+    rows: s.categories.filter((c) => meta.categories.find((m) => m.key === c.key)?.group === key),
+  }))
+  .filter((g) => g.rows.length);
+const maxRatio = Math.max(3, ...headline.map((c) => c.vs_nat ?? 0));
+
+const near =
+  s.lat !== null && s.lon !== null
+    ? nearest(
+        { lat: s.lat, lon: s.lon },
+        index.filter((r) => r.id !== s.id),
+        6,
+      )
+    : [];
+
+const provAvg = meta.provinces[s.province] ?? [];
+const chartData = {
+  years: meta.years,
+  station: s.series,
+  province: provAvg,
+  months: meta.months.map(monthLabel),
+  monthly: s.monthly,
+};
+
+const summary = [
+  s.total !== null
+    ? `${s.name} police station recorded ${num(s.total)} cases of the 17 community-reported serious crimes in ${latest}`
+    : `${s.name} is a new police station, so SAPS has not yet published a full year for it`,
+  s.yoy !== null ? `, ${pct(s.yoy)} on ${prevLabel}.` : ".",
+  s.nat_rank !== null
+    ? ` That is the ${ordinal(s.nat_rank)} highest count of ${num(s.nat_total)} stations nationally`
+    : "",
+  s.prov_rank !== null ? ` and ${ordinal(s.prov_rank)} of ${s.prov_total} in ${s.province}.` : "",
+].join("");
+
+const description = `${s.name} SAPS (${s.district}, ${s.province}): crime statistics ${meta.years[0]}–${latest}, risk tier, trends by category and how it compares nationally.`;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  name: `Crime statistics for ${s.name} police station`,
+  description,
+  temporalCoverage: `${(meta.years[0] ?? "").slice(0, 4)}/${partial ? partial.last_month : latest.slice(0, 4)}`,
+  spatialCoverage: { "@type": "Place", name: `${s.name}, ${s.province}, South Africa` },
+  creator: { "@type": "Organization", name: "South African Police Service" },
+  isAccessibleForFree: true,
+};
+---
+
+<Base title={`${s.name} police station crime statistics`} description={description} jsonLd={jsonLd}>
+  <nav aria-label="Breadcrumb" class="small muted">
+    <a href={url("province/")}>Provinces</a> › <a href={provinceUrl(slug(s.province))}>{s.province}</a> ›{" "}
+    {s.district}
+  </nav>
+  <h1>{s.name} police station</h1>
+  {s.aliases.length > 0 && <p class="muted">Formerly listed as {s.aliases.map(titleCase).join(", ")}.</p>}
+  <p>{summary}</p>
+
+  <section class="grid grid-4" aria-label="Key figures">
+    <div class="card tile">
+      <div class="label">Risk tier</div>
+      <div class="value">
+        <TierBadge tier={s.tier} />
+      </div>
+      <div class="sub">
+        {s.score !== null
+          ? `Score ${s.score}/100: more serious crime than ${s.score}% of stations`
+          : "Needs a full year of data"}
+      </div>
+    </div>
+    <div class="card tile">
+      <div class="label">Serious crimes, {latest}</div>
+      <div class="value num">{num(s.total)}</div>
+      <div class="sub">
+        <Delta change={s.yoy} against={prevLabel} /> vs {prevLabel}
+      </div>
+    </div>
+    {partial && s.partial && (
+      <div class="card tile">
+        <div class="label">
+          So far in {partial.year} ({partialRange})
+        </div>
+        <div class="value num">{num(s.partial.total)}</div>
+        <div class="sub">
+          <Delta change={s.partial.change} against={partialPrevRange} /> vs {partialPrevRange}
+        </div>
+      </div>
+    )}
+    <div class="card tile">
+      <div class="label">National rank (1 = most crime)</div>
+      <div class="value num">{s.nat_rank !== null ? `#${num(s.nat_rank)}` : "–"}</div>
+      <div class="sub">
+        of {num(s.nat_total)} · #{s.prov_rank ?? "–"} of {s.prov_total} in {s.province}
+      </div>
+    </div>
+  </section>
+
+  <div class="no-print" style="margin-top:1rem">
+    <a class="btn" href={`${url("compare/")}?ids=${encodeURIComponent(s.id)}`}>
+      Compare with other stations
+    </a>
+  </div>
+
+  <h2>Trend since {meta.years[0]}</h2>
+  <div class="card">
+    <div class="legend" aria-hidden="true">
+      <span style="--swatch: var(--series-1)">{s.name}</span>
+      <span style="--swatch: var(--series-muted)">{s.province} average per station</span>
+    </div>
+    <div class="chart-box">
+      <canvas
+        id="trend"
+        role="img"
+        aria-label={`Line chart of yearly serious crimes at ${s.name}, ${meta.years[0]} to ${latest}, with the ${s.province} average per station. The same figures are in the table below.`}
+      ></canvas>
+    </div>
+    {s.peak && (
+      <p class="small muted" style="margin-top:.75rem">
+        Peak: {num(s.peak.total)} in {s.peak.year}. {latest} is {pct(s.change_window)} on{" "}
+        {meta.trend_window[0]}.
+      </p>
+    )}
+    <details>
+      <summary>Show the figures as a table</summary>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th class="r">{s.name}</th>
+              <th class="r">{s.province} average</th>
+            </tr>
+          </thead>
+          <tbody>
+            {meta.years.map((y, i) => (
+              <tr>
+                <td>{y}</td>
+                <td class="r num">{num(s.series[i])}</td>
+                <td class="r num">{num(provAvg[i])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  {s.monthly && (
+    <>
+      <h2>Month by month</h2>
+      <div class="card">
+        <p class="small muted">Serious crimes recorded each month (quarterly SAPS releases, preliminary).</p>
+        <div class="chart-box">
+          <canvas
+            id="monthly"
+            role="img"
+            aria-label={`Bar chart of monthly serious crimes at ${s.name} over the last two years.`}
+          />
+        </div>
+      </div>
+    </>
+  )}
+
+  <h2>Crime by category, {latest}</h2>
+  <div class="card">
+    <p class="small muted">
+      Compared with the average station in South Africa. The line marks the national average (1×).
+    </p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th class="r">{latest}</th>
+            <th class="r">Change</th>
+            <th>vs national average</th>
+            <th class="r">Rank</th>
+            {partial && <th class="r">{partialRange}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {headline.map((c) => (
+            <tr>
+              <th scope="row" style="color:var(--ink);font-weight:500">
+                {categoryLabel(c.key)}
+              </th>
+              <td class="r num">{num(c.count)}</td>
+              <td class="r">
+                <Delta change={c.yoy} against={prevLabel} />
+              </td>
+              <td>
+                <div style="display:flex;gap:.5rem;align-items:center">
+                  <div class="bar-track" style="flex:1">
+                    <div
+                      class="bar-fill"
+                      style={`width:${Math.min(100, ((c.vs_nat ?? 0) / maxRatio) * 100)}%`}
+                    />
+                    <div class="bar-ref" style={`left:${(1 / maxRatio) * 100}%`} />
+                  </div>
+                  <span class="num small" style="min-width:3.2rem;text-align:right">
+                    {c.vs_nat !== null ? `${num(c.vs_nat, 1)}×` : "–"}
+                  </span>
+                </div>
+              </td>
+              <td class="r num small">{c.nat_rank !== null ? `#${num(c.nat_rank)}` : "–"}</td>
+              {partial && <td class="r num">{num(c.partial)}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <details style="margin-top:1rem">
+      <summary>All {s.categories.length} SAPS categories</summary>
+      {groups.map((g) => (
+        <>
+          <h3 style="margin-top:1rem">{g.label}</h3>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th class="r">{prevLabel}</th>
+                  <th class="r">{latest}</th>
+                  <th class="r">Change</th>
+                  <th class="r">Station avg (SA)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {g.rows.map((c) => (
+                  <tr>
+                    <td>{categoryLabel(c.key)}</td>
+                    <td class="r num">{num(c.prev)}</td>
+                    <td class="r num">{num(c.count)}</td>
+                    <td class="r">
+                      <Delta change={c.yoy} />
+                    </td>
+                    <td class="r num">{num(c.nat_avg, 1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ))}
+    </details>
+  </div>
+
+  <h2>Context</h2>
+  <div class="grid grid-2">
+    {s.rates && (
+      <div class="card">
+        <h3>Crime per 100,000 people</h3>
+        <p class="small muted">
+          Census counts people by district, not by police precinct, so this rate is for the whole {s.district}{" "}
+          ({num(s.rates.district_population)} people).
+        </p>
+        <table>
+          <tbody>
+            <tr>
+              <td>{s.district}</td>
+              <td class="r num">{num(s.rates.district_rate)}</td>
+            </tr>
+            <tr>
+              <td>{s.province}</td>
+              <td class="r num">{num(s.rates.province_rate)}</td>
+            </tr>
+            <tr>
+              <td>South Africa</td>
+              <td class="r num">{num(s.rates.national_rate)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="small muted" style="margin-top:.5rem">
+          {ordinal(s.rates.district_rank)} highest of {s.rates.district_count} districts. Source:{" "}
+          {s.rates.population_source}.
+        </p>
+      </div>
+    )}
+    {s.lights && meta.nightlights && (
+      <div class="card">
+        <h3>Night-time light, {s.lights.year}</h3>
+        <p class="small muted">
+          Satellite-measured light within 5 km of the station: a proxy for how built-up and lit the area is.
+        </p>
+        <table>
+          <tbody>
+            <tr>
+              <td>Brighter than</td>
+              <td class="r num">{s.lights.percentile_5km}% of stations</td>
+            </tr>
+            <tr>
+              <td>Lit area within 1 km</td>
+              <td class="r num">{pct(s.lights.lit_share_1km, 0).replace("+", "")}</td>
+            </tr>
+            <tr>
+              <td>Lit area within 5 km</td>
+              <td class="r num">{pct(s.lights.lit_share_5km, 0).replace("+", "")}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="small muted" style="margin-top:.5rem">
+          MindEarth SUPR-NTL ({meta.nightlights.license}).
+        </p>
+      </div>
+    )}
+    {s.electoral && (
+      <div class="card">
+        <h3>Voting in the station's ward</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Election</th>
+              <th class="r">Turnout</th>
+              <th>Leading party</th>
+            </tr>
+          </thead>
+          <tbody>
+            {s.electoral.results.map((r) => (
+              <tr>
+                <td>{r.year}</td>
+                <td class="r num">{num(r.turnout_pct, 1)}%</td>
+                <td>
+                  {r.top_party} ({num(r.top_party_share_pct, 1)}%)
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="small muted" style="margin-top:.5rem">
+          IEC results for ward {s.electoral.ward_id}, the ward the station building is in.
+        </p>
+      </div>
+    )}
+    {near.length > 0 && (
+      <div class="card">
+        <h3>Nearby stations</h3>
+        <table>
+          <tbody>
+            {near.map((n) => (
+              <tr>
+                <td>
+                  <a href={stationUrl(n.item.id)}>{n.item.name}</a>
+                </td>
+                <td class="small muted num">{num(n.km, 1)} km</td>
+                <td>
+                  <TierBadge tier={n.item.tier} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+
+  <p class="small muted" style="margin-top:2rem">
+    {meta.basis.yoy === "quarterly"
+      ? `${latest} figures are preliminary sums of SAPS quarterly releases; the change is measured against ${prevLabel}'s quarterly figures so both years are counted the same way.`
+      : `Figures are SAPS audited annual statistics.`}{" "}
+    <a href={url("about/")}>Methodology and sources</a>.
+  </p>
+
+  <script type="application/json" id="chart-data" set:html={inlineJson(chartData)} />
+</Base>
+
+<script>
+  import { barChart, lineChart } from "../../scripts/charts";
+
+  const raw = document.getElementById("chart-data")?.textContent;
+  if (raw) {
+    const d = JSON.parse(raw) as {
+      years: string[];
+      station: (number | null)[];
+      province: (number | null)[];
+      months: string[];
+      monthly: (number | null)[] | null;
+    };
+    const trend = document.getElementById("trend") as HTMLCanvasElement | null;
+    if (trend) {
+      lineChart(trend, d.years, [
+        { label: "This station", data: d.station, colorVar: "--series-1" },
+        { label: "Province average", data: d.province, colorVar: "--series-muted", dashed: true },
+      ]);
+    }
+    const monthly = document.getElementById("monthly") as HTMLCanvasElement | null;
+    if (monthly && d.monthly) {
+      barChart(monthly, d.months, { label: "Serious crimes", data: d.monthly, colorVar: "--series-1" });
+    }
+  }
+</script>

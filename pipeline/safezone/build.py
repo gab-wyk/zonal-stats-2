@@ -1,0 +1,446 @@
+"""Turn the canonical tables into the JSON the website reads.
+
+Outputs (under ``site/public/data``):
+
+* ``meta.json``            dataset-wide facts: years, partial year, model, sources
+* ``index.json``           one compact row per station, for search and lists
+* ``stations/<id>.json``   full detail for one station
+
+Every number the site shows is computed here, once, so pages only render.
+
+Years
+-----
+A fiscal year (April-March) is *complete* when SAPS published an annual
+figure for it or when all twelve months are present in quarterly releases.
+The newest year with fewer months is the *partial* year: it is only ever
+compared with the same months of the year before.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from . import config
+from .saps import fiscal_year_of
+
+TREND_WINDOW = 5
+MONTHS_SHOWN = 24
+
+
+def _num(value: Any, digits: int = 1) -> float | None:
+    if value is None or (isinstance(value, float) and math.isnan(value)) or value is pd.NA:
+        return None
+    return round(float(value), digits)
+
+
+def _int(value: Any) -> int | None:
+    if value is None or value is pd.NA or (isinstance(value, float) and math.isnan(value)):
+        return None
+    return int(value)
+
+
+def _change(new: Any, old: Any) -> float | None:
+    new, old = _int(new), _int(old)
+    if new is None or old is None or old == 0:
+        return None
+    return round((new - old) / old, 4)
+
+
+def load_canonical(src: Path = config.CANONICAL_DIR) -> dict[str, Any]:
+    return {
+        "counts": pd.read_parquet(src / "counts.parquet"),
+        "stations": pd.read_csv(src / "stations.csv"),
+        "aliases": pd.read_csv(src / "aliases.csv"),
+        "population": pd.read_csv(src / "population.csv"),
+        "electoral": pd.read_csv(src / "electoral.csv"),
+        "sources": json.loads((src / "sources.json").read_text(encoding="utf-8")),
+        "nightlights": pd.read_csv(src / "nightlights.csv") if (src / "nightlights.csv").exists() else None,
+    }
+
+
+def _month_year(period: str) -> str:
+    return fiscal_year_of(date(int(period[:4]), int(period[5:7]), 1))
+
+
+def fiscal_years(counts: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Station x category x fiscal-year counts, plus which years are complete."""
+    fy = counts.loc[counts["period_type"] == "fy", ["station_id", "category", "period", "count"]]
+    fy = fy.rename(columns={"period": "year"})
+
+    months = counts.loc[counts["period_type"] == "month"].copy()
+    months["year"] = months["period"].map(_month_year)
+    months_in_year = months.groupby("year")["period"].nunique().to_dict()
+    derived = months.groupby(["station_id", "category", "year"], as_index=False).agg(
+        count=("count", "sum"), n=("period", "nunique")
+    )
+    complete_from_months = [y for y, n in months_in_year.items() if n == 12]
+    # A station's year counts only if that station has all twelve months.
+    derived = derived[derived["year"].isin(complete_from_months) & (derived["n"] == 12)].drop(columns="n")
+
+    have = set(zip(fy["station_id"], fy["category"], fy["year"], strict=True))
+    keys = list(zip(derived["station_id"], derived["category"], derived["year"], strict=True))
+    derived = derived[[k not in have for k in keys]]
+    table = pd.concat([fy, derived], ignore_index=True)
+
+    full_years = sorted(set(fy["year"]) | set(complete_from_months))
+    partial = None
+    later = sorted(y for y, n in months_in_year.items() if n < 12 and y > full_years[-1])
+    if later:
+        y = later[-1]
+        in_year = sorted(months.loc[months["year"] == y, "period"].unique())
+        partial = {"year": y, "months": len(in_year), "first_month": in_year[0], "last_month": in_year[-1]}
+    # Like-for-like comparison: when the newest year exists only as monthly
+    # (preliminary) figures, compare it with the monthly figures for the year
+    # before rather than with that year's audited annual total.
+    annual_years = set(fy["year"])
+    latest = full_years[-1]
+    compare = None
+    if latest not in annual_years and len(full_years) > 1:
+        prev = full_years[-2]
+        d = months.groupby(["station_id", "category", "year"], as_index=False).agg(
+            count=("count", "sum"), n=("period", "nunique")
+        )
+        d = d[(d["year"] == prev) & (d["n"] == 12)]
+        compare = d.set_index(["station_id", "category"])["count"]
+    basis = {
+        "latest": "annual" if latest in annual_years else "quarterly",
+        "yoy": "quarterly" if compare is not None else "annual",
+    }
+    return table, {
+        "full_years": full_years,
+        "partial": partial,
+        "months": months,
+        "compare_prev": compare,
+        "basis": basis,
+    }
+
+
+def percentile_scores(values: pd.Series) -> pd.Series:
+    """0-100: share of other stations with a strictly lower value. Ties share a score."""
+    valid = values.dropna()
+    if len(valid) < 2:
+        return pd.Series(0, index=valid.index, dtype="int64").reindex(values.index)
+    lower = valid.rank(method="min") - 1
+    return (lower * 100 / (len(valid) - 1)).round().astype("int64").reindex(values.index)
+
+
+def desc_rank(values: pd.Series) -> pd.Series:
+    """1 = highest. Ties share the better rank."""
+    return values.rank(method="min", ascending=False).astype("Int64")
+
+
+def build(canonical: dict[str, Any]) -> dict[str, Any]:
+    counts: pd.DataFrame = canonical["counts"]
+    stations = canonical["stations"].set_index("id").sort_index()
+    population: pd.DataFrame = canonical["population"]
+    electoral: pd.DataFrame = canonical["electoral"]
+
+    table, cov = fiscal_years(counts)
+    years: list[str] = cov["full_years"]
+    latest, prev = years[-1], (years[-2] if len(years) > 1 else None)
+    window = years[-TREND_WINDOW:]
+    partial = cov["partial"]
+    months: pd.DataFrame = cov["months"]
+
+    # Only stations SAPS still reports in the newest full year are scored.
+    wide = table.pivot_table(index=["station_id", "category"], columns="year", values="count", aggfunc="sum")
+    wide = wide.reindex(columns=years)
+    ids = stations.index.tolist()
+
+    def latest_series(cat: str, year: str | None = latest) -> pd.Series:
+        if year is None:
+            return pd.Series(index=ids, dtype="float64")
+        try:
+            s = wide.xs(cat, level="category")[year]
+        except KeyError:
+            return pd.Series(index=ids, dtype="float64")
+        return s.reindex(ids)
+
+    compare_prev = cov["compare_prev"]
+
+    def prev_like(cat: str) -> pd.Series:
+        """Previous-year values on the same basis as the latest year."""
+        if compare_prev is None:
+            return latest_series(cat, prev)
+        try:
+            return compare_prev.xs(cat, level="category").reindex(ids).astype("float64")
+        except KeyError:
+            return latest_series(cat, prev)
+
+    total = latest_series(config.TOTAL)
+    # Shown: every station with a full latest year, plus new stations that
+    # only have recent months (listed, but not scored or ranked).
+    recent = set(months.loc[months["period"] >= sorted(months["period"].unique())[-3], "station_id"])
+    active = total.notna() | pd.Series(total.index.isin(list(recent)), index=total.index)
+
+    # ---- partial year: same months, this year vs last year -----------------
+    part_now = part_prev = None
+    if partial:
+        y = partial["year"]
+        mm = sorted(months.loc[months["year"] == y, "period"].unique())
+        prev_mm = [f"{int(m[:4]) - 1:04d}{m[4:]}" for m in mm]
+        sel = months[months["period"].isin(mm)]
+        part_now = sel.groupby(["station_id", "category"])["count"].sum()
+        selp = months[months["period"].isin(prev_mm)]
+        part_prev = selp.groupby(["station_id", "category"])["count"].sum() if len(selp) else None
+        partial = {**partial, "previous_first_month": prev_mm[0], "previous_last_month": prev_mm[-1]}
+
+    # ---- risk model ----------------------------------------------------------
+    composite = sum(latest_series(c).fillna(0) * w for c, w in config.RISK_WEIGHTS.items())
+    composite = composite.where(total.notna())
+    score = percentile_scores(composite)
+
+    prov_of = stations["province"]
+    nat_rank = desc_rank(total)
+    prov_rank = total.groupby(prov_of).rank(method="min", ascending=False).astype("Int64")
+    prov_size = total.notna().groupby(prov_of).sum()
+
+    bench: dict[str, dict[str, Any]] = {}
+    for cat in config.CATEGORY_KEYS:
+        s = latest_series(cat)
+        bench[cat] = {
+            "s": s,
+            "nat_avg": s.mean(),
+            "prov_avg": s.groupby(prov_of).mean(),
+            "rank": desc_rank(s),
+            "n": int(s.notna().sum()),
+            "prev": prev_like(cat),
+        }
+
+    # ---- population-based rates (district level; no station-level census) ----
+    # Census and SAPS spell some districts differently ("Or Tambo" / "OR Tambo").
+    by_fold = {d.casefold(): d for d in stations["district"].unique()}
+    population = population.assign(district=population["district"].map(lambda d: by_fold.get(d.casefold(), d)))
+    pop = population.set_index("district")["population"]
+    district_tot = total.groupby(stations["district"]).sum(min_count=1)
+    has_pop = district_tot.index.intersection(pop.index)
+    district_rate = (district_tot[has_pop] / pop[has_pop] * 100_000).dropna()
+    district_rank = district_rate.rank(method="min", ascending=False).astype("int64")
+    in_pop = stations["district"].isin(has_pop)
+    prov_rate = (
+        total[in_pop].groupby(prov_of[in_pop]).sum() / population.groupby("province")["population"].sum() * 100_000
+    )
+    nat_rate = float(total[in_pop].sum() / pop[has_pop].sum() * 100_000) if len(has_pop) else None
+
+    # ---- national / provincial series ---------------------------------------
+    tot_wide = wide.xs(config.TOTAL, level="category").reindex(ids)
+    national = {
+        "total": [_int(tot_wide[y].sum()) for y in years],
+        "avg_per_station": [_num(tot_wide[y].mean()) for y in years],
+        "murder": [_int(v) for v in wide.xs("murder", level="category").reindex(ids)[years].sum().tolist()],
+    }
+    provinces = {
+        p: [_num(v) for v in grp.mean().tolist()] for p, grp in tot_wide.groupby(prov_of.reindex(tot_wide.index))
+    }
+
+    # ---- monthly totals for the last two years -------------------------------
+    month_periods = sorted(months["period"].unique())[-MONTHS_SHOWN:]
+    monthly_total = (
+        months[(months["category"] == config.TOTAL) & months["period"].isin(month_periods)]
+        .pivot_table(index="station_id", columns="period", values="count", aggfunc="sum")
+        .reindex(columns=month_periods)
+    )
+
+    # ---- night-time light (optional SUPR-NTL summary) -----------------------
+    lights: dict[str, dict[str, Any]] = {}
+    lights_meta = None
+    nl = canonical.get("nightlights")
+    if nl is not None and len(nl):
+        nl_year = int(nl["year"].max())
+        cur = nl[nl["year"] == nl_year].set_index("station_id")
+        pct = percentile_scores(cur["mean_5km"].astype("float64"))
+        for sid, r in cur.iterrows():
+            lights[str(sid)] = {
+                "year": nl_year,
+                "mean_1km": _num(r.get("mean_1km"), 2),
+                "mean_5km": _num(r.get("mean_5km"), 2),
+                "lit_share_1km": _num(r.get("lit_share_1km"), 3),
+                "lit_share_5km": _num(r.get("lit_share_5km"), 3),
+                "percentile_5km": _int(pct.get(sid)),
+            }
+        from .nightlights import CITATION, LIT_THRESHOLD
+
+        lights_meta = {"year": nl_year, "citation": CITATION, "lit_threshold": LIT_THRESHOLD, "license": "CC BY 4.0"}
+
+    elec = {sid: grp for sid, grp in electoral.groupby("station_id")}
+    aliases = canonical["aliases"].groupby("station_id")["alias"].apply(sorted).to_dict()
+
+    docs: dict[str, dict[str, Any]] = {}
+    index_rows: list[dict[str, Any]] = []
+    for sid in ids:
+        if not active[sid]:
+            continue
+        meta = stations.loc[sid]
+        sc = _int(score.get(sid))
+        tier = config.tier_for(sc) if sc is not None else None
+        t_series = [_int(wide.at[(sid, config.TOTAL), y]) if (sid, config.TOTAL) in wide.index else None for y in years]
+        pairs = [(y, v) for y, v in zip(years, t_series, strict=True) if v is not None]
+        peak = max(pairs, key=lambda p: p[1]) if pairs else None
+
+        cats = []
+        for c in config.CATEGORIES:
+            key = str(c["key"])
+            b = bench[key]
+            now = _int(b["s"].get(sid))
+            series = [_int(wide.at[(sid, key), y]) if (sid, key) in wide.index else None for y in years]
+            if now is None and all(v is None for v in series):
+                continue
+            nat_avg = b["nat_avg"]
+            entry = {
+                "key": key,
+                "count": now,
+                "prev": _int(b["prev"].get(sid)),
+                "yoy": _change(now, b["prev"].get(sid)),
+                "nat_avg": _num(nat_avg),
+                "prov_avg": _num(b["prov_avg"].get(meta["province"])),
+                "vs_nat": _num(now / nat_avg, 2) if now is not None and nat_avg else None,
+                "nat_rank": _int(b["rank"].get(sid)),
+                "nat_total": b["n"],
+                "series": series,
+            }
+            if part_now is not None:
+                entry["partial"] = _int(part_now.get((sid, key)))
+                entry["partial_prev"] = _int(part_prev.get((sid, key))) if part_prev is not None else None
+            cats.append(entry)
+
+        district = meta["district"]
+        rates = None
+        if district in district_rate.index:
+            rates = {
+                "district_population": int(pop[district]),
+                "district_rate": _num(district_rate[district]),
+                "district_rank": int(district_rank[district]),
+                "district_count": len(district_rate),
+                "province_rate": _num(prov_rate.get(meta["province"])),
+                "national_rate": _num(nat_rate),
+                "population_source": "Census 2022 (Stats SA)",
+            }
+
+        electoral_doc = None
+        if sid in elec:
+            g = elec[sid].sort_values("year")
+            electoral_doc = {
+                "ward_id": int(g["ward_id"].iloc[-1]),
+                "results": [
+                    {
+                        "year": int(r.year),
+                        "registered_voters": int(r.registered_voters),
+                        "turnout_pct": float(r.turnout_pct),
+                        "top_party": str(r.top_party).title(),
+                        "top_party_share_pct": float(r.top_party_share_pct),
+                    }
+                    for r in g.itertuples()
+                ],
+            }
+
+        has_xy = not (pd.isna(meta["lat"]) or pd.isna(meta["lon"]))
+        partial_doc = None
+        if part_now is not None:
+            pn = _int(part_now.get((sid, config.TOTAL)))
+            pp = _int(part_prev.get((sid, config.TOTAL))) if part_prev is not None else None
+            partial_doc = {"total": pn, "previous": pp, "change": _change(pn, pp)}
+
+        doc = {
+            "id": sid,
+            "name": meta["name"],
+            "province": meta["province"],
+            "district": district,
+            "lat": _num(meta["lat"], 5) if has_xy else None,
+            "lon": _num(meta["lon"], 5) if has_xy else None,
+            "aliases": aliases.get(sid, []),
+            "score": sc,
+            "tier": tier["key"] if tier else None,
+            "composite": _num(composite.get(sid)),
+            "total": _int(total[sid]),
+            "total_prev": _int(bench[config.TOTAL]["prev"].get(sid)),
+            "yoy": _change(total[sid], bench[config.TOTAL]["prev"].get(sid)),
+            "change_window": _change(total[sid], wide.at[(sid, config.TOTAL), window[0]])
+            if (sid, config.TOTAL) in wide.index
+            else None,
+            "nat_rank": _int(nat_rank.get(sid)),
+            "nat_total": int(total.notna().sum()),
+            "prov_rank": _int(prov_rank.get(sid)),
+            "prov_total": int(prov_size.get(meta["province"], 0)),
+            "peak": {"year": peak[0], "total": peak[1]} if peak else None,
+            "series": t_series,
+            "partial": partial_doc,
+            "monthly": [_int(v) for v in monthly_total.loc[sid].tolist()] if sid in monthly_total.index else None,
+            "categories": cats,
+            "rates": rates,
+            "lights": lights.get(sid),
+            "electoral": electoral_doc,
+        }
+        docs[sid] = doc
+        index_rows.append(
+            {
+                "id": sid,
+                "name": doc["name"],
+                "province": doc["province"],
+                "district": district,
+                "lat": doc["lat"],
+                "lon": doc["lon"],
+                "score": sc,
+                "tier": doc["tier"],
+                "total": doc["total"],
+                "total_prev": doc["total_prev"],
+                "yoy": doc["yoy"],
+                "aliases": doc["aliases"],
+            }
+        )
+
+    def like_for_like(cat: str) -> dict[str, int | None]:
+        now, before = bench[cat]["s"], bench[cat]["prev"]
+        both = now.notna() & before.notna()
+        return {"latest": _int(now[both].sum()), "previous": _int(before[both].sum())}
+
+    headline_national = {k: like_for_like(k) for k in [config.TOTAL, "murder", "robbery-aggravating", "carjacking"]}
+    if part_now is not None:
+        pn = part_now.xs(config.TOTAL, level="category")
+        pp = part_prev.xs(config.TOTAL, level="category") if part_prev is not None else pd.Series(dtype="float64")
+        idx = pn.index.intersection(pp.index)
+        headline_national["partial_total"] = {"latest": _int(pn[idx].sum()), "previous": _int(pp[idx].sum())}
+
+    meta_doc = {
+        "generated_at": datetime.now(UTC).replace(microsecond=0).isoformat(),
+        "years": years,
+        "latest_year": latest,
+        "previous_year": prev,
+        "trend_window": window,
+        "partial": partial,
+        "basis": cov["basis"],
+        "months": month_periods,
+        "station_count": len(docs),
+        "national": {**national, "headline": headline_national},
+        "provinces": provinces,
+        "model": {
+            "weights": config.RISK_WEIGHTS,
+            "tiers": config.TIERS,
+            "headline": config.HEADLINE,
+        },
+        "categories": config.CATEGORIES,
+        "groups": config.GROUPS,
+        "nightlights": lights_meta,
+        "sources": canonical["sources"],
+    }
+    return {"meta": meta_doc, "index": index_rows, "stations": docs}
+
+
+def write(result: dict[str, Any], out: Path = config.PUBLIC_DATA_DIR) -> None:
+    st_dir = out / "stations"
+    st_dir.mkdir(parents=True, exist_ok=True)
+    for old in st_dir.glob("*.json"):
+        old.unlink()
+
+    def dump(path: Path, obj: Any) -> None:
+        path.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+
+    dump(out / "meta.json", result["meta"])
+    dump(out / "index.json", result["index"])
+    for sid, doc in result["stations"].items():
+        dump(st_dir / f"{sid}.json", doc)

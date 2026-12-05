@@ -1,0 +1,81 @@
+[
+  {
+    "id": "saps-annual-2024/25",
+    "file": "2024-2025 _Annual_Financial year_WEB.xlsx",
+    "sha256": "417e28363aa89a5f40b7ad96c982602fd39f6ec92a5e1d854b6768a490ed460c",
+    "kind": "annual",
+    "first_period": "2015/16",
+    "last_period": "2024/25",
+    "stations": 1172,
+    "clipped_negatives": 5
+  },
+  {
+    "id": "saps-quarterly-2025-06",
+    "file": "2025-2026_-_1st_Quarter_WEB.xlsx",
+    "sha256": "525f79b6f975c730e9378ed8f8b1abb7cc708a358ba6445fb2038cf742009e51",
+    "kind": "quarterly",
+    "first_period": "2021-04",
+    "last_period": "2025-06",
+    "stations": 1172,
+    "clipped_negatives": 0
+  },
+  {
+    "id": "saps-quarterly-2025-09",
+    "file": "2025-2026_-_2nd_Quarter_WEB.xlsx",
+    "sha256": "3650886dc9e32591f1a38b346474d4718b2eb0784b827702e39a31fad5e6820d",
+    "kind": "quarterly",
+    "first_period": "2021-07",
+    "last_period": "2025-09",
+    "stations": 1172,
+    "clipped_negatives": 0
+  },
+  {
+    "id": "saps-quarterly-2025-12",
+    "file": "2025-2026_-_3rd_Quarter_WEB.xlsx",
+    "sha256": "82d790d9e3339977d8a05db5b7d89338d7d1c1c63d3cea0d5c67647efe9ddea4",
+    "kind": "quarterly",
+    "first_period": "2021-10",
+    "last_period": "2025-12",
+    "stations": 1173,
+    "clipped_negatives": 0
+  },
+  {
+    "id": "saps-quarterly-2026-03",
+    "file": "2025-2026_-_4th_Quarter_WEB.xlsx",
+    "sha256": "6f0f58fdd02e121955aa6eca31b2750a773be4d74cae0df21b87284564f7a616",
+    "kind": "quarterly",
+    "first_period": "2022-01",
+    "last_period": "2026-03",
+    "stations": 1174,
+    "clipped_negatives": 0
+  },
+  {
+    "id": "saps-quarterly-2026-06",
+    "file": "2026-2027_-_1st_Quarter_WEB.xlsm",
+    "sha256": "99bca2817a342744348b2d11a748e42dac8c6512fdef3099583e34192fd59541",
+    "kind": "quarterly",
+    "first_period": "2022-04",
+    "last_period": "2026-06",
+    "stations": 1174,
+    "clipped_negatives": 0
+  },
+  {
+    "id": "saps-quarterly-2026-09",
+    "file": "2026-2027_-_2nd_Quarter_WEB.xlsx",
+    "sha256": "a1c7a3ae60fd09d59bd6b298a3a6e8237b001f9feadd9fb2815cef763bb0e061",
+    "kind": "quarterly",
+    "first_period": "2022-07",
+    "last_period": "2026-09",
+    "stations": 1174,
+    "clipped_negatives": 0
+  },
+  {
+    "id": "v1-seed",
+    "file": "stations.json",
+    "url": "https://github.com/gab-wyk/zonal_intel/blob/1168c43/data/stations.json",
+    "kind": "derived",
+    "first_period": "2008/09",
+    "last_period": "2014/15",
+    "note": "Coordinates, Census 2022 district population, IEC ward results and pre-2015/16 history."
+  }
+]

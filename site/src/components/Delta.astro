@@ -1,0 +1,21 @@
+---
+import { direction, pct } from "../lib/format";
+interface Props {
+  change: number | null | undefined;
+  /** What the change is measured against, read out to screen readers. */
+  against?: string;
+}
+const { change, against } = Astro.props;
+const dir = direction(change);
+const word = { up: "up", down: "down", flat: "about the same", none: "no comparison" }[dir];
+const arrow = { up: "▲", down: "▼", flat: "■", none: "" }[dir];
+---
+
+<span class={`delta ${dir}`}>
+  <span aria-hidden="true">{arrow}</span>
+  {pct(change)}
+  <span class="visually-hidden">
+    ({word}
+    {against ? ` compared with ${against}` : ""})
+  </span>
+</span>

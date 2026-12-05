@@ -1,0 +1,119 @@
+"""Command line entry point: ``python -m safezone <command>``.
+
+bootstrap  rebuild canonical tables from SAPS workbooks plus the v1 seed
+update     ingest any new workbooks in a folder (skips ones already ingested)
+fetch      download the newest SAPS workbooks into data/raw
+build      write site/public/data from the canonical tables
+nightlights  summarise SUPR-NTL night-time light around each station
+check      run sanity checks on the canonical tables
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import build, checks, config, fetch, ingest, nightlights, saps, seed_v1
+
+
+def _workbooks(folder: Path) -> list[Path]:
+    return sorted(p for p in folder.iterdir() if p.suffix.lower() in {".xlsx", ".xlsm"})
+
+
+MANUAL_ALIASES = Path(__file__).resolve().parents[1] / "manual_aliases.csv"
+
+
+def _ingest_folder(canon: ingest.Canonical, folder: Path) -> list[dict]:
+    fresh = [p for p in _workbooks(folder) if not ingest.already_ingested(canon, p)]
+    releases = sorted((saps.read_release(p) for p in fresh), key=ingest.release_order)
+    reports = []
+    for r in releases:
+        reports.append(ingest.ingest(canon, r))
+        ingest.apply_manual_aliases(canon, MANUAL_ALIASES)
+    return reports
+
+
+def cmd_bootstrap(args: argparse.Namespace) -> int:
+    canon = ingest.Canonical.empty()
+    reports = _ingest_folder(canon, args.raw)
+    seed_report = seed_v1.apply(canon, args.v1)
+    canon.save(args.out)
+    seed_v1.population(args.v1).to_csv(args.out / "population.csv", index=False)
+    seed_v1.electoral(args.v1, canon).to_csv(args.out / "electoral.csv", index=False)
+    print(json.dumps({"releases": reports, "v1": seed_report}, indent=2, default=str))
+    return 0
+
+
+def cmd_update(args: argparse.Namespace) -> int:
+    canon = ingest.Canonical.load(args.out)
+    reports = _ingest_folder(canon, args.raw)
+    if reports:
+        canon.save(args.out)
+    print(json.dumps({"releases": reports}, indent=2, default=str))
+    return 0
+
+
+def cmd_fetch(args: argparse.Namespace) -> int:
+    canon = ingest.Canonical.load(args.out)
+    got = fetch.download_new(args.raw, known={s.get("file") for s in canon.sources})
+    print(json.dumps({"downloaded": [str(p) for p in got]}, indent=2))
+    return 0
+
+
+def cmd_build(args: argparse.Namespace) -> int:
+    result = build.build(build.load_canonical(args.out))
+    build.write(result, args.site)
+    m = result["meta"]
+    print(f"Built {m['station_count']} stations; latest full year {m['latest_year']}; partial {m['partial']}")
+    return 0
+
+
+def cmd_nightlights(args: argparse.Namespace) -> int:
+    out = nightlights.run(args.out)
+    print(f"Wrote {out}")
+    return 0
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    problems = checks.run(ingest.Canonical.load(args.out))
+    for p in problems:
+        print(f"{p['level'].upper()}: {p['message']}")
+    return 1 if any(p["level"] == "error" for p in problems) else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="safezone")
+    parser.add_argument("--out", type=Path, default=config.CANONICAL_DIR, help="canonical data folder")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("bootstrap")
+    p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+    p.add_argument("--v1", type=Path, required=True, help="path to v1 data/stations.json")
+    p.set_defaults(func=cmd_bootstrap)
+
+    p = sub.add_parser("update")
+    p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+    p.set_defaults(func=cmd_update)
+
+    p = sub.add_parser("fetch")
+    p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+    p.set_defaults(func=cmd_fetch)
+
+    p = sub.add_parser("build")
+    p.add_argument("--site", type=Path, default=config.PUBLIC_DATA_DIR)
+    p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("nightlights")
+    p.set_defaults(func=cmd_nightlights)
+
+    p = sub.add_parser("check")
+    p.set_defaults(func=cmd_check)
+
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
