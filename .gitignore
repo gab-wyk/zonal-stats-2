@@ -1,0 +1,21 @@
+# Downloaded SAPS workbooks (large; re-downloadable)
+data/raw/
+
+# Generated site data (built from data/canonical in CI)
+site/public/data/
+
+# Build output and caches
+site/dist/
+site/.astro/
+site/node_modules/
+site/test-results/
+site/playwright-report/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+.DS_Store
+.vscode/
+*.swp

@@ -1,0 +1,29 @@
+[project]
+name = "safezone"
+version = "2.0.0"
+description = "Data pipeline for SafeZone: SAPS crime statistics to static site data"
+requires-python = ">=3.12"
+dependencies = [
+  "pandas>=2.2",
+  "pyarrow>=17",
+  "openpyxl>=3.1",
+  "requests>=2.32",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+nightlights = ["xarray>=2024.9", "zarr>=3", "obstore>=0.3", "numpy>=2"]
+
+[tool.setuptools]
+packages = ["safezone"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

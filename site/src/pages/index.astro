@@ -1,0 +1,206 @@
+---
+import Base from "../layouts/Base.astro";
+import Delta from "../components/Delta.astro";
+import { getIndex, getMeta } from "../lib/data";
+import { monthRange, num } from "../lib/format";
+import { stationUrl, url } from "../lib/paths";
+
+const meta = getMeta();
+const index = getIndex();
+const h = meta.national.headline;
+const change = (k: { latest: number | null; previous: number | null } | undefined) =>
+  k && k.latest !== null && k.previous ? (k.latest - k.previous) / k.previous : null;
+const partial = meta.partial;
+// Both years need a real base: new stations (opened mid-year) would top the list otherwise.
+const scored = index.filter((r) => r.yoy !== null && (r.total ?? 0) >= 500 && (r.total_prev ?? 0) >= 500);
+const risers = [...scored].sort((a, b) => (b.yoy ?? 0) - (a.yoy ?? 0)).slice(0, 5);
+const fallers = [...scored].sort((a, b) => (a.yoy ?? 0) - (b.yoy ?? 0)).slice(0, 5);
+const tiers = meta.model.tiers;
+const description = `Look up crime statistics for any South African address: the nearest SAPS police station's risk tier, ${meta.years.length}-year trend and every crime category, updated with each SAPS release.`;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "SafeZone",
+  url: new URL(url(""), Astro.site).href,
+  description,
+};
+---
+
+<Base title="SafeZone" description={description} jsonLd={jsonLd}>
+  <section style="max-width:44rem">
+    <h1>How safe is the area around an address?</h1>
+    <p class="muted">
+      Official SAPS crime statistics for all {num(meta.station_count)} police stations in South Africa,{" "}
+      {meta.years[0]} to {partial ? monthRange(partial.first_month, partial.last_month) : meta.latest_year}.
+    </p>
+
+    <form id="search-form" role="search" autocomplete="off" class="card" style="margin-top:1rem">
+      <label for="q" class="small muted">
+        Address, suburb or police station
+      </label>
+      <div style="display:flex;gap:.5rem;margin-top:.35rem;flex-wrap:wrap">
+        <input
+          id="q"
+          name="q"
+          type="search"
+          placeholder="e.g. 12 Long Street, Cape Town or Hillbrow"
+          required
+          minlength="2"
+          style="flex:1 1 16rem"
+          aria-describedby="search-help"
+          aria-controls="results"
+        />
+        <button class="btn primary" type="submit">
+          Search
+        </button>
+        <button class="btn" type="button" id="locate">
+          Use my location
+        </button>
+      </div>
+      <p id="search-help" class="small muted" style="margin:.5rem 0 0">
+        Station names match as you type. Addresses are looked up with OpenStreetMap when you press Search.
+      </p>
+      <div id="status" role="status" aria-live="polite" class="small" style="margin-top:.5rem"></div>
+      <ul id="results" class="results" aria-label="Search results"></ul>
+    </form>
+  </section>
+
+  <h2>South Africa, {meta.latest_year}</h2>
+  <section class="grid grid-4">
+    <div class="card tile">
+      <div class="label">17 serious crimes</div>
+      <div class="value num">{num(h.total?.latest)}</div>
+      <div class="sub">
+        <Delta change={change(h.total)} against={meta.previous_year ?? ""} /> vs {meta.previous_year}
+      </div>
+    </div>
+    <div class="card tile">
+      <div class="label">Murders</div>
+      <div class="value num">{num(h.murder?.latest)}</div>
+      <div class="sub">
+        <Delta change={change(h.murder)} against={meta.previous_year ?? ""} /> vs {meta.previous_year}
+      </div>
+    </div>
+    <div class="card tile">
+      <div class="label">Carjackings</div>
+      <div class="value num">{num(h.carjacking?.latest)}</div>
+      <div class="sub">
+        <Delta change={change(h.carjacking)} against={meta.previous_year ?? ""} /> vs {meta.previous_year}
+      </div>
+    </div>
+    {partial && h.partial_total && (
+      <div class="card tile">
+        <div class="label">Serious crimes, {monthRange(partial.first_month, partial.last_month)}</div>
+        <div class="value num">{num(h.partial_total.latest)}</div>
+        <div class="sub">
+          <Delta change={change(h.partial_total)} /> vs{" "}
+          {monthRange(partial.previous_first_month, partial.previous_last_month)}
+        </div>
+      </div>
+    )}
+  </section>
+
+  <h2>Every station on the map</h2>
+  <div class="card">
+    <div class="chips" style="margin-bottom:.75rem" aria-label="Risk tiers">
+      {tiers.map((t) => (
+        <span class={`tier tier-${t.key}`}>{t.label}</span>
+      ))}
+    </div>
+    <div
+      id="map"
+      class="map"
+      role="region"
+      aria-label="Map of police stations coloured by risk tier. The same stations are listed on the province pages."
+    >
+      <p class="muted small" style="padding:1rem">
+        The map loads when you scroll to it.
+      </p>
+    </div>
+    <p class="small muted" style="margin-top:.5rem">
+      Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by{" "}
+      <a href="https://openfreemap.org">OpenFreeMap</a>.
+    </p>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:1rem">
+    <div class="card">
+      <h3>Biggest increases, {meta.latest_year}</h3>
+      <p class="small muted">Stations with at least 500 serious crimes in both years.</p>
+      <table>
+        <tbody>
+          {risers.map((r) => (
+            <tr>
+              <td>
+                <a href={stationUrl(r.id)}>{r.name}</a> <span class="muted small">{r.province}</span>
+              </td>
+              <td class="r">
+                <Delta change={r.yoy} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Biggest decreases, {meta.latest_year}</h3>
+      <p class="small muted">Stations with at least 500 serious crimes in both years.</p>
+      <table>
+        <tbody>
+          {fallers.map((r) => (
+            <tr>
+              <td>
+                <a href={stationUrl(r.id)}>{r.name}</a> <span class="muted small">{r.province}</span>
+              </td>
+              <td class="r">
+                <Delta change={r.yoy} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <style>
+    .results {
+      list-style: none;
+      margin: 0.75rem 0 0;
+      padding: 0;
+      display: grid;
+      gap: 0.5rem;
+    }
+    .results:empty {
+      display: none;
+    }
+  </style>
+  <style is:global>
+    .result {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.65rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--ink);
+      background: var(--surface);
+    }
+    .result:hover,
+    .result:focus-visible {
+      background: var(--surface-2);
+    }
+    .result .where {
+      color: var(--ink-2);
+      font-size: 0.85rem;
+    }
+  </style>
+</Base>
+
+<script>
+  import { initSearch } from "../scripts/search";
+  import { lazyMap } from "../scripts/map";
+  initSearch();
+  lazyMap(document.getElementById("map"));
+</script>

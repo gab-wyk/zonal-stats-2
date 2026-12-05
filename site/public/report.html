@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Redirecting…</title>
+    <script>
+      // v1 used report.html?id=<station>. Send old links to the v2 station page,
+      // following SAPS renames recorded in data/index.json.
+      (async () => {
+        const id = new URLSearchParams(location.search).get("id") || "";
+        let target = "./";
+        if (/^[a-z0-9-]+$/.test(id)) {
+          try {
+            const rows = await (await fetch("./data/index.json")).json();
+            const hit = rows.find((r) => r.id === id || (r.aliases || []).includes(id));
+            if (hit) target = "./station/" + hit.id + "/";
+          } catch (e) {}
+        }
+        location.replace(target);
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Redirecting to the new station page… <a href="./">Go to the search page</a>.</p>
+  </body>
+</html>
