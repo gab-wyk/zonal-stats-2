@@ -464,7 +464,11 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
                 "rate": _num(result["score_rate"].get(sid), 0),
                 "aliases": doc["aliases"],
                 # Town and suburb names, so search finds an area by any of them.
-                "places": [p["name"] for p in doc["places"] if p["name"].casefold() != str(doc["name"]).casefold()],
+                "places": [
+                    p["name"]
+                    for p in doc["places"]
+                    if p["how"] == "inside" and p["name"].casefold() != str(doc["name"]).casefold()
+                ],
             }
         )
 
@@ -545,11 +549,12 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
     if places is not None and len(places):
         meta["places"] = {
             "fetched": str(places["fetched"].max()) if "fetched" in places else None,
-            "license": "ODbL 1.0",
+            "license": "ODbL 1.0; GeoNames CC BY 4.0",
         }
         for sid, g in places.groupby("station_id", sort=False):
             out["places"][sid] = [
-                {"name": str(r.name), "kind": str(r.kind)} for r in g.head(PLACES_PER_AREA).itertuples(index=False)
+                {"name": str(r.name), "kind": str(r.kind), "how": str(getattr(r, "how", "inside"))}
+                for r in g.head(PLACES_PER_AREA).itertuples(index=False)
             ]
 
     if areas is not None and len(areas):

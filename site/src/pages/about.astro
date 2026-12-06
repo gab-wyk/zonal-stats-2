@@ -215,10 +215,13 @@ const jsonLd = {
           : "Approximate for now: each area is the land closer to its main centre than to any other (a Voronoi diagram), clipped to South Africa's outline. Real precincts follow streets and rivers, so edges can be off by a few kilometres. No free national file of SAPS precinct boundaries is available yet."}
       </li>
       <li>
-        <strong>Towns and suburbs.</strong> Cities, towns, suburbs, villages and neighbourhoods mapped as
-        places in OpenStreetMap (ODbL 1.0, extract by Geofabrik), each assigned to the area its point falls
-        in. They make an area findable by any of its suburbs; a suburb that straddles a boundary is listed in
-        the area its centre point is in.
+        <strong>Towns and suburbs.</strong> Cities, towns, suburbs, villages and neighbourhoods mapped in
+        OpenStreetMap (ODbL 1.0, extract by Geofabrik), as points or as outlines, plus populated places from
+        GeoNames (CC BY 4.0), which lists many rural villages OpenStreetMap has not named. A point counts for
+        the area it falls in; an outline counts for the area holding most of it and for any area it mostly
+        covers. They make an area findable by any of its suburbs. Where no named place lies inside an area, or
+        the area has no outline yet, the page lists the closest places to its main centre instead, as
+        "around".
       </li>
       <li>
         <strong>People.</strong> Residents are Census 2022 counts for each area, which Stats SA publishes
@@ -258,8 +261,9 @@ const jsonLd = {
         PDDL).
       </li>
       <li>
-        Amenities, towns and suburbs: © OpenStreetMap contributors, extract by Geofabrik. Audit outcomes:{" "}
-        <a href="https://municipaldata.treasury.gov.za">Municipal Money</a>, National Treasury.
+        Amenities, towns and suburbs: © OpenStreetMap contributors, extract by Geofabrik; GeoNames (CC BY
+        4.0). Audit outcomes: <a href="https://municipaldata.treasury.gov.za">Municipal Money</a>, National
+        Treasury.
       </li>
       <li>
         Address search: <a href="https://nominatim.openstreetmap.org">OpenStreetMap Nominatim</a>. Map: ©
