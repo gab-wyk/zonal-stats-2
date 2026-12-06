@@ -1,0 +1,36 @@
+[
+ {
+  "id": "MainContent_ddlElections",
+  "name": "ctl00$MainContent$ddlElections",
+  "opts": [
+   [
+    "-2",
+    "CHOOSE ELECTION YEAR"
+   ],
+   [
+    "1887",
+    "2026 LOCAL GOVERNMENT ELECTIONS"
+   ],
+   [
+    "1091",
+    "LOCAL GOVERNMENT ELECTION 2021"
+   ],
+   [
+    "402",
+    "LOCAL GOVERNMENT ELECTION 2016"
+   ],
+   [
+    "197",
+    "LOCAL GOVERNMENT ELECTIONS 2011"
+   ],
+   [
+    "95",
+    "LOCAL GOVERNMENT ELECTIONS 2006"
+   ],
+   [
+    "2",
+    "LOCAL GOVERNMENT ELECTIONS 2000"
+   ]
+  ]
+ }
+]

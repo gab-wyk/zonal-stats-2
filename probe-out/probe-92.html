@@ -1,0 +1,718 @@
+<!DOCTYPE html><html lang="en" style="" class="js flexbox flexboxlegacy canvas canvastext webgl no-touch geolocation postmessage no-websqldatabase indexeddb hashchange history draganddrop websockets rgba hsla multiplebgs backgroundsize borderimage borderradius boxshadow textshadow opacity cssanimations csscolumns cssgradients cssreflections csstransforms csstransforms3d csstransitions fontface generatedcontent video audio localstorage sessionstorage webworkers no-applicationcache svg inlinesvg smil svgclippaths fa-events-icons-ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+    <!-- Bootstrap CSS -->
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="../Content/bootstrap_override.css"><link rel="stylesheet" href="../Content/Public_website.css">
+    <script src="https://cdn.jsdelivr.net/sharer.js/latest/sharer.min.js"></script>
+
+    <title>
+	Municipal election results - Electoral Commission of South Africa
+</title>
+
+    <script type="text/javascript">
+
+        //var _gaq = _gaq || [];
+        //_gaq.push(['_setAccount', 'UA-6489677-1']);
+        //_gaq.push(['_trackPageview']);
+
+        //(function () {
+        //    var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+        //    ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
+        //    var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        //})();
+
+        document.addEventListener("DOMContentLoaded", function (event) {
+
+            // Uses sharer.js 
+            //  https://ellisonleao.github.io/sharer.js/#twitter    
+            var url = window.location.href;
+            var title = document.title;
+            var subject = "Read this article from IEC website ";
+            var via = "IECSouthAfrica";
+
+            //facebook
+            $('#share-fb').attr('data-url', url).attr('data-sharer', 'facebook');
+            //twitter
+            $('#share-tw').attr('data-url', url).attr('data-title', title).attr('data-via', via).attr('data-sharer', 'twitter');
+            $('#share-em').attr('data-url', url).attr('data-title', title).attr('data-subject', subject).attr('data-to', '').attr('data-sharer', 'email');
+
+            //Prevent basic click behavior
+            $(".sharer button").click(function () {
+                event.preventDefault();
+            });
+
+
+            // only show whatsapp on mobile devices  
+            var isMobile = false; //initiate as false
+            // device detection
+            if (/(android|bb\d+|meego).+mobile|avantgo|bada\/|blackberry|blazer|compal|elaine|fennec|hiptop|iemobile|ip(hone|od)|ipad|iris|kindle|Android|Silk|lge |maemo|midp|mmp|netfront|opera m(ob|in)i|palm( os)?|phone|p(ixi|re)\/|plucker|pocket|psp|series(4|6)0|symbian|treo|up\.(browser|link)|vodafone|wap|windows (ce|phone)|xda|xiino/i.test(navigator.userAgent)
+                || /1207|6310|6590|3gso|4thp|50[1-6]i|770s|802s|a wa|abac|ac(er|oo|s\-)|ai(ko|rn)|al(av|ca|co)|amoi|an(ex|ny|yw)|aptu|ar(ch|go)|as(te|us)|attw|au(di|\-m|r |s )|avan|be(ck|ll|nq)|bi(lb|rd)|bl(ac|az)|br(e|v)w|bumb|bw\-(n|u)|c55\/|capi|ccwa|cdm\-|cell|chtm|cldc|cmd\-|co(mp|nd)|craw|da(it|ll|ng)|dbte|dc\-s|devi|dica|dmob|do(c|p)o|ds(12|\-d)|el(49|ai)|em(l2|ul)|er(ic|k0)|esl8|ez([4-7]0|os|wa|ze)|fetc|fly(\-|_)|g1 u|g560|gene|gf\-5|g\-mo|go(\.w|od)|gr(ad|un)|haie|hcit|hd\-(m|p|t)|hei\-|hi(pt|ta)|hp( i|ip)|hs\-c|ht(c(\-| |_|a|g|p|s|t)|tp)|hu(aw|tc)|i\-(20|go|ma)|i230|iac( |\-|\/)|ibro|idea|ig01|ikom|im1k|inno|ipaq|iris|ja(t|v)a|jbro|jemu|jigs|kddi|keji|kgt( |\/)|klon|kpt |kwc\-|kyo(c|k)|le(no|xi)|lg( g|\/(k|l|u)|50|54|\-[a-w])|libw|lynx|m1\-w|m3ga|m50\/|ma(te|ui|xo)|mc(01|21|ca)|m\-cr|me(rc|ri)|mi(o8|oa|ts)|mmef|mo(01|02|bi|de|do|t(\-| |o|v)|zz)|mt(50|p1|v )|mwbp|mywa|n10[0-2]|n20[2-3]|n30(0|2)|n50(0|2|5)|n7(0(0|1)|10)|ne((c|m)\-|on|tf|wf|wg|wt)|nok(6|i)|nzph|o2im|op(ti|wv)|oran|owg1|p800|pan(a|d|t)|pdxg|pg(13|\-([1-8]|c))|phil|pire|pl(ay|uc)|pn\-2|po(ck|rt|se)|prox|psio|pt\-g|qa\-a|qc(07|12|21|32|60|\-[2-7]|i\-)|qtek|r380|r600|raks|rim9|ro(ve|zo)|s55\/|sa(ge|ma|mm|ms|ny|va)|sc(01|h\-|oo|p\-)|sdk\/|se(c(\-|0|1)|47|mc|nd|ri)|sgh\-|shar|sie(\-|m)|sk\-0|sl(45|id)|sm(al|ar|b3|it|t5)|so(ft|ny)|sp(01|h\-|v\-|v )|sy(01|mb)|t2(18|50)|t6(00|10|18)|ta(gt|lk)|tcl\-|tdg\-|tel(i|m)|tim\-|t\-mo|to(pl|sh)|ts(70|m\-|m3|m5)|tx\-9|up(\.b|g1|si)|utst|v400|v750|veri|vi(rg|te)|vk(40|5[0-3]|\-v)|vm40|voda|vulc|vx(52|53|60|61|70|80|81|83|85|98)|w3c(\-| )|webc|whit|wi(g |nc|nw)|wmlb|wonu|x700|yas\-|your|zeto|zte\-/i.test(navigator.userAgent.substr(0, 4))) {
+                isMobile = true;
+            }
+
+            if (isMobile == true) {
+                $("#share-wa").hide();
+            }
+
+        });
+
+
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-J6PHHGXBL0"></script>
+<script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+
+    gtag('config', 'G-J6PHHGXBL0');
+</script>
+
+
+    <script src="/home/bundles/modernizr?v=inCVuEFe6J4Q07A0AcRsbJic_UE5MwpRMNGcOtk94TE1"></script>
+<link href="/home/Content/css?v=r8s7qBBRaMRKhTInkM-8Wtp4r44Y0uN36rISflxKMkE1" rel="stylesheet">
+<link href="../Images/favicon.ico" rel="icon" type="image/icon">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://kit.fontawesome.com/a076d05399.js"></script>
+    <script src="https://use.fontawesome.com/2afe1f08ec.js"></script><link href="https://use.fontawesome.com/2afe1f08ec.css" media="all" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.8.2/css/all.min.css">
+
+    <style>
+        /* Navbar container */
+
+        .clinks a:hover {
+        }
+
+
+
+        .footernav a {
+            padding: 8px 8px 8px 10px;
+            text-decoration: none;
+            /*font-size: medium !important;*/
+            color: #fff;
+            display: block;
+            font-size: 14px !important;
+        }
+
+
+        @media screen and (max-height: 450px) {
+            .footernav {
+                padding-top: 15px;
+            }
+
+                .footernav a {
+                    font-size: 16px;
+                }
+        }
+
+        .footerlink a:hover {
+            color: #DCC057 !important;
+            text-decoration: none;
+        }
+
+
+
+        /* Center the loader */
+        #loader {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            z-index: 1;
+            width: 150px;
+            height: 150px;
+            margin: -75px 0 0 -75px;
+            border: 16px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 16px solid #032645;
+            /*border-bottom: 16px solid #f3f3f3;*/
+            width: 120px;
+            height: 120px;
+            -webkit-animation: spin 2s linear infinite;
+            animation: spin 2s linear infinite;
+        }
+
+        /* Center the loader */
+        #PostbackLoader {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            z-index: 1;
+            width: 150px;
+            height: 150px;
+            margin: -75px 0 0 -75px;
+            border: 16px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 16px solid #032645;
+            /*border-bottom: 16px solid #f3f3f3;*/
+            width: 120px;
+            height: 120px;
+            -webkit-animation: spin 2s linear infinite;
+            animation: spin 2s linear infinite;
+        }
+
+        @-webkit-keyframes spin {
+            0% {
+                -webkit-transform: rotate(0deg);
+            }
+
+            100% {
+                -webkit-transform: rotate(360deg);
+            }
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Add animation to "page content" */
+        .animate-bottom {
+            position: relative;
+            -webkit-animation-name: animatebottom;
+            -webkit-animation-duration: 1s;
+            animation-name: animatebottom;
+            animation-duration: 1s
+        }
+
+        @-webkit-keyframes animatebottom {
+            from {
+                bottom: -100px;
+                opacity: 0
+            }
+
+            to {
+                bottom: 0px;
+                opacity: 1
+            }
+        }
+
+        @keyframes animatebottom {
+            from {
+                bottom: -100px;
+                opacity: 0
+            }
+
+            to {
+                bottom: 0;
+                opacity: 1
+            }
+        }
+
+        #MainDIVHome {
+            display: none;
+        }
+
+        @media all and (min-width: 992px) {
+            .navbar {
+                padding-top: 0;
+                padding-bottom: 0;
+                height: 80px;
+            }
+
+                .navbar .has-megamenu {
+                    position: static !important;
+                }
+
+                .navbar .megamenu {
+                    left: 0;
+                    right: 0;
+                    width: 100%;
+                    padding: 20px;
+                    margin-right: auto;
+                    margin-left: auto;
+                    max-width: 100%;
+                    background-color: #EBF6FE !important;
+                    /*opacity: 0.98!important*/
+                }
+
+                .navbar .nav-link {
+                    padding-top: 1rem;
+                    padding-bottom: 1rem;
+                }
+
+                .navbar ul > li {
+                    color: #333333 !important;
+                    text-decoration: none;
+                }
+
+                .navbar a:hover {
+                    color: #fff !important;
+                    text-decoration: none;
+                    /*border-bottom: 4px solid #fff;*/
+                }
+        }
+
+        #topBtn {
+            display: none; /* Hidden by default */
+            position: fixed; /* Fixed/sticky position */
+            bottom: 0px; /* Place the button at the bottom of the page */
+            right: 20px; /* Place the button 30px from the right */
+            z-index: 99; /* Make sure it does not overlap */
+            border: none; /* Remove borders */
+            outline: none; /* Remove outline */
+            background-color:#00A0DF; /* Set a background color */
+            color: white; /* Text color */
+            cursor: pointer; /* Add a mouse pointer on hover */
+            padding: 15px;
+            
+            border-radius: 0px; /* Rounded corners */
+            font-size: 18px; /* Increase font size */
+        }
+
+            #topBtn:hover {
+                background-color: #555; /* Add a dark-grey background on hover */
+            }
+            }
+    </style>
+
+
+</head>
+<body onload="doLoader()" style="padding-top: 80px;">
+    <script>
+        var myVar;
+
+        function doLoader() {
+            myVar = setTimeout(showPage, 1000);
+        }
+
+        function showPage() {
+            document.getElementById("loader").style.display = "none";
+            document.getElementById("MainDIVHome").style.display = "block";
+        }
+    </script>
+
+    <div id="loader" style="display: none;"></div>
+
+    <div id="MainDIVHome" style="display: block;" class="animate-bottom">
+        <form method="post" action="./ME-Results" id="ctl01">
+<div class="aspNetHidden">
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="">
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="">
+<input type="hidden" name="__LASTFOCUS" id="__LASTFOCUS" value="">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="P6PMkglFDfyo4I63C9TC+1ZKPKT9AAH1e9uMhtfLToI1Pv/TslEcDkM4IClSYk+88Nn5qtW9c2ix3aGPLAydpJbwo82yTTuaOjKqZiAiN7pK/UmWOaXsCqGarOzmnOEt5LKS+Z4w2/ToVYEKSziZb7RIVPRA6fLh0Xb+V0dWTyrSFYpMi3vbfxkXT5Pt8vnOnIonwPA3PlzRxLlYPE4ngptM3Ey4zz2R2g8CZx7+fmHvJ6kqu//uwvOYvmjiVkDc8qYyFFlSXd6hKi3lAUhFN3VywXVWz43f9Cr2I33+5lge5GvZCJkx/48YgP8Jl0fgwJmayNw1NwXf5aXvaGskl4Zuh2KWP6R3eqkXSyhgVykoo9ocBHjyxQM+tPa7MtQGO7NyCXmGPi01idUb5ih2zBbKX7kE6xTRrbhNkb/t9QwRMxXkIQIluVoWlwl2eMqTbfjpMbY1AQtbzIXQiSYRRrnWbBOg/iuMkj332TZZ+clsTlDVmS1kmTQqFs9PeG47j7qcUJc4zVJCnPApU2evShiUbbLtCQ8Hmv9daXmGzqI3FDQW9IOg9bZL7CWnq0TNuRmCxrY6Dy6xGPZejrWvpakpRcZkzOpbZ4aw290RI3LHRScQxQV+5b349u41Ygwf5/cSeplH5zTwR3RverRT81vMTCXP3jf3XXlaA4ldq4SgduWahISVvh3H0PoFNKSYDG1APuMWjwPGblm5PRQIm1vqBVGxoYmemP0Kuszcs43bT04ky6zpTGFm2oC6zs4DOBRbkk4hJC3oGoOMEMygA1vS8nj7NDuv3xkyecCMCXmbzQ4xth6UtwikKzbhdtHs6ZV5FEpWv+SvLK5RY08jvasjlD7OHkVGgLW8EkJ+dIcNTuwO7kI5+zOuAG0jMNTdzBafrS2L5m5cHXIRPXvEUNcLfW98/JuWSErHppN7vkfjKZllNUZyGjQFWczCJJPbVvgLaiS7xOyZyi5qi+MM5pKswDMkNq0vg1Pq2/VKthYKET2ZXd37l38JioAKZB7gT0rs1FxD+EJG2c5ShzaSGFo2yfSPlWUNctgwu3XrgQegjW95GTvMYYn7x+DGeGU2IWm01UIf1BfkP6mnaeR9WS1zhWjU27LDy+9oZmHiTSLIGQeZ3u2mkZfjdl3fouvXvM3PWbCrIxjQMuytr5rJpKWKPFS4Pq3Wf5fuseoED5Yuisi5Q+Tk6KCHMDTztU+Fh0nETu4htQ2a4QkzHIkLEwG9To9SL+eBgWNcNDttXroikblJEUcllr6lq1orhRhswqdqRJuhn3tTQXnxxGYGDuTRNATEoQ3U/FkUc4vBUtPj1nV4BUOhSCs4gew1gXLSy0FgExZX27OkHAWz0XNGN6eig7ey96/6qkj6aqd5HYzWc3RHrWIOsi4kxNkN9LqZkBVxJ3FU8q/aNBULVehh7+2Zl3DtUMO7jS9j/ju6H0rhK53aNLnbnkVPmxKJwBCUpPdQkoiRH+nh+AEz2knxU+nyFdgluuOpITi53psZCZKOd0m+bl/sfjSfYPfu69n4epylr8z3L0/qPhv9+Wct7Q==">
+</div>
+
+<script type="text/javascript">
+//<![CDATA[
+var theForm = document.forms['ctl01'];
+if (!theForm) {
+    theForm = document.ctl01;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+//]]>
+</script>
+
+
+
+<script src="/home/bundles/MsAjaxJs?v=D6VN0fHlwFSIWjbVzi6mZyE9Ls-4LNrSSYVGRU46XF81" type="text/javascript"></script>
+<script src="../Scripts/jquery-3.3.1.min.js" type="text/javascript"></script>
+<script src="../Scripts/bootstrap.min.js" type="text/javascript"></script>
+<script src="/home/bundles/WebFormsJs?v=N8tymL9KraMLGAMFuPycfH3pXe6uUlRXdhtYv8A_jUU1" type="text/javascript"></script>
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="90CB8A71">
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="Ch0TwNd1ezlzLVrBxp4Pa+W+4DkScXpwkOEBJcXnUEZ/RIB1Migg9L8VNijXtEyeX5VUaOGBwbqamWovOvo8fKcSW9iZluQTXukkWfw/A/M1D88N3bVOpTPn0T7Vnbh2qlaAA6NsPywdVkiQRineY/WhgTx0lrTcu9KC1uFE2DrjKbDkAlKUc6FGkVsPL2gKcM7CtOk++T+ugSSH6wr/NUQmgy8UHi0fk9Sm8ynre9Y8YlvJsOVLAvTmisPLsmXG/UShE0ilrqvqaGVh9EA44Q==">
+</div>
+            <script type="text/javascript">
+//<![CDATA[
+Sys.WebForms.PageRequestManager._initialize('ctl00$ctl13', 'ctl01', ['tctl00$MainContent$PageUpdatePanel','MainContent_PageUpdatePanel'], [], [], 90, 'ctl00');
+//]]>
+</script>
+
+
+
+
+            <div class="navbar fixed-top navbar-expand-lg  navbar-light bg-light smart-scroll text-white" style="background-color: #0047BA!important;">
+
+                
+                
+                
+
+                <div class=" navbar-collapse" id="navbarNavDropdown">
+                    <ul class="navbar-nav">
+                        <li class="nav-item">
+                            <a href="../" id="uxHome" class="nav-link">
+                                <img src="../Images/ieclogo.png" id="Img2" style="max-width: 55px; margin: 0!important"></a> 
+                            
+                        </li>
+                        <li class="my-auto"><a href="../" class="btn btn-md btn-primary ml-3" style="width:auto!important;">Home</a></li>
+
+                    </ul>
+                </div>
+
+                
+                <div class="navbar-brand my-2 my-sm-0" style="font-size: 25px; color: #fff;">IEC election results portal</div>
+                <div class="navbar-brand my-2 my-sm-0" style="font-size: 25px; color: #fff;"><a href="https://www.elections.org.za" target="_blank" class="btn btn-md btn-primary">IEC main website</a></div>
+            </div>
+
+            <script>
+
+                // add padding top to show content behind navbar
+                $('body').css('padding-top', $('.navbar').outerHeight() + 'px')
+
+                // detect scroll top or down
+                if ($('.smart-scroll').length > 0) { // check if element exists
+                    var last_scroll_top = 0;
+                    $(window).on('scroll', function () {
+                        scroll_top = $(this).scrollTop();
+                        if (scroll_top < last_scroll_top) {
+                            $('.smart-scroll').removeClass('scrolled-down').addClass('scrolled-up');
+                        }
+                        else {
+                            $('.smart-scroll').removeClass('scrolled-up').addClass('scrolled-down');
+                        }
+                        last_scroll_top = scroll_top;
+                    });
+                }
+
+                function openNav() {
+                    //document.getElementById("uxMainSideNav").style.width = "50%";
+                    document.getElementById("uxMainSideNav").style.width = "450px";
+                }
+
+                function closeNav() {
+                    document.getElementById("uxMainSideNav").style.width = "0";
+                }
+            </script>
+
+            <div class="margin_landing">
+                
+                
+                
+    <style>
+        .radioButtonList td {
+            vertical-align: top !important;
+        }
+
+        .radioButtonList input[type="radio"],
+        .radioButtonList input[type="checkbox"] {
+            float: left;
+            transform: scale(1.5, 1.5);
+            -ms-transform: scale(1.5, 1.5);
+            -webkit-transform: scale(1.5, 1.5);
+        }
+
+        .radioButtonList label {
+            display: block;
+            padding: 0px 0px 0px 30px;
+            margin-top: -8px !important;
+            font-size: 16px;
+        }
+    </style>
+    
+    <div id="MainContent_PageUpdatePanel">
+	
+
+            <div class="container-fluid">
+
+
+
+                <div class="blue_background">
+                    <div class="col p-0 m-0 subpage_banner">
+
+
+
+                        <div class="card-deck subbanner h-100">
+                            <div class="card-body d-flex flex-column" style="padding-bottom: 0px !important;">
+                                <h1 class="card-title white_text display-4">Municipal election results</h1>
+
+                                <p id="MainContent_uxInfoHeaderText" class="card-text white_text lead">
+                                    Reports are available in <b>PDF</b> and <b>Excel</b> format. To open <b>PDF files</b>, you need the free <a style="color: #ffffff!important; font-weight: bold" href="http://get.adobe.com/reader/" target="_blank">Adobe Reader</a> on your computer – please download it if you don’t already have it installed. <b>Excel files</b> can be opened with <b>Microsoft Excel</b> or various free, open source software products
+                                </p>
+                                <p style="margin-bottom: auto;">
+                                    </p><div class="align-bottom white_text">
+                                        Share this page:
+                                        <a href="#" id="share-tw" class="sharer button" data-url="https://results.elections.org.za/home/Downloads/ME-Results" data-title="Municipal election results - Electoral Commission of South Africa" data-via="IECSouthAfrica" data-sharer="twitter">
+                                            <img src="/home/images/twitter_share.png" style="margin-right: 15px; margin-left: 15px;"></a>
+                                        <a href="#" id="share-fb" class="sharer button" data-url="https://results.elections.org.za/home/Downloads/ME-Results" data-sharer="facebook">
+                                            <img src="/home/images/fb_share.png" style="margin-right: 15px;"></a>
+                                        <a href="#" id="share-em" class="sharer button" data-url="https://results.elections.org.za/home/Downloads/ME-Results" data-title="Municipal election results - Electoral Commission of South Africa" data-subject="Read this article from IEC website " data-to="" data-sharer="email">
+                                            <img src="/home/images/email_share.png" style="padding-right: 15px;"></a>
+                                    </div>
+                                <p></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+
+                <div class="w-100 mobile_height" style="height: 40px;"></div>
+                <div class="w-100"></div>
+
+            </div>
+
+
+            <div class="container-fluid">
+
+                <div class="w-100" style="height: 20px;"></div>
+                <div class="w-100"></div>
+                <div class="w-100" style="height: 20px;"></div>
+
+
+                <div class="card-columns ml-4 mr-4" style="padding-bottom: 15px!important">
+
+                    <div class="card grey_border">
+
+                        <div class="card-body mr-md-4" style="padding-right: 0px!important; margin-right: 5px!important">
+
+                            <h1 class="card-title mobile_heading_padding" style="margin: 0!important; padding-bottom: 20px!important">Step 1: select election</h1>
+
+                            <p class="card-text">
+
+
+                                </p><div class="form-row" style="margin-top: 0!important; padding-top: 0px!important;">
+
+                                    <div class="form-group row col-md-12" style="margin-bottom: 5px!important;">
+
+                                        <label id="MainContent_lblElection" class="col-md-3 col-form-label font-weight-bold pr-0" for="ddlElections">Election year</label>
+                                        <div id="MainContent_uxElectionDropdownDiv" class="col-md-9">
+                                            <select name="ctl00$MainContent$ddlElections" onchange="javascript:setTimeout('__doPostBack(\'ctl00$MainContent$ddlElections\',\'\')', 0)" id="MainContent_ddlElections" class="form-control col">
+		<option selected="selected" value="-2">CHOOSE ELECTION YEAR</option>
+		<option value="1887">2026 LOCAL GOVERNMENT ELECTIONS</option>
+		<option value="1091">LOCAL GOVERNMENT ELECTION 2021</option>
+		<option value="402">LOCAL GOVERNMENT ELECTION 2016</option>
+		<option value="197">LOCAL GOVERNMENT ELECTIONS 2011</option>
+		<option value="95">LOCAL GOVERNMENT ELECTIONS 2006</option>
+		<option value="2">LOCAL GOVERNMENT ELECTIONS 2000</option>
+
+	</select>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+
+                            <p></p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="card grey_border rounded-0 mobile_margin_top">
+
+                        <div class="card-body">
+
+                            <h1 class="card-title mobile_heading_padding" style="margin: 0!important; padding-bottom: 20px!important">Step 2: select a report</h1>
+
+                            <p class="card-text">
+
+                                </p><div id="MainContent_uxElectionBlock" class="form-row" style="margin-top: 0!important; padding-top: 0px!important;">
+
+                                    <div class="alert alert-success form-group col-md-12" role="alert" style="margin-bottom: 15px; padding-bottom: 10px!important; padding-top: 5px!important">
+                                        <b style="color: #000000">Report levels:</b><br>
+                                        <span style="color: #000000"><b>P</b> = Province <b>M</b> = Municipality <b>W</b> = Ward <b>B</b> = Ballot
+                                                    <b>VD</b> = Voting District </span>
+                                    </div>
+
+                                    
+
+                                    <div id="MainContent_uxNoDataMessage" class="alert alert-danger clearfix text-center form-group col-md-12 lead" role="alert">Please select an election year to view reports.</div>
+
+                                </div>
+
+
+                            <p></p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div id="MainContent_uxStep3Block" class="card grey_border mobile_margin_top rounded-0">
+
+                        <div class="card-body">
+
+                            <h1 class="card-title mobile_heading_padding" style="margin: 0!important; padding-bottom: 20px!important">Step 3: select criteria</h1>
+
+                            <p class="card-text">
+
+                                </p><div id="MainContent_FailureTextDetailedReports" class="alert alert-danger text-left form-group col-md-12" style="margin-bottom: 10px; margin-top: 3px;">No report was selected. Please select a report or election year if the reports are not visible.</div>
+
+
+                                
+
+                            <p></p>
+
+
+                        </div>
+
+
+                    </div>
+
+                </div>
+
+
+
+
+            </div>
+
+
+
+        
+</div>
+
+
+                <button onclick="topFunction(); return false;" id="topBtn" title="Go to top">Back to top <i class="fas fa-chevron-up" style="background: transparent!important; font-size: 25px!important"></i></button>
+
+                <div class="container-fluid" style="background-color: #0047BA!important;">
+
+                    <div class="container">
+
+                        <footer class="panel-footer" style="bottom: 0!important; position: relative; background-color: #0047BA!important; margin-top: 50px!important; margin-left: 0px!important; margin-bottom: 0!important; margin-right: 0px!important;">
+
+                            <div class="row" style="padding: 10px;">
+
+
+
+                                <div class="col-md-12 footernav">
+
+                                 
+                                  
+
+                                    <div class="col-md-6" style="float: left!important; padding: 10px!important; height: 100%;">
+
+
+                                        <div class="card-body" style="border-right: 1px solid RGBA(255,255,255,0.1); border-left: 1px solid RGBA(255,255,255,0.1); height: 100%;">
+                                            <h4 style="color: #ffffff !Important">Other links</h4>
+
+
+                                            <div class="row" style="padding-top: 10px;">
+
+                                                <div class="col">
+                                                    <div class="footerlink">
+                                                        <a href="https://www.elections.org.za/pw/StatsData/Political-Parties-Statistics" target="_blank" style="color: #ffffff !Important;">Party registration statistics</a>
+                                                    </div>
+                                                    <div class="footerlink">
+                                                        <a href="https://www.elections.org.za/pw/StatsData/List-Of-Current-Ward-Councillors" target="_blank" style="color: #ffffff !Important;">Ward councillor statistics</a>
+                                                    </div>
+                                                    <div class="footerlink">
+                                                        <a href="https://www.elections.org.za/pw/StatsData/Voter-Registration-Statistics" target="_blank" style="color: #ffffff !Important;">Voters' roll and statistics</a>
+                                                    </div>
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6" style="float: left!important; padding: 10px!important; height: 100%;">
+
+
+                                        <div class="card-body" style="height: 100%; border-right: 1px solid RGBA(255,255,255,0.1);">
+                                            <h4 style="color: #ffffff !Important">Connect with us</h4>
+
+
+                                            <div class="row" style="padding-top: 10px;">
+
+                                                <div class="col">
+                                                    <div class="footerlink">
+                                                        <a id="uxFooterContactlnk" href="https://www.elections.org.za/pw/About-Us/Contact-IEC-South-Africa" target="_blank" class="nav-link" style="color: #ffffff !Important; padding-left: 0!important; padding-top: 0px;">
+                                                            <img src="../Images/contact_icon.png" id="imgcontact" style="width: 31px; height: 31px; margin-right: 8px;">Contact us</a>
+                                                    </div>
+                                                    <div class="footerlink">
+                                                        <a id="uxFooterFindlnk" href="https://www.elections.org.za/pw/About-Us/Find-IEC-Local-Offices" target="_blank" class="nav-link" style="color: #ffffff !Important; padding-left: 0!important; padding-top: 0px;">
+                                                            <img src="../Images/find_icon.png" id="imgfind" style="width: 31px; height: 31px; margin-right: 8px;">Find IEC offices</a>
+                                                    </div>
+                                                    <div class="footerlink">
+                                                        <a href="https://www.facebook.com/IECSouthAfrica" target="_blank" class="nav-link" style="color: #ffffff !Important; padding-left: 0!important; padding-top: 0px;">
+                                                            <img src="../Images/facebook_icon.png" id="imgfacebook" style="width: 31px; height: 31px; margin-right: 8px;">Facebook</a>
+                                                    </div>
+                                                    <div class="footerlink">
+                                                        <a href="https://www.instagram.com/iecsouthafrica/?hl=en" target="_blank" class="nav-link" style="color: #ffffff !Important; padding-left: 0!important; padding-top: 0px;">
+                                                            <img src="../Images/chat_icon.png" id="imgInstagram" style="width: 31px; height: 31px; margin-right: 8px;">Instagram</a>
+                                                    </div>
+                                                    <div class="footerlink">
+                                                        <a href="https://twitter.com/iecsouthafrica?lang=en" target="_blank" class="nav-link" style="color: #ffffff !Important; padding-left: 0!important; padding-top: 0px;">
+                                                            <img src="../Images/twitter_icon.png" id="imgtwitter" style="width: 31px; height: 31px; margin-right: 8px;">Twitter</a>
+                                                    </div>
+                                                    <div class="footerlink">
+                                                        <a href="https://www.youtube.com/user/IECSouthAfrica/videos" target="_blank" class="nav-link" style="color: #ffffff !Important; padding-left: 0!important; padding-top: 0px;">
+                                                            <img src="../Images/youtube_icon.png" id="imgyoutube" style="width: 31px; height: 31px; margin-right: 8px;">YouTube</a>
+                                                    </div>
+                                                </div>
+
+
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+
+
+                            <div class="row">
+                                <div class="col" style="text-align: center; background-color: #0047BA!important; margin-bottom: 0!important">
+                                    <hr style="background-color: RGBA(255,255,255,0.6);">
+                                    <div style="margin-bottom: 0; float: left;">
+                                        <p style="padding-top: 20px; color: #fff!important">
+                                            &nbsp;&nbsp;&nbsp;&nbsp;© Electoral Commission of South Africa (IEC)
+                              <script type="text/javascript">var year = new Date(); document.write(year.getFullYear());</script>2026
+                                        </p>
+
+                                    </div>
+                                    <div style="margin-bottom: 0; float: right;">
+                                        <p style="padding-top: 20px; color: #fff!important">
+                                            &nbsp;&nbsp;|&nbsp;&nbsp;<a href="https://www.elections.org.za/pw/Copyright-Notice" id="uxCopyrightlnk" target="_blank" style="color: #fff!important">Copyright</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a id="uxDisclaimerlnk" target="_blank" style="color: #fff!important" href="https://www.elections.org.za/pw/Disclaimer">Disclaimer</a>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+
+                        </footer>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </form>
+
+    </div>
+
+     <script>
+         //Get the button:
+         mybutton = document.getElementById("topBtn");
+
+         // When the user scrolls down 20px from the top of the document, show the button
+         window.onscroll = function () { scrollFunction() };
+
+         function scrollFunction() {
+             if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
+                 mybutton.style.display = "block";
+             } else {
+                 mybutton.style.display = "none";
+             }
+         }
+
+         // When the user clicks on the button, scroll to the top of the document
+         function topFunction() {
+             //document.body.scrollTop = 0; // For Safari
+             //document.documentElement.scrollTop = 0; // For Chrome, Firefox, IE and Opera
+             //return false;
+             window.scrollTo(0, 0);
+         }
+    </script>
+
+
+</body></html>
