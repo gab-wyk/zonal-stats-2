@@ -58,6 +58,21 @@ OPINIONS = {
 }
 
 
+# Municipal Money's labels -> plain language, best to worst.
+PLAIN_LABELS = {
+    "Unqualified - No findings": "Clean audit",
+    "Unqualified - Emphasis of Matter items": "Unqualified, with findings",
+    "Qualified": "Qualified",
+    "Adverse opinion": "Adverse",
+    "Disclaimer of opinion": "Disclaimer",
+    "Outstanding": "Not submitted in time",
+}
+
+
+def plain_label(label: str) -> str:
+    return PLAIN_LABELS.get(str(label).strip(), str(label))
+
+
 def municipality_code(ward_id: int | str) -> str | None:
     """MDB municipality code for an 8-digit ward id: 10204001 -> 'WC024'."""
     w = str(ward_id).strip()

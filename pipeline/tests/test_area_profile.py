@@ -75,12 +75,6 @@ def test_amenity_categories_and_assignment():
     assert len(kept) == 3
 
 
-def test_overpass_query_mentions_every_category():
-    q = amenities.query()
-    assert 'area["ISO3166-1"="ZA"]' in q
-    assert "school" in q and "bus_stop" in q and "pharmacy" in q
-
-
 @pytest.mark.parametrize(
     ("ward", "code"),
     [(10204001, "WC024"), (52205012, "KZN225"), (19100054, "CPT"), (79800001, "JHB"), (93501003, "LIM351"), (1, None)],
@@ -145,3 +139,18 @@ def test_area_profiles_density_and_audit():
     assert got["area"]["a"]["density_pct"] == 100 and got["area"]["b"]["density_pct"] == 0
     assert got["municipality"]["a"]["name"] == "City of Cape Town"
     assert got["meta"]["population"]["year"] == 2025
+
+
+def test_read_pbf_keeps_matching_nodes_and_way_centres(tmp_path):
+    pytest.importorskip("osmium")
+    osm = tmp_path / "tiny.osm"
+    osm.write_text(
+        '<?xml version="1.0"?><osm version="0.6">'
+        '<node id="1" lat="-26" lon="28"><tag k="amenity" v="school"/><tag k="name" v="S"/></node>'
+        '<node id="2" lat="-26.1" lon="28.1"/><node id="3" lat="-26.1" lon="28.2"/>'
+        '<node id="4" lat="-26.2" lon="28.2"><tag k="amenity" v="bench"/></node>'
+        '<way id="9"><nd ref="2"/><nd ref="3"/><tag k="leisure" v="park"/></way></osm>'
+    )
+    pts = amenities.parse(amenities.read_pbf(osm))
+    assert sorted(pts["category"]) == ["parks", "schools"]
+    assert pts.set_index("category").loc["parks", "lon"] == pytest.approx(28.15)

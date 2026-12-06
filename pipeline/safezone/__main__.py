@@ -97,7 +97,7 @@ def cmd_population(args: argparse.Namespace) -> int:
 def cmd_amenities(args: argparse.Namespace) -> int:
     from . import amenities
 
-    print(json.dumps(amenities.run(args.out), indent=2))
+    print(json.dumps(amenities.run(args.out, args.raw), indent=2))
     return 0
 
 
@@ -147,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_population)
 
     p = sub.add_parser("amenities")
+    p.add_argument("--raw", type=Path, default=config.RAW_DIR)
     p.set_defaults(func=cmd_amenities)
 
     p = sub.add_parser("municipal")

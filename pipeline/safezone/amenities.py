@@ -1,15 +1,16 @@
 """Everyday amenities in and around each precinct, from OpenStreetMap.
 
-One Overpass API query fetches schools, health facilities, pharmacies, food
-shops, public transport stops, parks and libraries for the
-whole country. Each one is assigned to the precinct that contains it, and
+Schools, health facilities, pharmacies, food shops, public transport stops,
+parks and libraries are read from Geofabrik's South Africa extract of
+OpenStreetMap (one ~450 MB download; the public Overpass servers time out on
+country-wide queries for bus stops). Each one is assigned to the precinct that contains it, and
 counted again if it lies within ``NEAR_KM`` of the police station (a rough
 "walkable centre").
 
 OpenStreetMap coverage is uneven: dense in metros, thin in rural areas. The
 site says so next to the numbers.
 
-Data © OpenStreetMap contributors, ODbL 1.0.
+Data © OpenStreetMap contributors, ODbL 1.0. Extract: Geofabrik GmbH.
 
 Writes ``data/canonical/amenities.csv`` (station_id, category, in_area, near)
 and ``data/canonical/amenity_points.parquet`` (station_id, category, name,
@@ -26,11 +27,7 @@ from typing import Any
 
 import pandas as pd
 
-OVERPASS_URLS = [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-]
+GEOFABRIK_URL = "https://download.geofabrik.de/africa/south-africa-latest.osm.pbf"
 NEAR_KM = 1.0
 USER_AGENT = "safezone-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
 
@@ -45,19 +42,6 @@ CATEGORIES: dict[str, tuple[str, list[tuple[str, tuple[str, ...]]]]] = {
     "libraries": ("Libraries", [("amenity", ("library",))]),
 }
 LABELS = {k: v[0] for k, v in CATEGORIES.items()}
-
-
-def query(only: str | None = None) -> str:
-    """Overpass QL for every category, or for one (a whole-country query can time out)."""
-    parts = []
-    for key, (_label, rules) in CATEGORIES.items():
-        if only is not None and key != only:
-            continue
-        for tag, values in rules:
-            kind = "node" if tag == "highway" else "nwr"
-            parts.append(f'  {kind}["{tag}"~"^({"|".join(values)})$"](area.za);')
-    body = "\n".join(parts)
-    return f'[out:json][timeout:600];\narea["ISO3166-1"="ZA"][admin_level=2]->.za;\n(\n{body}\n);\nout center tags;'
 
 
 def categorise(tags: dict[str, str]) -> str | None:
@@ -81,31 +65,45 @@ def parse(elements: list[dict[str, Any]]) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["category", "name", "lat", "lon"])
 
 
-def fetch_one(key: str) -> list[dict[str, Any]]:  # pragma: no cover - network
-    import time
-
+def download(raw_dir: Path) -> Path:  # pragma: no cover - network
     import requests
 
-    errors = []
-    for attempt in range(2):
-        for url in OVERPASS_URLS:
-            try:
-                r = requests.post(url, data={"data": query(key)}, timeout=700, headers={"User-Agent": USER_AGENT})
-                r.raise_for_status()
-                return r.json()["elements"]
-            except Exception as exc:  # noqa: BLE001 - try the next mirror
-                errors.append(f"{url} (try {attempt + 1}): {exc!r}")
-        time.sleep(60)
-    raise RuntimeError(f"Overpass query for {key} failed:\n" + "\n".join(errors))
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    dest = raw_dir / GEOFABRIK_URL.rsplit("/", 1)[1]
+    tmp = dest.with_suffix(".part")
+    with requests.get(GEOFABRIK_URL, stream=True, timeout=120, headers={"User-Agent": USER_AGENT}) as r:
+        r.raise_for_status()
+        with tmp.open("wb") as fh:
+            for chunk in r.iter_content(1 << 20):
+                fh.write(chunk)
+    tmp.rename(dest)
+    return dest
 
 
-def fetch() -> list[dict[str, Any]]:  # pragma: no cover - network
-    elements: list[dict[str, Any]] = []
-    for key in CATEGORIES:
-        got = fetch_one(key)
-        print(f"{key}: {len(got)} elements", flush=True)
-        elements += got
-    return elements
+def read_pbf(path: Path) -> list[dict[str, Any]]:
+    """Matching nodes, and ways reduced to the average of their node locations."""
+    import osmium
+
+    out: list[dict[str, Any]] = []
+
+    class Handler(osmium.SimpleHandler):
+        def node(self, n):
+            tags = dict(n.tags)
+            if categorise(tags) and n.location.valid():
+                out.append({"lat": n.location.lat, "lon": n.location.lon, "tags": tags})
+
+        def way(self, w):
+            tags = dict(w.tags)
+            if not categorise(tags):
+                return
+            locs = [(nd.lat, nd.lon) for nd in w.nodes if nd.location.valid()]
+            if locs:
+                lat = sum(p[0] for p in locs) / len(locs)
+                lon = sum(p[1] for p in locs) / len(locs)
+                out.append({"center": {"lat": lat, "lon": lon}, "tags": tags})
+
+    Handler().apply_file(str(path), locations=True, idx="flex_mem")
+    return out
 
 
 def km_between(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -144,10 +142,10 @@ def assign(points: pd.DataFrame, fc: dict[str, Any], stations: pd.DataFrame) -> 
     return keep.sort_values(["station_id", "category", "name"]).reset_index(drop=True), counts
 
 
-def run(canonical_dir: Path) -> dict[str, Any]:  # pragma: no cover - network
+def run(canonical_dir: Path, raw_dir: Path) -> dict[str, Any]:  # pragma: no cover - network
     fc = json.loads((canonical_dir / "areas.geojson").read_text(encoding="utf-8"))
     stations = pd.read_csv(canonical_dir / "stations.csv")
-    points = parse(fetch())
+    points = parse(read_pbf(download(raw_dir)))
     pts, counts = assign(points, fc, stations)
     counts["fetched"] = datetime.now(UTC).date().isoformat()
     counts.to_csv(canonical_dir / "amenities.csv", index=False)
