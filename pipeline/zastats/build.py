@@ -52,13 +52,37 @@ def _change(new: Any, old: Any) -> float | None:
     return round((new - old) / old, 4)
 
 
+# First digit of an IEC ward id: the province it is in.
+WARD_PROVINCE = {
+    "Western Cape": "1",
+    "Eastern Cape": "2",
+    "Northern Cape": "3",
+    "Free State": "4",
+    "KwaZulu-Natal": "5",
+    "North West": "6",
+    "Gauteng": "7",
+    "Mpumalanga": "8",
+    "Limpopo": "9",
+}
+
+
+def consistent_wards(electoral: pd.DataFrame, stations: pd.DataFrame) -> pd.DataFrame:
+    """Drop ward results whose ward is in another province than the area: a bad v1 match, not real data."""
+    if not len(electoral):
+        return electoral
+    want = electoral["station_id"].map(stations.set_index("id")["province"].map(WARD_PROVINCE))
+    ok = want.isna() | (electoral["ward_id"].astype(str).str[0] == want)
+    return electoral[ok].reset_index(drop=True)
+
+
 def load_canonical(src: Path = config.CANONICAL_DIR) -> dict[str, Any]:
+    stations = pd.read_csv(src / "stations.csv")
     return {
         "counts": pd.read_parquet(src / "counts.parquet"),
-        "stations": pd.read_csv(src / "stations.csv"),
+        "stations": stations,
         "aliases": pd.read_csv(src / "aliases.csv"),
         "population": pd.read_csv(src / "population.csv"),
-        "electoral": pd.read_csv(src / "electoral.csv"),
+        "electoral": consistent_wards(pd.read_csv(src / "electoral.csv"), stations),
         "sources": json.loads((src / "sources.json").read_text(encoding="utf-8")),
         "nightlights": pd.read_csv(src / "nightlights.csv") if (src / "nightlights.csv").exists() else None,
         **load_area_data(src),
