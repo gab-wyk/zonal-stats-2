@@ -8,6 +8,7 @@ nightlights  summarise SUPR-NTL night-time light around each station
 areas      precinct boundaries and Census 2022 population (Stats SA police districts)
 amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
 municipal  Auditor-General outcomes per municipality (Municipal Money)
+elections  local election results per station ward (IEC)
 check      run sanity checks on the canonical tables
 """
 
@@ -98,6 +99,13 @@ def cmd_municipal(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_elections(args: argparse.Namespace) -> int:
+    from . import elections
+
+    print(json.dumps(elections.run(args.out, args.years), indent=2))
+    return 0
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     problems = checks.run(ingest.Canonical.load(args.out))
     for p in problems:
@@ -143,6 +151,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("municipal")
     p.set_defaults(func=cmd_municipal)
+
+    p = sub.add_parser("elections")
+    p.add_argument("--years", type=int, nargs="*", help="local election years (default: all known)")
+    p.set_defaults(func=cmd_elections)
 
     p = sub.add_parser("check")
     p.set_defaults(func=cmd_check)

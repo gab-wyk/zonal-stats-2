@@ -161,6 +161,12 @@ export interface Station extends Omit<IndexRow, "aliases"> {
       turnout_pct: number;
       top_party: string;
       top_party_share_pct: number;
+      /** "local" (municipal) or "national" election. */
+      election: "local" | "national";
+      /** The ward the station was in for that election; wards are redrawn before each local election. */
+      ward_id: number;
+      /** Local elections only: party (or independent) that won the ward councillor seat. */
+      ward_winner: string | null;
     }[];
   } | null;
   area: AreaFigures | null;
@@ -182,6 +188,8 @@ export interface AreaProps {
   lights: number;
   density: number;
   turnout: number;
+  /** Year of the ward vote behind turnout; -1 when there is none. */
+  turnout_year: number;
   amenities: number;
   /** Percentile of serious crime per resident (empirical Bayes). */
   rate: number;

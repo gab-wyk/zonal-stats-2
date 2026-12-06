@@ -254,13 +254,20 @@ const mapOpts = {
       </div>
     </div>
     <div class="card tile">
-      <div class="label">Ward vote{lastVote ? `, ${lastVote.year}` : ""}</div>
+      <div class="label">
+        {lastVote
+          ? `${lastVote.election === "local" ? "Local" : "National"} election, ${lastVote.year}`
+          : "Ward vote"}
+      </div>
       <div class="value num" style="font-size:1.5rem">
         {lastVote ? `${num(lastVote.turnout_pct, 0)}% turnout` : "–"}
       </div>
       <div class="sub">
         {lastVote
-          ? `${lastVote.top_party} led with ${num(lastVote.top_party_share_pct, 1)}%`
+          ? `${lastVote.top_party} led with ${num(lastVote.top_party_share_pct, 1)}%` +
+            (lastVote.ward_winner && lastVote.ward_winner !== lastVote.top_party
+              ? `; ward seat won by ${lastVote.ward_winner}`
+              : "")
           : "No ward linked to this station"}
       </div>
     </div>
@@ -400,16 +407,20 @@ const mapOpts = {
               <th>Ward election</th>
               <th class="r">Turnout</th>
               <th>Leading party</th>
+              <th>Ward seat</th>
             </tr>
           </thead>
           <tbody>
-            {s.electoral.results.map((r) => (
+            {[...s.electoral.results].reverse().map((r) => (
               <tr>
-                <td>{r.year}</td>
+                <td>
+                  {r.year} {r.election === "local" ? "local" : "national"}
+                </td>
                 <td class="r num">{num(r.turnout_pct, 1)}%</td>
                 <td>
                   {r.top_party} ({num(r.top_party_share_pct, 1)}%)
                 </td>
+                <td>{r.ward_winner ?? "–"}</td>
               </tr>
             ))}
           </tbody>
@@ -419,7 +430,7 @@ const mapOpts = {
       )}
       <p class="small muted" style="margin-top:.5rem">
         {s.electoral
-          ? `IEC results for ward ${s.electoral.ward_id}, the ward the station building is in. `
+          ? `IEC results for the ward the station building is in (ward ${s.electoral.ward_id} since the ${s.electoral.results.at(-1)?.year} election; wards are redrawn before each local election). Local elections: leading party on the party (PR) ballot; national elections: national ballot. `
           : ""}
         {areaMeta?.municipal
           ? `Audit outcomes: ${areaMeta.municipal.source}.`

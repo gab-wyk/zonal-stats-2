@@ -467,9 +467,11 @@ def seasonality(months: pd.DataFrame, key: str) -> list[float | None] | None:
     return [_r(by.get(mm), 3) for mm in order]
 
 
-def correlations(f: pd.DataFrame, rates: dict[str, pd.Series]) -> dict[str, Any]:
+def correlations(f: pd.DataFrame, rates: dict[str, pd.Series], turnout_label: str | None = None) -> dict[str, Any]:
     rows = []
     for fac in CORR_FACTORS:
+        if fac["key"] == "turnout" and turnout_label:
+            fac = {**fac, "label": turnout_label}
         cells = []
         for key in KEYS:
             pair = pd.concat([f[fac["key"]], rates[key]], axis=1).dropna()
@@ -505,6 +507,7 @@ def analyse(
     f: pd.DataFrame,
     neighbours: dict[str, list[str]],
     active: list[str],
+    turnout_label: str | None = None,
 ) -> dict[str, Any]:
     """Run every analysis. ``latest(key)`` gives the newest full-year counts by station."""
     ids = [s for s in active if s in f.index]
@@ -796,7 +799,7 @@ def analyse(
         "rates": {k: _r(nat_rate[k]) for k in KEYS},
         "factors": FACTORS,
         "models": {k: m["summary"] for k, m in models.items()},
-        "correlations": correlations(f, corr_rates),
+        "correlations": correlations(f, corr_rates, turnout_label),
         "concentration": {
             k: concentration(counts[k], pop) for k in [config.TOTAL, "murder", "carjacking", "burglary-residential"]
         },
