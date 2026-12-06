@@ -3,7 +3,7 @@ import json
 import pandas as pd
 import pytest
 
-from zastats import amenities, areas, build, municipal
+from zastats import amenities, areas, build, municipal, places
 
 shapely = pytest.importorskip("shapely")
 
@@ -187,3 +187,46 @@ def test_read_pbf_keeps_matching_nodes_and_way_centres(tmp_path):
     pts = amenities.parse(amenities.read_pbf(osm))
     assert sorted(pts["category"]) == ["parks", "schools"]
     assert pts.set_index("category").loc["parks", "lon"] == pytest.approx(28.15)
+
+
+def test_places_parse_and_assign_biggest_first(tmp_path):
+    pytest.importorskip("osmium")
+    osm = tmp_path / "places.osm"
+    osm.write_text(
+        '<?xml version="1.0"?><osm version="0.6">'
+        '<node id="1" lat="-25.99" lon="28.01"><tag k="place" v="suburb"/><tag k="name" v="Fresnaye"/></node>'
+        '<node id="2" lat="-25.98" lon="28.02"><tag k="place" v="town"/><tag k="name" v="Alpha"/>'
+        '<tag k="population" v="12 000"/></node>'
+        '<node id="3" lat="-25.97" lon="28.03"><tag k="place" v="hamlet"/><tag k="name" v="fresnaye"/></node>'
+        '<node id="4" lat="-25.96" lon="28.04"><tag k="place" v="farm"/><tag k="name" v="Not a place"/></node>'
+        '<node id="5" lat="-10" lon="10"><tag k="place" v="city"/><tag k="name" v="Abroad"/></node>'
+        '<node id="6" lat="-25.95" lon="28.18"><tag k="place" v="village"/><tag k="name" v="Beta Village"/></node>'
+        "</osm>"
+    )
+    pts = places.parse(places.read_pbf(osm))
+    assert len(pts) == 5 and pts.set_index("name").loc["Alpha", "population"] == 12000
+    fc = {
+        "type": "FeatureCollection",
+        "features": [
+            {"type": "Feature", "properties": {"id": "alpha"}, "geometry": _square(27.95, -26.05, 28.1, -25.9)},
+            {"type": "Feature", "properties": {"id": "kwa-beta"}, "geometry": _square(28.1, -26.05, 28.25, -25.9)},
+        ],
+    }
+    got = places.assign(pts, fc)
+    assert got[got.station_id == "alpha"]["name"].tolist() == ["Alpha", "Fresnaye"]
+    assert got[got.station_id == "kwa-beta"]["name"].tolist() == ["Beta Village"]
+
+
+def test_area_profiles_lists_places():
+    canon = {
+        "electoral": pd.DataFrame(columns=["station_id", "ward_id", "year"]),
+        "places": pd.DataFrame(
+            [
+                {"station_id": "a", "name": "Sea Point", "kind": "suburb", "fetched": "2026-12-06"},
+                {"station_id": "a", "name": "Fresnaye", "kind": "suburb", "fetched": "2026-12-06"},
+            ]
+        ),
+    }
+    got = build.area_profiles(canon, ["a"])
+    assert [p["name"] for p in got["places"]["a"]] == ["Sea Point", "Fresnaye"]
+    assert got["meta"]["places"]["license"] == "ODbL 1.0"

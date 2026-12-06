@@ -80,6 +80,7 @@ def load_area_data(src: Path) -> dict[str, Any]:
         "amenities": csv("amenities.csv"),
         "amenity_points": pd.read_parquet(pts) if pts.exists() else None,
         "municipal_audit": csv("municipal_audit.csv"),
+        "places": csv("places.csv"),
     }
 
 
@@ -443,6 +444,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             "area": profile["area"].get(sid),
             "amenities": profile["amenities"].get(sid),
             "municipality": profile["municipality"].get(sid),
+            "places": profile["places"].get(sid, []),
             "neighbours": [],
         }
         docs[sid] = doc
@@ -461,6 +463,8 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
                 "yoy": doc["yoy"],
                 "rate": _num(result["score_rate"].get(sid), 0),
                 "aliases": doc["aliases"],
+                # Town and suburb names, so search finds an area by any of them.
+                "places": [p["name"] for p in doc["places"] if p["name"].casefold() != str(doc["name"]).casefold()],
             }
         )
 
@@ -510,6 +514,9 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+PLACES_PER_AREA = 24
+
+
 def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
     """Per-station area, population, amenities and municipality, from the optional tables."""
     areas: pd.DataFrame | None = canonical.get("areas")
@@ -517,8 +524,33 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
     amen: pd.DataFrame | None = canonical.get("amenities")
     audit: pd.DataFrame | None = canonical.get("municipal_audit")
     geo = canonical.get("areas_geo")
-    out: dict[str, Any] = {"area": {}, "amenities": {}, "municipality": {}, "neighbours": {}, "points": {}}
-    meta: dict[str, Any] = {"method": None, "source": None, "population": None, "amenities": None, "municipal": None}
+    out: dict[str, Any] = {
+        "area": {},
+        "amenities": {},
+        "municipality": {},
+        "neighbours": {},
+        "points": {},
+        "places": {},
+    }
+    meta: dict[str, Any] = {
+        "method": None,
+        "source": None,
+        "population": None,
+        "amenities": None,
+        "municipal": None,
+        "places": None,
+    }
+
+    places: pd.DataFrame | None = canonical.get("places")
+    if places is not None and len(places):
+        meta["places"] = {
+            "fetched": str(places["fetched"].max()) if "fetched" in places else None,
+            "license": "ODbL 1.0",
+        }
+        for sid, g in places.groupby("station_id", sort=False):
+            out["places"][sid] = [
+                {"name": str(r.name), "kind": str(r.kind)} for r in g.head(PLACES_PER_AREA).itertuples(index=False)
+            ]
 
     if areas is not None and len(areas):
         a = areas.set_index("station_id")
@@ -607,7 +639,7 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
                 if g is not None
                 else [],
             }
-    out["meta"] = meta if meta["method"] or meta["amenities"] or meta["municipal"] else None
+    out["meta"] = meta if meta["method"] or meta["amenities"] or meta["municipal"] or meta["places"] else None
     return out
 
 

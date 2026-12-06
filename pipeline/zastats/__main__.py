@@ -7,6 +7,7 @@ build      write site/public/data from the canonical tables
 nightlights  summarise SUPR-NTL night-time light around each station
 areas      precinct boundaries and Census 2022 population (Stats SA police districts)
 amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
+places     towns and suburbs inside each area (OpenStreetMap; needs areas)
 municipal  Auditor-General outcomes per municipality (Municipal Money)
 elections  local election results per station ward (IEC)
 check      run sanity checks on the canonical tables
@@ -94,6 +95,13 @@ def cmd_amenities(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_places(args: argparse.Namespace) -> int:
+    from . import places
+
+    print(json.dumps(places.run(args.out, args.raw), indent=2))
+    return 0
+
+
 def cmd_municipal(args: argparse.Namespace) -> int:
     print(json.dumps(municipal.run(args.out), indent=2))
     return 0
@@ -148,6 +156,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--raw", type=Path, default=config.RAW_DIR)
     p.add_argument("--reassign", action="store_true", help="re-count saved points against new areas, no download")
     p.set_defaults(func=cmd_amenities)
+
+    p = sub.add_parser("places")
+    p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+    p.set_defaults(func=cmd_places)
 
     p = sub.add_parser("municipal")
     p.set_defaults(func=cmd_municipal)
