@@ -46,18 +46,17 @@ jobs:
         run: python -m safezone municipal
       - name: Check the site data still builds
         run: python -m safezone build
-      - name: Keep the tables for review (branch runs)
+      - name: Commit the tables to the branch (branch runs)
         if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: area-data
-          path: |
-            data/canonical/areas.geojson
-            data/canonical/areas.csv
-            data/canonical/area_population.csv
-            data/canonical/amenities.csv
-            data/canonical/amenity_points.parquet
-            data/canonical/municipal_audit.csv
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/canonical/areas.geojson data/canonical/areas.csv
+          git add data/canonical/area_population.csv data/canonical/amenities.csv \
+            data/canonical/amenity_points.parquet data/canonical/municipal_audit.csv 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "data: area-profile datasets from the area-data workflow"
+          git push
       - uses: peter-evans/create-pull-request@v7
         if: github.event_name != 'push'
         with:

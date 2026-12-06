@@ -70,7 +70,15 @@ def fetch_official(session: Any = None) -> dict[str, Any]:  # pragma: no cover -
         )
         r.raise_for_status()
         page = r.json()
+        if "error" in page:
+            raise RuntimeError(f"CSIR map service error: {json.dumps(page['error'])[:500]}")
         got = page.get("features", [])
+        if not got and not features:
+            info = http.get(CSIR_LAYER, params={"f": "json"}, timeout=60)
+            raise RuntimeError(
+                f"CSIR map service returned no features. Query answer: {r.text[:400]!r}. "
+                f"Layer info: {info.status_code} {info.text[:600]!r}"
+            )
         features += got
         if not got or not page.get("exceededTransferLimit", page.get("properties", {}).get("exceededTransferLimit")):
             break
