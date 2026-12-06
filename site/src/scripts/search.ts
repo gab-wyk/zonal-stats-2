@@ -1,10 +1,11 @@
 /** Home page search. All DOM is built with textContent: no HTML strings, nothing to inject. */
-import { nearest } from "../lib/geo";
+import { containingArea, nearest } from "../lib/geo";
 import { num } from "../lib/format";
 import { searchStations } from "../lib/search";
 import { stationUrl } from "../lib/paths";
 import type { IndexRow } from "../lib/types";
 import { geocode } from "./geocode";
+import { loadAreas } from "./areamap";
 import { loadIndex, TIER_LABEL } from "./stations";
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -46,9 +47,22 @@ export function initSearch(): void {
 
   const showNearest = async (lat: number, lon: number, label: string) => {
     const rows = await loadIndex();
-    const hits = nearest({ lat, lon }, rows, 3);
-    say(`Nearest police stations to ${label}:`);
-    show(hits.map((h) => resultItem(h.item, `${num(h.km, 1)} km away · ${h.item.district}`)));
+    const areas = await loadAreas().catch(() => undefined);
+    const inside = areas ? containingArea({ lat, lon }, areas.features) : undefined;
+    const home = inside ? rows.find((r) => r.id === inside.properties.id) : undefined;
+    const hits = nearest({ lat, lon }, rows, home ? 4 : 3)
+      .filter((h) => h.item.id !== home?.id)
+      .slice(0, 3);
+    const items = hits.map((h) => resultItem(h.item, `${num(h.km, 1)} km away · ${h.item.district}`));
+    if (home) {
+      say(
+        `${label.charAt(0).toUpperCase()}${label.slice(1)} is in the ${home.name} police precinct. Nearby precincts follow.`,
+      );
+      show([resultItem(home, `Precinct this address falls in · ${home.district}`), ...items]);
+    } else {
+      say(`Nearest police stations to ${label}:`);
+      show(items);
+    }
   };
 
   // Station names: instant, local.

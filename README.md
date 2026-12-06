@@ -44,7 +44,7 @@ Design decisions and trade-offs are in [docs/DECISIONS.md](docs/DECISIONS.md).
 | ------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `data-refresh.yml` | Mondays, or by hand | Downloads new SAPS workbooks, ingests and checks them, and opens a pull request with the changes                                  |
 | `nightlights.yml`  | Yearly, or by hand  | Summarises MindEarth SUPR-NTL night-time light around each station and opens a pull request                                       |
-| `area-data.yml`    | Yearly, or by hand  | Precinct outlines, WorldPop population, OpenStreetMap amenities and Municipal Money audit outcomes, as a pull request             |
+| `area-data.yml`    | Yearly, or by hand  | Precinct boundaries and Census 2022 population, OpenStreetMap amenities and Municipal Money audit outcomes, as a pull request      |
 | `ci.yml`           | Every PR            | Ruff, pytest, data checks, `astro check`, Vitest, build, and Playwright tests with axe accessibility checks on desktop and mobile |
 | `deploy.yml`       | Push to `main`      | Builds the data and the site, and deploys to GitHub Pages                                                                         |
 
@@ -85,8 +85,7 @@ python -m safezone bootstrap --raw ../data/raw --v1 path/to/v1/data/stations.jso
 - **Statistics South Africa**: Census 2022 population by district.
 - **Electoral Commission (IEC)**: 2019 and 2024 ward results, matched to the ward each station is in.
 - **MindEarth SUPR-NTL**: super-resolution night-time lights, CC BY 4.0.
-- **Area outlines**: approximate nearest-station areas clipped to a Natural Earth outline. The pipeline also tries SAPS precinct boundaries from the CSIR's map service, which currently requires a token.
-- **WorldPop**: 100 m population grid, summed per precinct, CC BY 4.0.
+- **Stats SA police district boundaries** (the SAPS precincts Census 2022 was counted in) and **Census 2022 population per precinct**, via [afrith/crime-stats](https://github.com/afrith/crime-stats) (cleaning dedicated to the public domain, PDDL).
 - **OpenStreetMap**: amenities (Geofabrik extract, ODbL), Nominatim geocoding, and map tiles via OpenFreeMap.
 - **National Treasury Municipal Money**: Auditor-General audit outcomes per municipality.
 

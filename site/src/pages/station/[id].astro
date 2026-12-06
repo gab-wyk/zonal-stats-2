@@ -208,7 +208,7 @@ const mapOpts = {
       <div class="value num">{s.area?.population ? num(Math.round(s.area.population / 100) * 100) : "–"}</div>
       <div class="sub">
         {s.area?.population
-          ? `Residents (WorldPop ${s.area.population_year})${s.area.density_pct !== null ? `, denser than ${s.area.density_pct}% of areas` : ""}`
+          ? `Residents (Census ${s.area.population_year})${s.area.density_pct !== null ? `, denser than ${s.area.density_pct}% of areas` : ""}`
           : "Population estimate not available yet"}
       </div>
     </div>
@@ -282,10 +282,8 @@ const mapOpts = {
       </dl>
       <p class="small muted">
         {areaMeta?.population
-          ? `Residents are a WorldPop ${areaMeta.population.year} estimate summed over the precinct (CC BY 4.0). `
-          : "A precinct population estimate (WorldPop) arrives with the next area-data refresh. "}
-        Census 2022 is published by district and municipality, not by police precinct, so the district figure
-        is from the census itself.
+          ? `Residents and area: Census ${areaMeta.population.year}, counted by police precinct (Stats SA).`
+          : "No precinct population yet."}
       </p>
     </section>
 
