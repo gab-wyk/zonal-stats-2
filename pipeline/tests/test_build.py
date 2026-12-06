@@ -1,6 +1,6 @@
 import pandas as pd
 
-from safezone import build, config
+from zastats import build, config
 
 
 def test_percentile_scores_ties_and_range():

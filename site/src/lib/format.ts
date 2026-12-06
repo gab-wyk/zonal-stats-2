@@ -66,3 +66,23 @@ export function titleCase(id: string): string {
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
 }
+
+/** p-value in words a reader can scan: "p < 0.001", "p = 0.03". */
+export function pValue(p: number | null | undefined): string {
+  if (p === null || p === undefined || !Number.isFinite(p)) return "–";
+  if (p <= 0.001) return `p ≤ ${num(0.001, 3)}`;
+  return `p = ${num(p, p < 0.01 ? 3 : 2)}`;
+}
+
+/** 2.345 -> "2.3×"; small ratios keep two decimals. */
+export function times(ratio: number | null | undefined): string {
+  if (ratio === null || ratio === undefined || !Number.isFinite(ratio)) return "–";
+  return `${num(ratio, ratio < 0.1 ? 2 : 1)}×`;
+}
+
+/** Position (0-100) of a ratio on a log2 axis from 1/limit to limit. */
+export function logPosition(ratio: number | null | undefined, limit = 4): number {
+  if (ratio === null || ratio === undefined || !(ratio > 0)) return 0;
+  const span = Math.log2(limit);
+  return Math.max(0, Math.min(100, ((Math.log2(ratio) + span) / (2 * span)) * 100));
+}

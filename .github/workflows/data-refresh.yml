@@ -32,11 +32,11 @@ jobs:
           cache-dependency-path: pipeline/pyproject.toml
       - run: pip install -e .
       - name: Download new SAPS workbooks
-        run: python -m safezone fetch
+        run: python -m zastats fetch
       - name: Ingest
         id: ingest
         run: |
-          python -m safezone update | tee ../update.json
+          python -m zastats update | tee ../update.json
           if git diff --quiet -- ../data/canonical; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -44,10 +44,10 @@ jobs:
           fi
       - name: Check
         if: steps.ingest.outputs.changed == 'true'
-        run: python -m safezone check | tee ../check.txt
+        run: python -m zastats check | tee ../check.txt
       - name: Build (smoke test)
         if: steps.ingest.outputs.changed == 'true'
-        run: python -m safezone build
+        run: python -m zastats build
       - name: Open pull request
         if: steps.ingest.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v7

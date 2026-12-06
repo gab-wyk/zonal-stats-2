@@ -29,15 +29,15 @@ jobs:
           python-version: "3.13"
       - run: pip install -e ".[areas]"
       - name: Precinct shapes
-        run: python -m safezone areas
+        run: python -m zastats areas
       - name: Amenities
         continue-on-error: true
-        run: python -m safezone amenities
+        run: python -m zastats amenities
       - name: Municipal audit outcomes
         continue-on-error: true
-        run: python -m safezone municipal
+        run: python -m zastats municipal
       - name: Check the site data still builds
-        run: python -m safezone build
+        run: python -m zastats build
       - uses: peter-evans/create-pull-request@v7
         with:
           branch: data/area-profile

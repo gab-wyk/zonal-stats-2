@@ -17,20 +17,26 @@ v1 shipped a single 5 MB JSON file to every visitor.
 
 ## One source of truth for the model
 
-Risk weights, tier thresholds and category names live in `pipeline/safezone/config.py` and are exported into `meta.json`. The site and the methodology page read them from there.
+Risk weights, tier thresholds and category names live in `pipeline/zastats/config.py` and are exported into `meta.json`. The site and the methodology page read them from there.
 
 v1 had four different sets of tier cut-offs (data labels, search page, report page, About page). Its documented risk formula was not the one it computed: v1's score was the percentile of total crime volume.
 
 ## Risk score
 
-Score = percentile (0 to 100) of a severity-weighted count:
+Score = percentile (0 to 100) of a severity-weighted count **per resident**, smoothed with empirical Bayes:
 
 - murder ×5;
 - attempted murder and rape ×3;
 - aggravated robbery ×2;
 - assault GBH and residential and non-residential burglary ×1.
 
-Tiers are quintiles of that score, so each tier holds about a fifth of stations. The score measures volume, not per-person likelihood. The site says so wherever the score appears, and shows district-level rates next to it.
+Tiers are quintiles of that score, so each tier holds about a fifth of areas. Until December 2026 the score measured raw volume, which ranked big busy precincts as "critical" simply for being big. Residents now come from Census 2022 by police precinct, so the score is a rate. City centres with few residents and many visitors still rate high; the "actual against expected" model accounts for that with night-time light and amenities.
+
+## Analysis, not just reporting
+
+`pipeline/zastats/analysis.py` tests every area against the whole country: rates per resident with exact Poisson intervals and empirical Bayes smoothing; a negative binomial model per crime type giving each area an expected count and a predictive tail probability; ten nearest peer areas on standardised characteristics; Theil–Sen trends with Mann–Kendall tests; last-12-months momentum scaled by how much areas typically move; local and global Moran's I with permutation tests; location quotients for the crime mix; and national findings (concentration among residents, correlations, model effects, seasonality). Stations that record nothing, or opened recently, are left out because they would read as extreme outliers. Findings are written in plain language by the pipeline, so every page says the same thing the numbers do.
+
+Dependencies: numpy, scipy and statsmodels. The analysis adds about 25 seconds to a build.
 
 ## Years: audited vs preliminary
 
@@ -62,7 +68,7 @@ OpenStreetMap Nominatim forbids autocomplete. v2 only geocodes on submit, rate-l
 
 ## Data that could not be verified here
 
-`safezone/nightlights.py` was written against SUPR-NTL's published layout but could not be run during development, because the host was unreachable. Its first run is the `nightlights.yml` workflow, which opens a pull request for review.
+`zastats/nightlights.py` was written against SUPR-NTL's published layout but could not be run during development, because the host was unreachable. Its first run is the `nightlights.yml` workflow, which opens a pull request for review.
 
 ## Area profiles (December 2026)
 

@@ -31,9 +31,9 @@ jobs:
       - run: ruff format --check .
       - run: pytest -q
       - name: Check canonical data
-        run: python -m safezone check
+        run: python -m zastats check
       - name: Build site data
-        run: python -m safezone build
+        run: python -m zastats build
       - uses: actions/upload-artifact@v4
         with:
           name: site-data

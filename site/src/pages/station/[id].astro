@@ -2,6 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import TierBadge from "../../components/TierBadge.astro";
 import Delta from "../../components/Delta.astro";
+import AreaAnalysis from "../../components/AreaAnalysis.astro";
 import { categoryLabel, getIndex, getMeta, getStation, inlineJson, tierOf } from "../../lib/data";
 import { monthLabel, monthRange, num, ordinal, pct, slug, titleCase } from "../../lib/format";
 import { nearest } from "../../lib/geo";
@@ -55,7 +56,6 @@ const below = comparable
   )
   .sort((a, b) => (a.vs_nat ?? 0) - (b.vs_nat ?? 0))
   .slice(0, 3);
-const standMax = Math.max(2, ...above.map((c) => c.vs_nat ?? 0));
 const plainLabel: Record<string, string> = {
   "theft-from-motor-vehicle": "Theft from cars",
   "theft-motor-vehicle": "Car theft",
@@ -120,7 +120,11 @@ if (s.area?.population)
   portrait.push(
     `About ${num(Math.round(s.area.population / 100) * 100)} people live in the precinct${s.area.density ? `, ${num(s.area.density)} per km²` : ""}.`,
   );
-if (above.length)
+const lead = s.analysis?.findings.find(
+  (f) => f.kind === "expected" || f.kind === "peers" || f.kind === "trend",
+);
+if (lead) portrait.push(lead.text);
+else if (above.length)
   portrait.push(
     `${above
       .slice(0, 2)
@@ -139,7 +143,7 @@ const jsonLd = {
   description,
   temporalCoverage: `${(meta.years[0] ?? "").slice(0, 4)}/${partial ? partial.last_month : latest.slice(0, 4)}`,
   spatialCoverage: { "@type": "Place", name: `${s.name}, ${s.province}, South Africa` },
-  creator: { "@type": "Organization", name: "SafeZone Atlas" },
+  creator: { "@type": "Organization", name: "za-stats" },
   isAccessibleForFree: true,
 };
 const mapOpts = {
@@ -171,6 +175,15 @@ const mapOpts = {
       </button>
       <button type="button" class="toggle" data-metric="density" aria-pressed="false">
         Population density
+      </button>
+      <button type="button" class="toggle" data-metric="rate" aria-pressed="false">
+        Crime per resident
+      </button>
+      <button type="button" class="toggle" data-metric="excess" aria-pressed="false">
+        Crime vs expected
+      </button>
+      <button type="button" class="toggle" data-metric="cluster" aria-pressed="false">
+        Hotspots
       </button>
       <button type="button" class="toggle" data-metric="tier" aria-pressed="false">
         Safety tier
@@ -253,7 +266,10 @@ const mapOpts = {
     </div>
   </section>
 
-  <div class="profile-grid" style="margin-top:1rem">
+  <AreaAnalysis station={s} />
+
+  <h2 id="profile">The area</h2>
+  <div class="profile-grid">
     <section class="card" aria-labelledby="h-people">
       <h2 id="h-people">People and place</h2>
       <dl class="facts">
@@ -419,8 +435,10 @@ const mapOpts = {
     <p>
       {tier ? (
         <>
-          Safety tier <TierBadge tier={s.tier} score={s.score} />: more serious crime than {s.score}% of
-          police stations. {s.nat_rank !== null && `#${num(s.nat_rank)} of ${num(s.nat_total)} by volume.`}
+          Safety tier <TierBadge tier={s.tier} score={s.score} />: more violent and serious crime per resident
+          than {s.score}% of areas
+          {s.score_rate !== null && ` (a severity-weighted ${num(s.score_rate)} per 100,000 residents)`}.{" "}
+          {s.nat_rank !== null && `#${num(s.nat_rank)} of ${num(s.nat_total)} by raw volume.`}
         </>
       ) : (
         "This station is too new to be scored."
@@ -433,41 +451,10 @@ const mapOpts = {
         </>
       )}
     </p>
-    {(above.length > 0 || below.length > 0) && (
-      <>
-        <h3>What stands out, {latest}</h3>
-        <p class="small muted">Compared with the average police station in South Africa (1× = average).</p>
-        <div class="stand-out">
-          {above.map((c) => (
-            <div>
-              <span>{short(c.key)}</span>
-              <span class="bar-track">
-                <span
-                  class="bar-fill high"
-                  style={`width:${Math.min(100, ((c.vs_nat ?? 0) / standMax) * 100)}%`}
-                />
-              </span>
-              <span class="num r">{num(c.vs_nat, 1)}×</span>
-            </div>
-          ))}
-          {below.map((c) => (
-            <div>
-              <span>{short(c.key)}</span>
-              <span class="bar-track">
-                <span
-                  class="bar-fill low"
-                  style={`width:${Math.max(1, ((c.vs_nat ?? 0) / standMax) * 100)}%`}
-                />
-              </span>
-              <span class="num r">{num(c.vs_nat, c.vs_nat !== null && c.vs_nat < 0.1 ? 2 : 1)}×</span>
-            </div>
-          ))}
-        </div>
-      </>
-    )}
     <p class="small muted">
-      Crime counts measure volume, not the chance that a given person is affected: busy commercial areas with
-      many visitors record more crime than their residents alone would suggest.
+      The tier weights murder ×5, attempted murder and rape ×3, armed robbery ×2 and serious assault and
+      burglary ×1, per resident, smoothed for small populations. Busy centres that draw many visitors score
+      higher than their residents alone would suggest.
     </p>
     <div class="no-print">
       <a class="btn" href={`${url("compare/")}?ids=${encodeURIComponent(s.id)}`}>
