@@ -34,8 +34,10 @@ from typing import Any
 import pandas as pd
 
 BASE = "https://results.elections.org.za"
-# Electoral event ids, from the IEC downloads page.
+# Electoral event ids, from the IEC downloads page. 2016 is known but not fetched by
+# default: its downloads page did not answer when tried (2026-12).
 ELECTIONS = {2016: 402, 2021: 1091, 2026: 1887}
+DEFAULT_YEARS = [2021, 2026]
 # File names on the IEC site; a few provinces have used more than one code.
 PROVINCES = {
     "Eastern Cape": ["EC"],
@@ -46,7 +48,7 @@ PROVINCES = {
     "Mpumalanga": ["MP"],
     "North West": ["NW"],
     "Northern Cape": ["NC"],
-    "Western Cape": ["WC", "WP", "W CAPE", "WESTERN CAPE"],
+    "Western Cape": ["WP", "WC"],
 }
 USER_AGENT = "safezone-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
 COLUMNS = [
@@ -173,10 +175,14 @@ def local_rows(stations: pd.DataFrame, year: int, wards: pd.DataFrame, wards_geo
 
 
 def _get(url: str, timeout: int = 300) -> bytes:  # pragma: no cover - network
+    import time
+
     import requests
 
-    r = requests.get(url, timeout=timeout, headers={"User-Agent": USER_AGENT})
+    t = time.monotonic()
+    r = requests.get(url, timeout=(20, timeout), headers={"User-Agent": USER_AGENT})
     r.raise_for_status()
+    print(f"  {len(r.content) / 1e6:.1f} MB in {time.monotonic() - t:.0f}s  {url}", flush=True)
     return r.content
 
 
@@ -201,7 +207,7 @@ def run(out: Path, years: list[int] | None = None) -> dict[str, Any]:  # pragma:
     stations = pd.read_csv(out / "stations.csv")
     electoral = pd.read_csv(out / "electoral.csv")
     frames, report = [], {}
-    for year in years or sorted(ELECTIONS):
+    for year in years or DEFAULT_YEARS:
         try:
             wards = fetch_wards(ELECTIONS[year])
             geo = json.loads(_get(ward_map_url(year)).decode("utf-8-sig"))
