@@ -13,7 +13,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: bash pipeline/probe/fetch.sh
+      - run: |
+          mkdir -p /tmp/p probe-out && cd /tmp/p && npm init -y >/dev/null && npm i playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          cp $GITHUB_WORKSPACE/pipeline/probe/form.mjs . && cd $GITHUB_WORKSPACE && node /tmp/p/form.mjs "$(cat pipeline/probe/steps.json)" || true
       - name: Commit the probe output back to the branch
         run: |
           mkdir -p probe-out && true
