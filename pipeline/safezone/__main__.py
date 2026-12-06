@@ -5,6 +5,10 @@ update     ingest any new workbooks in a folder (skips ones already ingested)
 fetch      download the newest SAPS workbooks into data/raw
 build      write site/public/data from the canonical tables
 nightlights  summarise SUPR-NTL night-time light around each station
+areas      precinct shapes (official SAPS boundaries, else approximate)
+population people per precinct from the WorldPop grid (needs areas)
+amenities  OpenStreetMap amenities per precinct (needs areas)
+municipal  Auditor-General outcomes per municipality (Municipal Money)
 check      run sanity checks on the canonical tables
 """
 
@@ -15,7 +19,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import build, checks, config, fetch, ingest, nightlights, saps, seed_v1
+from . import build, checks, config, fetch, ingest, municipal, nightlights, saps, seed_v1
 
 
 def _workbooks(folder: Path) -> list[Path]:
@@ -76,6 +80,32 @@ def cmd_nightlights(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_areas(args: argparse.Namespace) -> int:
+    from . import areas
+
+    print(json.dumps(areas.run(args.out, offline=args.approximate), indent=2))
+    return 0
+
+
+def cmd_population(args: argparse.Namespace) -> int:
+    from . import population
+
+    print(f"Wrote {population.run(args.out, args.raw)}")
+    return 0
+
+
+def cmd_amenities(args: argparse.Namespace) -> int:
+    from . import amenities
+
+    print(json.dumps(amenities.run(args.out, args.raw), indent=2))
+    return 0
+
+
+def cmd_municipal(args: argparse.Namespace) -> int:
+    print(json.dumps(municipal.run(args.out), indent=2))
+    return 0
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     problems = checks.run(ingest.Canonical.load(args.out))
     for p in problems:
@@ -107,6 +137,21 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("nightlights")
     p.set_defaults(func=cmd_nightlights)
+
+    p = sub.add_parser("areas")
+    p.add_argument("--approximate", action="store_true", help="skip the download; use nearest-station areas")
+    p.set_defaults(func=cmd_areas)
+
+    p = sub.add_parser("population")
+    p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+    p.set_defaults(func=cmd_population)
+
+    p = sub.add_parser("amenities")
+    p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+    p.set_defaults(func=cmd_amenities)
+
+    p = sub.add_parser("municipal")
+    p.set_defaults(func=cmd_municipal)
 
     p = sub.add_parser("check")
     p.set_defaults(func=cmd_check)

@@ -54,7 +54,39 @@ export interface Meta {
   categories: CategoryMeta[];
   groups: Record<string, string>;
   nightlights: { year: number; citation: string; lit_threshold: number; license: string } | null;
+  area: AreaMeta | null;
   sources: Source[];
+}
+
+export interface AreaMeta {
+  method: "official" | "approximate" | null;
+  source: string | null;
+  population: { year: number; citation: string } | null;
+  amenities: {
+    fetched: string | null;
+    near_km: number;
+    categories: { key: string; label: string }[];
+    license: string;
+  } | null;
+  municipal: { latest_year: number; source: string } | null;
+}
+
+export interface AreaFigures {
+  method: "official" | "approximate";
+  area_km2: number | null;
+  population: number | null;
+  population_year: number | null;
+  density: number | null;
+  density_pct: number | null;
+}
+
+export interface Neighbour {
+  id: string;
+  name: string;
+  tier: TierKey | null;
+  lights_pct: number | null;
+  population: number | null;
+  density: number | null;
 }
 
 export interface IndexRow {
@@ -127,4 +159,24 @@ export interface Station extends Omit<IndexRow, "aliases"> {
       top_party_share_pct: number;
     }[];
   } | null;
+  area: AreaFigures | null;
+  amenities: { counts: { key: string; in_area: number; near: number }[] } | null;
+  municipality: {
+    code: string;
+    name: string | null;
+    audit: { year: number; label: string; code: string; url: string }[];
+  } | null;
+  neighbours: Neighbour[];
+}
+
+/** Properties of each feature in data/areas.geojson. -1 means "no figure". */
+export interface AreaProps {
+  id: string;
+  name: string;
+  tier: TierKey | "none";
+  score: number;
+  lights: number;
+  density: number;
+  turnout: number;
+  amenities: number;
 }

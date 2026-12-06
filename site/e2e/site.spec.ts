@@ -9,15 +9,17 @@ test.beforeEach(async ({ page }) => {
 test("station search finds a renamed station by its old name", async ({ page }) => {
   await page.goto("./");
   await page.getByLabel("Address, suburb or police station").fill("Grahamstown");
-  const result = page.getByRole("link", { name: /Makhanda police station/ });
+  const result = page.getByRole("link", { name: /Makhanda/ }).first();
   await expect(result).toBeVisible();
   await result.click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Makhanda police station");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Makhanda");
 });
 
-test("station page shows key figures and a chart", async ({ page }) => {
+test("area profile shows key figures, map controls and a chart", async ({ page }) => {
   await page.goto("./station/sandton/");
-  await expect(page.getByText("Risk tier", { exact: true })).toBeVisible();
+  await expect(page.getByText("Safety tier", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Night-time activity" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "People and place" })).toBeVisible();
   await expect(page.locator("canvas#trend")).toBeVisible();
   await expect(page.getByRole("table").first()).toBeVisible();
 });

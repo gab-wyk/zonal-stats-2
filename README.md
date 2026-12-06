@@ -1,8 +1,8 @@
-# SafeZone v2
+# SafeZone Atlas (v2)
 
-**Crime statistics for every police station in South Africa**, from the official SAPS releases, kept up to date automatically.
+**A profile of every area in South Africa**, one for each of the 1,174 police precincts, built from free public data and kept up to date automatically.
 
-Search an address or a station, and see its risk tier, an 18-year trend, the current year so far, every SAPS crime category compared with the national average, and context: crime per 100,000 people, night-time light and ward election turnout.
+Search an address or explore the national map, and see an area's night-time activity, residents and density, everyday amenities, local government (ward results and audit outcomes) and safety: what stands out against the national average, the safety tier, an 18-year crime trend and every SAPS category.
 
 v2 is a ground-up rebuild of [zonal_intel](https://github.com/gab-wyk/zonal_intel) (v1).
 
@@ -10,7 +10,8 @@ v2 is a ground-up rebuild of [zonal_intel](https://github.com/gab-wyk/zonal_inte
 
 |                         |                                                                                                                                                |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1,174 station pages** | Static, pre-rendered pages with trend and monthly charts, a category table, nearby stations and structured data for search engines             |
+| **1,174 area profiles** | Static pages with a layered map (night lights, density, safety, turnout, amenity pins), people, amenities, local government and crime detail   |
+| **Explore map**         | Every precinct on one national map, coloured by the measure you pick                                                                           |
 | **Search**              | Station names (including former names like Grahamstown) match instantly offline; addresses are geocoded with OpenStreetMap only when submitted |
 | **Compare**             | Up to three stations side by side; the URL holds the selection so it can be shared                                                             |
 | **Provinces**           | Every station in a province, ranked and filterable                                                                                             |
@@ -43,6 +44,7 @@ Design decisions and trade-offs are in [docs/DECISIONS.md](docs/DECISIONS.md).
 | ------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `data-refresh.yml` | Mondays, or by hand | Downloads new SAPS workbooks, ingests and checks them, and opens a pull request with the changes                                  |
 | `nightlights.yml`  | Yearly, or by hand  | Summarises MindEarth SUPR-NTL night-time light around each station and opens a pull request                                       |
+| `area-data.yml`    | Yearly, or by hand  | Precinct outlines, WorldPop population, OpenStreetMap amenities and Municipal Money audit outcomes, as a pull request             |
 | `ci.yml`           | Every PR            | Ruff, pytest, data checks, `astro check`, Vitest, build, and Playwright tests with axe accessibility checks on desktop and mobile |
 | `deploy.yml`       | Push to `main`      | Builds the data and the site, and deploys to GitHub Pages                                                                         |
 
@@ -51,7 +53,7 @@ New data never goes live without a reviewed merge.
 ### Repository settings these workflows need
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**, for `deploy.yml`.
-2. **Settings → Actions → General → Workflow permissions: tick “Allow GitHub Actions to create and approve pull requests”**, so `data-refresh.yml` and `nightlights.yml` can open their pull requests.
+2. **Settings → Actions → General → Workflow permissions: tick “Allow GitHub Actions to create and approve pull requests”**, so `data-refresh.yml`, `nightlights.yml` and `area-data.yml` can open their pull requests.
 
 ## Run it locally
 
@@ -83,6 +85,9 @@ python -m safezone bootstrap --raw ../data/raw --v1 path/to/v1/data/stations.jso
 - **Statistics South Africa**: Census 2022 population by district.
 - **Electoral Commission (IEC)**: 2019 and 2024 ward results, matched to the ward each station is in.
 - **MindEarth SUPR-NTL**: super-resolution night-time lights, CC BY 4.0.
-- **OpenStreetMap**: Nominatim geocoding, and map tiles via OpenFreeMap.
+- **Area outlines**: approximate nearest-station areas clipped to a Natural Earth outline. The pipeline also tries SAPS precinct boundaries from the CSIR's map service, which currently requires a token.
+- **WorldPop**: 100 m population grid, summed per precinct, CC BY 4.0.
+- **OpenStreetMap**: amenities (Geofabrik extract, ODbL), Nominatim geocoding, and map tiles via OpenFreeMap.
+- **National Treasury Municipal Money**: Auditor-General audit outcomes per municipality.
 
 The site is informational only and is not security, insurance or investment advice.

@@ -61,6 +61,25 @@ def load_canonical(src: Path = config.CANONICAL_DIR) -> dict[str, Any]:
         "electoral": pd.read_csv(src / "electoral.csv"),
         "sources": json.loads((src / "sources.json").read_text(encoding="utf-8")),
         "nightlights": pd.read_csv(src / "nightlights.csv") if (src / "nightlights.csv").exists() else None,
+        **load_area_data(src),
+    }
+
+
+def load_area_data(src: Path) -> dict[str, Any]:
+    """Optional area-profile tables. Each is None until its pipeline step has run."""
+
+    def csv(name: str) -> pd.DataFrame | None:
+        return pd.read_csv(src / name) if (src / name).exists() else None
+
+    geo = src / "areas.geojson"
+    pts = src / "amenity_points.parquet"
+    return {
+        "areas_geo": json.loads(geo.read_text(encoding="utf-8")) if geo.exists() else None,
+        "areas": csv("areas.csv"),
+        "area_population": csv("area_population.csv"),
+        "amenities": csv("amenities.csv"),
+        "amenity_points": pd.read_parquet(pts) if pts.exists() else None,
+        "municipal_audit": csv("municipal_audit.csv"),
     }
 
 
@@ -268,6 +287,8 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
 
         lights_meta = {"year": nl_year, "citation": CITATION, "lit_threshold": LIT_THRESHOLD, "license": "CC BY 4.0"}
 
+    profile = area_profiles(canonical, ids)
+
     elec = {sid: grp for sid, grp in electoral.groupby("station_id")}
     aliases = canonical["aliases"].groupby("station_id")["alias"].apply(sorted).to_dict()
 
@@ -375,6 +396,10 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             "rates": rates,
             "lights": lights.get(sid),
             "electoral": electoral_doc,
+            "area": profile["area"].get(sid),
+            "amenities": profile["amenities"].get(sid),
+            "municipality": profile["municipality"].get(sid),
+            "neighbours": [],
         }
         docs[sid] = doc
         index_rows.append(
@@ -426,16 +451,186 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         "categories": config.CATEGORIES,
         "groups": config.GROUPS,
         "nightlights": lights_meta,
+        "area": profile["meta"],
         "sources": canonical["sources"],
     }
-    return {"meta": meta_doc, "index": index_rows, "stations": docs}
+    add_neighbours(docs, profile["neighbours"])
+    return {
+        "meta": meta_doc,
+        "index": index_rows,
+        "stations": docs,
+        "areas_geo": area_layer(canonical.get("areas_geo"), docs),
+        "amenity_points": profile["points"],
+    }
+
+
+def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
+    """Per-station area, population, amenities and municipality, from the optional tables."""
+    areas: pd.DataFrame | None = canonical.get("areas")
+    popn: pd.DataFrame | None = canonical.get("area_population")
+    amen: pd.DataFrame | None = canonical.get("amenities")
+    audit: pd.DataFrame | None = canonical.get("municipal_audit")
+    geo = canonical.get("areas_geo")
+    out: dict[str, Any] = {"area": {}, "amenities": {}, "municipality": {}, "neighbours": {}, "points": {}}
+    meta: dict[str, Any] = {"method": None, "source": None, "population": None, "amenities": None, "municipal": None}
+
+    if areas is not None and len(areas):
+        a = areas.set_index("station_id")
+        meta["method"] = str(a["method"].iloc[0])
+        meta["source"] = (geo or {}).get("source")
+        pop = popn.set_index("station_id") if popn is not None and len(popn) else None
+        density = None
+        if pop is not None:
+            density = (pop["population"] / a["area_km2"].reindex(pop.index)).where(lambda d: d.notna())
+            meta["population"] = {"year": int(pop["year"].max()), "citation": str(pop["source"].iloc[0])}
+        dens_pct = percentile_scores(density) if density is not None else None
+        for sid in a.index:
+            r = a.loc[sid]
+            people = _int(pop["population"].get(sid)) if pop is not None else None
+            out["area"][sid] = {
+                "method": r["method"],
+                "area_km2": _num(r["area_km2"], 1),
+                "population": people,
+                "population_year": meta["population"]["year"] if people is not None else None,
+                "density": _num(density.get(sid), 0) if density is not None else None,
+                "density_pct": _int(dens_pct.get(sid)) if dens_pct is not None else None,
+            }
+            nb = r["neighbours"]
+            out["neighbours"][sid] = [] if pd.isna(nb) or not nb else str(nb).split("|")
+
+    if amen is not None and len(amen):
+        from .amenities import LABELS, NEAR_KM
+
+        meta["amenities"] = {
+            "fetched": str(amen["fetched"].max()) if "fetched" in amen else None,
+            "near_km": NEAR_KM,
+            "categories": [{"key": k, "label": v} for k, v in LABELS.items()],
+            "license": "ODbL 1.0",
+        }
+        for sid, g in amen.groupby("station_id"):
+            by = g.set_index("category")
+            out["amenities"][sid] = {
+                "counts": [
+                    {
+                        "key": k,
+                        "in_area": _int(by["in_area"].get(k)) or 0,
+                        "near": _int(by["near"].get(k)) or 0,
+                    }
+                    for k in LABELS
+                ]
+            }
+        pts: pd.DataFrame | None = canonical.get("amenity_points")
+        if pts is not None and len(pts):
+            keys = list(LABELS)
+            for sid, g in pts.groupby("station_id"):
+                out["points"][sid] = [
+                    [float(r.lon), float(r.lat), keys.index(r.category), str(r.name or "")]
+                    for r in g.itertuples(index=False)
+                    if r.category in keys
+                ]
+
+    electoral: pd.DataFrame = canonical["electoral"]
+    if len(electoral):
+        from .municipal import METRO_NAMES, plain_label, station_municipalities
+
+        codes = station_municipalities(electoral).set_index("station_id")["code"]
+        by_code = {c: g.sort_values("year") for c, g in audit.groupby("code")} if audit is not None else {}
+        if audit is not None and len(audit):
+            meta["municipal"] = {
+                "latest_year": int(audit["year"].max()),
+                "source": "Municipal Money (National Treasury)",
+            }
+        for sid, code in codes.items():
+            g = by_code.get(code)
+            out["municipality"][sid] = {
+                "code": code,
+                "name": str(g["name"].iloc[-1]) if g is not None else METRO_NAMES.get(code),
+                "audit": [
+                    {
+                        "year": int(r.year),
+                        "label": plain_label(r.opinion_label),
+                        "code": str(r.opinion_code),
+                        "url": str(r.report_url) if isinstance(r.report_url, str) else "",
+                    }
+                    for r in g.itertuples(index=False)
+                ]
+                if g is not None
+                else [],
+            }
+    out["meta"] = meta if meta["method"] or meta["amenities"] or meta["municipal"] else None
+    return out
+
+
+def _turnout(doc: dict[str, Any]) -> float | None:
+    e = doc.get("electoral")
+    return e["results"][-1]["turnout_pct"] if e and e["results"] else None
+
+
+def add_neighbours(docs: dict[str, dict[str, Any]], near: dict[str, list[str]]) -> None:
+    for sid, doc in docs.items():
+        rows = []
+        for nid in near.get(sid, []):
+            n = docs.get(nid)
+            if n is None:
+                continue
+            area = n.get("area") or {}
+            lights = n.get("lights") or {}
+            rows.append(
+                {
+                    "id": nid,
+                    "name": n["name"],
+                    "tier": n["tier"],
+                    "lights_pct": lights.get("percentile_5km"),
+                    "population": area.get("population"),
+                    "density": area.get("density"),
+                }
+            )
+        doc["neighbours"] = sorted(rows, key=lambda r: r["name"])
+
+
+def area_layer(geo: dict[str, Any] | None, docs: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    """The map layer: precinct polygons carrying the figures each map colours by."""
+    if not geo:
+        return None
+    feats = []
+    for f in geo["features"]:
+        sid = f["properties"]["id"]
+        d = docs.get(sid)
+        if d is None:
+            continue
+        area = d.get("area") or {}
+        amen = d.get("amenities")
+        feats.append(
+            {
+                "type": "Feature",
+                "geometry": f["geometry"],
+                "properties": {
+                    "id": sid,
+                    "name": d["name"],
+                    "tier": d["tier"] or "none",
+                    "score": d["score"] if d["score"] is not None else -1,
+                    "lights": (d.get("lights") or {}).get("percentile_5km", -1)
+                    if (d.get("lights") or {}).get("percentile_5km") is not None
+                    else -1,
+                    "density": area.get("density") if area.get("density") is not None else -1,
+                    "turnout": _turnout(d) if _turnout(d) is not None else -1,
+                    "amenities": sum(c["in_area"] for c in amen["counts"]) if amen else -1,
+                },
+            }
+        )
+    return {"type": "FeatureCollection", "method": geo.get("method"), "features": feats}
 
 
 def write(result: dict[str, Any], out: Path = config.PUBLIC_DATA_DIR) -> None:
     st_dir = out / "stations"
-    st_dir.mkdir(parents=True, exist_ok=True)
-    for old in st_dir.glob("*.json"):
-        old.unlink()
+    am_dir = out / "amenities"
+    for d in (st_dir, am_dir):
+        d.mkdir(parents=True, exist_ok=True)
+        for old in d.glob("*.json"):
+            old.unlink()
+    geo_out = out / "areas.geojson"
+    if geo_out.exists():
+        geo_out.unlink()
 
     def dump(path: Path, obj: Any) -> None:
         path.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
@@ -444,3 +639,8 @@ def write(result: dict[str, Any], out: Path = config.PUBLIC_DATA_DIR) -> None:
     dump(out / "index.json", result["index"])
     for sid, doc in result["stations"].items():
         dump(st_dir / f"{sid}.json", doc)
+    if result.get("areas_geo"):
+        dump(geo_out, result["areas_geo"])
+    for sid, pts in (result.get("amenity_points") or {}).items():
+        if sid in result["stations"]:
+            dump(am_dir / f"{sid}.json", pts)
