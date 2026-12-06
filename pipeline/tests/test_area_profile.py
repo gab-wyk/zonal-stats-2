@@ -189,7 +189,7 @@ def test_read_pbf_keeps_matching_nodes_and_way_centres(tmp_path):
     assert pts.set_index("category").loc["parks", "lon"] == pytest.approx(28.15)
 
 
-def test_places_parse_and_assign_biggest_first(tmp_path):
+def test_places_from_points_outlines_geonames_and_near_centre(tmp_path):
     pytest.importorskip("osmium")
     osm = tmp_path / "places.osm"
     osm.write_text(
@@ -200,21 +200,42 @@ def test_places_parse_and_assign_biggest_first(tmp_path):
         '<node id="3" lat="-25.97" lon="28.03"><tag k="place" v="hamlet"/><tag k="name" v="fresnaye"/></node>'
         '<node id="4" lat="-25.96" lon="28.04"><tag k="place" v="farm"/><tag k="name" v="Not a place"/></node>'
         '<node id="5" lat="-10" lon="10"><tag k="place" v="city"/><tag k="name" v="Abroad"/></node>'
-        '<node id="6" lat="-25.95" lon="28.18"><tag k="place" v="village"/><tag k="name" v="Beta Village"/></node>'
+        # an outline-only suburb covering most of kwa-beta
+        '<node id="11" lat="-26.04" lon="28.11"/><node id="12" lat="-26.04" lon="28.24"/>'
+        '<node id="13" lat="-25.91" lon="28.24"/><node id="14" lat="-25.91" lon="28.11"/>'
+        '<way id="20"><nd ref="11"/><nd ref="12"/><nd ref="13"/><nd ref="14"/><nd ref="11"/>'
+        '<tag k="place" v="suburb"/><tag k="name" v="Beta Gardens"/></way>'
         "</osm>"
     )
-    pts = places.parse(places.read_pbf(osm))
-    assert len(pts) == 5 and pts.set_index("name").loc["Alpha", "population"] == 12000
+    points, shapes = places.read_pbf(osm)
+    pts = places.parse(points)
+    assert len(pts) == 4 and pts.set_index("name").loc["Alpha", "population"] == 12000
+    assert len(shapes) == 1
     fc = {
         "type": "FeatureCollection",
         "features": [
             {"type": "Feature", "properties": {"id": "alpha"}, "geometry": _square(27.95, -26.05, 28.1, -25.9)},
             {"type": "Feature", "properties": {"id": "kwa-beta"}, "geometry": _square(28.1, -26.05, 28.25, -25.9)},
+            {"type": "Feature", "properties": {"id": "gamma"}, "geometry": _square(28.0, -26.3, 28.2, -26.1)},
         ],
     }
-    got = places.assign(pts, fc)
-    assert got[got.station_id == "alpha"]["name"].tolist() == ["Alpha", "Fresnaye"]
-    assert got[got.station_id == "kwa-beta"]["name"].tolist() == ["Beta Village"]
+    geonames = places.parse_geonames(
+        "1\tGamma Village\tGamma Village\t\t-26.2\t28.1\tP\tPPL\tZA\t\t\t\t\t\t0\n"
+        "2\tA Farm\tA Farm\t\t-26.2\t28.1\tS\tFRM\tZA\t\t\t\t\t\t0\n"
+    )
+    assert geonames["name"].tolist() == ["Gamma Village"]
+    stations = _stations().assign(lat=[-26.0, -26.0, -26.2], lon=[28.0, 28.2, 28.1])
+    stations = pd.concat(
+        [stations, pd.DataFrame([{"id": "delta", "name": "Delta", "lat": -25.99, "lon": 28.02}])], ignore_index=True
+    )
+    got = places.combine(fc, stations, pts, places.assign_shapes(shapes, fc), geonames)
+    by = {sid: g for sid, g in got.groupby("station_id")}
+    assert by["alpha"]["name"].tolist() == ["Alpha", "Fresnaye"]
+    assert by["kwa-beta"]["name"].tolist() == ["Beta Gardens"]
+    assert by["gamma"][["name", "source"]].values.tolist() == [["Gamma Village", "geonames"]]
+    # delta has no outline: the places closest to its centre, marked as nearby
+    assert set(by["delta"]["how"]) == {"near"}
+    assert by["delta"]["name"].tolist() == ["Fresnaye", "Alpha"]
 
 
 def test_area_profiles_lists_places():
@@ -229,4 +250,32 @@ def test_area_profiles_lists_places():
     }
     got = build.area_profiles(canon, ["a"])
     assert [p["name"] for p in got["places"]["a"]] == ["Sea Point", "Fresnaye"]
-    assert got["meta"]["places"]["license"] == "ODbL 1.0"
+    assert got["meta"]["places"]["license"].startswith("ODbL 1.0")
+
+
+def test_places_drop_geonames_twins_and_place_stations_without_coordinates():
+    fc = {
+        "type": "FeatureCollection",
+        "features": [
+            {"type": "Feature", "properties": {"id": "alpha"}, "geometry": _square(27.95, -26.05, 28.1, -25.9)},
+        ],
+    }
+    osm = pd.DataFrame([{"name": "Three Anchor Bay", "kind": "suburb", "population": None, "lat": -26.0, "lon": 28.0}])
+    geo = pd.DataFrame(
+        [
+            {"name": "Drieankerbaai", "kind": "suburb", "population": None, "lat": -26.005, "lon": 28.0},
+            {"name": "Far Village", "kind": "village", "population": None, "lat": -25.95, "lon": 28.05},
+            {"name": "Nocoords", "kind": "village", "population": None, "lat": -24.0, "lon": 30.0},
+            {"name": "Next Door", "kind": "village", "population": None, "lat": -24.02, "lon": 30.0},
+        ]
+    )
+    stations = pd.DataFrame(
+        [
+            {"id": "alpha", "name": "Alpha", "lat": -26.0, "lon": 28.0},
+            {"id": "nocoords", "name": "Nocoords", "lat": None, "lon": None},
+        ]
+    )
+    got = places.combine(fc, stations, osm, None, geo)
+    assert got[got.station_id == "alpha"]["name"].tolist() == ["Three Anchor Bay", "Far Village"]
+    near = got[got.station_id == "nocoords"]
+    assert near["name"].tolist() == ["Nocoords", "Next Door"] and set(near["how"]) == {"near"}

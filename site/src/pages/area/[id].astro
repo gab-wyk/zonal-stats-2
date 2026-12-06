@@ -135,11 +135,16 @@ else if (above.length)
   );
 else if (s.total !== null) portrait.push(`SAPS recorded ${num(s.total)} serious crimes here in ${latest}.`);
 
-const placeNames = s.places.map((p) => p.name).filter((n) => n.toLowerCase() !== s.name.toLowerCase());
+const ownPlaces = s.places.filter((p) => (p.how ?? "inside") === "inside");
+// No named place inside the area (or no outline): the closest ones to its main centre instead.
+const placesNear = ownPlaces.length === 0 && s.places.length > 0;
+const placeNames = (placesNear ? s.places : ownPlaces)
+  .map((p) => p.name)
+  .filter((n) => n.toLowerCase() !== s.name.toLowerCase());
 const listed = (xs: string[]) =>
   xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
-const description = `${s.name} area profile (${s.district}, ${s.province})${placeNames.length ? `, taking in ${placeNames.slice(0, 4).join(", ")}` : ""}: people, night-time activity, amenities, local government and crime ${meta.years[0]}–${latest}, with maps.`;
+const description = `${s.name} area profile (${s.district}, ${s.province})${placeNames.length && !placesNear ? `, taking in ${placeNames.slice(0, 4).join(", ")}` : ""}: people, night-time activity, amenities, local government and crime ${meta.years[0]}–${latest}, with maps.`;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Dataset",
@@ -171,7 +176,7 @@ const mapOpts = {
   </p>
   {placeNames.length > 0 && (
     <p class="places">
-      {`Takes in ${
+      {`${placesNear ? "Around" : "Takes in"} ${
         placeNames.length > 6
           ? `${placeNames.slice(0, 6).join(", ")} and ${placeNames.length - 6} more places`
           : listed(placeNames)
@@ -313,7 +318,7 @@ const mapOpts = {
         </div>
         {placeNames.length > 0 && (
           <div class="wide">
-            <dt>Towns and suburbs</dt>
+            <dt>{placesNear ? "Nearest towns and villages" : "Towns and suburbs"}</dt>
             <dd>{placeNames.join(", ")}</dd>
           </div>
         )}
