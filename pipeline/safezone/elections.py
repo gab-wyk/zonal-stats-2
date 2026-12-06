@@ -46,7 +46,7 @@ PROVINCES = {
     "Mpumalanga": ["MP"],
     "North West": ["NW"],
     "Northern Cape": ["NC"],
-    "Western Cape": ["WC"],
+    "Western Cape": ["WC", "WP", "W CAPE", "WESTERN CAPE"],
 }
 USER_AGENT = "safezone-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
 COLUMNS = [
@@ -63,7 +63,9 @@ COLUMNS = [
 
 
 def csv_url(event: int, code: str) -> str:
-    return f"{BASE}/home/LGEPublicReports/{event}/Downloadable%20Party%20Results/{code}.csv"
+    from urllib.parse import quote
+
+    return f"{BASE}/home/LGEPublicReports/{event}/Downloadable%20Party%20Results/{quote(code)}.csv"
 
 
 def ward_map_url(year: int) -> str:
@@ -181,15 +183,17 @@ def _get(url: str, timeout: int = 300) -> bytes:  # pragma: no cover - network
 def fetch_wards(event: int) -> pd.DataFrame:  # pragma: no cover - network
     parts = []
     for province, codes in PROVINCES.items():
+        errors = []
         for code in codes:
             try:
                 raw = _get(csv_url(event, code))
-            except Exception:  # noqa: BLE001 - try the next code
+            except Exception as e:  # noqa: BLE001 - try the next code
+                errors.append(f"{code}: {str(e)[:120]}")
                 continue
             parts.append(ward_results(pd.read_csv(io.BytesIO(raw), encoding="utf-8-sig", dtype=str)))
             break
         else:
-            raise RuntimeError(f"no IEC results file found for {province} (event {event})")
+            raise RuntimeError(f"no IEC results file found for {province} (event {event}): {errors}")
     return pd.concat(parts, ignore_index=True)
 
 
