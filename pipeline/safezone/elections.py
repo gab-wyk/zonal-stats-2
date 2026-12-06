@@ -38,17 +38,17 @@ BASE = "https://results.elections.org.za"
 # default: its downloads page did not answer when tried (2026-12).
 ELECTIONS = {2016: 402, 2021: 1091, 2026: 1887}
 DEFAULT_YEARS = [2021, 2026]
-# File names on the IEC site; a few provinces have used more than one code.
+# File names on the IEC site (its old province codes), as its downloads page links them.
 PROVINCES = {
     "Eastern Cape": ["EC"],
     "Free State": ["FS"],
-    "Gauteng": ["GP", "GT"],
-    "KwaZulu-Natal": ["KZN", "KN"],
-    "Limpopo": ["LIM", "LP", "NP"],
+    "Gauteng": ["GP"],
+    "KwaZulu-Natal": ["KN"],
+    "Limpopo": ["NP"],
     "Mpumalanga": ["MP"],
     "North West": ["NW"],
     "Northern Cape": ["NC"],
-    "Western Cape": ["WP", "WC"],
+    "Western Cape": ["WP"],
 }
 USER_AGENT = "safezone-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
 COLUMNS = [
@@ -174,14 +174,25 @@ def local_rows(stations: pd.DataFrame, year: int, wards: pd.DataFrame, wards_geo
     return df.dropna(subset=["turnout_pct", "top_party"])[COLUMNS]
 
 
-def _get(url: str, timeout: int = 300) -> bytes:  # pragma: no cover - network
+def _get(url: str, timeout: int = 900, tries: int = 3) -> bytes:  # pragma: no cover - network
+    """The IEC server is slow at times (minutes for one file): wait long and retry."""
     import time
 
     import requests
 
-    t = time.monotonic()
-    r = requests.get(url, timeout=(20, timeout), headers={"User-Agent": USER_AGENT})
-    r.raise_for_status()
+    for attempt in range(tries):
+        t = time.monotonic()
+        try:
+            r = requests.get(url, timeout=(20, timeout), headers={"User-Agent": USER_AGENT})
+            r.raise_for_status()
+            break
+        except requests.HTTPError:
+            raise
+        except requests.RequestException as e:
+            print(f"  retry {attempt + 1}: {str(e)[:120]}", flush=True)
+            if attempt == tries - 1:
+                raise
+            time.sleep(10)
     print(f"  {len(r.content) / 1e6:.1f} MB in {time.monotonic() - t:.0f}s  {url}", flush=True)
     return r.content
 
