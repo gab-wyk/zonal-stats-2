@@ -85,14 +85,19 @@ def read_pbf(path: Path) -> list[dict[str, Any]]:
     import osmium
 
     out: list[dict[str, Any]] = []
+    keys = {tag for _label, rules in CATEGORIES.values() for tag, _values in rules}
 
     class Handler(osmium.SimpleHandler):
         def node(self, n):
+            if not any(k in n.tags for k in keys):
+                return
             tags = dict(n.tags)
             if categorise(tags) and n.location.valid():
                 out.append({"lat": n.location.lat, "lon": n.location.lon, "tags": tags})
 
         def way(self, w):
+            if not any(k in w.tags for k in keys):
+                return
             tags = dict(w.tags)
             if not categorise(tags):
                 return

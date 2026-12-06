@@ -31,7 +31,12 @@ import pandas as pd
 CSIR_LAYER = "https://pta-gis-2-web1.csir.co.za/server/rest/services/RAMS/RAMS_GDSS/MapServer/18"
 CSIR_NAME_FIELD = "compnt_nm"
 OFFICIAL_SOURCE = "SAPS police station boundaries, via CSIR RAMS GDSS map service"
-APPROX_SOURCE = "Approximate: nearest-station areas (Voronoi) clipped to Natural Earth's South Africa outline"
+APPROX_SOURCE = "Approximate: nearest-station areas (Voronoi) clipped to South Africa's outline"
+OUTLINE_URLS = [
+    "https://github.com/wmgeolab/geoBoundaries/raw/main/releaseData/gbOpen/ZAF/ADM0/geoBoundaries-ZAF-ADM0_simplified.geojson",
+    "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/ZAF/ADM0/geoBoundaries-ZAF-ADM0_simplified.geojson",
+]
+OUTLINE_SOURCE = "geoBoundaries gbOpen ZAF ADM0 (CC BY 4.0)"
 MIN_OFFICIAL_SHARE = 0.9  # below this share of stations matched, fall back to approximate areas
 SIMPLIFY_DEG = 0.0008  # about 80 m
 PRECISION = 4  # decimal places kept in coordinates (about 11 m)
@@ -122,6 +127,28 @@ def match_official(fc: dict[str, Any], stations: pd.DataFrame, aliases: pd.DataF
     return {sid: unary_union(gs) for sid, gs in shapes.items()}
 
 
+def fetch_outline(dest: Path) -> None:  # pragma: no cover - network
+    """Replace the coarse Natural Earth outline with geoBoundaries' detailed one."""
+    import requests
+    from shapely.geometry import mapping, shape
+    from shapely.ops import unary_union
+
+    errors = []
+    for url in OUTLINE_URLS:
+        try:
+            r = requests.get(url, timeout=120, headers={"User-Agent": USER_AGENT})
+            r.raise_for_status()
+            fc = r.json()
+            geom = unary_union([shape(f["geometry"]) for f in fc["features"]]).simplify(0.002)
+            feature = {"type": "Feature", "properties": {"name": "South Africa", "source": OUTLINE_SOURCE}}
+            feature["geometry"] = mapping(geom)
+            dest.write_text(json.dumps(feature, separators=(",", ":")), encoding="utf-8")
+            return
+        except Exception as exc:  # noqa: BLE001 - keep the bundled outline
+            errors.append(f"{url}: {exc!r}")
+    raise RuntimeError("; ".join(errors))
+
+
 def approximate(stations: pd.DataFrame, outline_path: Path) -> dict[str, Any]:
     """Voronoi cells around each station with coordinates, clipped to the country outline."""
     from shapely import STRtree, voronoi_polygons
@@ -208,9 +235,20 @@ def run(canonical_dir: Path, offline: bool = False) -> dict[str, Any]:
             report = {"official_polygons": len(fc["features"]), "matched": len(geoms)}
         except Exception as exc:  # noqa: BLE001 - any failure means: use the fallback
             report = {"official_error": repr(exc)}
-        if len(geoms) >= MIN_OFFICIAL_SHARE * stations["lat"].notna().sum():
+        if len(geoms) >= OUTLINE_URLS = [
+    "https://github.com/wmgeolab/geoBoundaries/raw/main/releaseData/gbOpen/ZAF/ADM0/geoBoundaries-ZAF-ADM0_simplified.geojson",
+    "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/ZAF/ADM0/geoBoundaries-ZAF-ADM0_simplified.geojson",
+]
+OUTLINE_SOURCE = "geoBoundaries gbOpen ZAF ADM0 (CC BY 4.0)"
+MIN_OFFICIAL_SHARE * stations["lat"].notna().sum():
             method = "official"
     if method == "approximate":
+        if not offline:  # pragma: no cover - network
+            try:
+                fetch_outline(canonical_dir / "za_outline.geojson")
+                report["outline"] = OUTLINE_SOURCE
+            except Exception as exc:  # noqa: BLE001
+                report["outline_error"] = repr(exc)
         geoms = approximate(stations, canonical_dir / "za_outline.geojson")
     fc, table = to_outputs(geoms, method)
     (canonical_dir / "areas.geojson").write_text(json.dumps(fc, separators=(",", ":")), encoding="utf-8")

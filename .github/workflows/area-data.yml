@@ -1,9 +1,9 @@
 name: Area data
 
 # Refreshes the area-profile datasets and opens a pull request with the result:
-#   areas       SAPS precinct boundaries (CSIR map service), else approximate areas
+#   areas       SAPS precinct boundaries (CSIR map service, currently needs a token), else approximate areas
 #   population  WorldPop 100 m grid summed per precinct
-#   amenities   OpenStreetMap amenities via the Overpass API
+#   amenities   OpenStreetMap amenities from the Geofabrik South Africa extract
 #   municipal   Auditor-General outcomes from Municipal Money
 # Each step may fail on its own (a source is down): the others still land.
 
@@ -11,7 +11,7 @@ on:
   schedule:
     - cron: "0 5 1 2 *" # 1 February each year
   workflow_dispatch:
-  # TEMPORARY (remove before merge): first run from the redesign PR branch.
+  # TEMPORARY (remove before merge): runs from the redesign PR branch.
   push:
     branches: [claude/project-thread-h61ay9]
     paths: [.github/workflows/area-data.yml, pipeline/safezone/**]
@@ -52,7 +52,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in areas.geojson areas.csv area_population.csv amenities.csv amenity_points.parquet municipal_audit.csv; do
+          for f in za_outline.geojson areas.geojson areas.csv area_population.csv amenities.csv amenity_points.parquet municipal_audit.csv; do
             if [ -f "data/canonical/$f" ]; then git add "data/canonical/$f"; fi
           done
           git diff --cached --quiet || git commit -m "data: area-profile datasets from the area-data workflow"
@@ -63,6 +63,7 @@ jobs:
           branch: data/area-profile
           delete-branch: true
           add-paths: |
+            data/canonical/za_outline.geojson
             data/canonical/areas.geojson
             data/canonical/areas.csv
             data/canonical/area_population.csv

@@ -85,9 +85,9 @@ python -m safezone bootstrap --raw ../data/raw --v1 path/to/v1/data/stations.jso
 - **Statistics South Africa**: Census 2022 population by district.
 - **Electoral Commission (IEC)**: 2019 and 2024 ward results, matched to the ward each station is in.
 - **MindEarth SUPR-NTL**: super-resolution night-time lights, CC BY 4.0.
-- **SAPS precinct boundaries** via the CSIR's public map service; until fetched, approximate nearest-station areas clipped to a Natural Earth outline.
+- **Area outlines**: approximate nearest-station areas clipped to a Natural Earth outline. The pipeline also tries SAPS precinct boundaries from the CSIR's map service, which currently requires a token.
 - **WorldPop**: 100 m population grid, summed per precinct, CC BY 4.0.
-- **OpenStreetMap**: amenities (via the Overpass API, ODbL), Nominatim geocoding, and map tiles via OpenFreeMap.
+- **OpenStreetMap**: amenities (Geofabrik extract, ODbL), Nominatim geocoding, and map tiles via OpenFreeMap.
 - **National Treasury Municipal Money**: Auditor-General audit outcomes per municipality.
 
 The site is informational only and is not security, insurance or investment advice.
