@@ -255,7 +255,9 @@ const mapOpts = {
     </div>
     <div class="card tile">
       <div class="label">
-        {lastVote ? `${lastVote.election === "local" ? "Local" : "National"} election, ${lastVote.year}` : "Ward vote"}
+        {lastVote
+          ? `${lastVote.election === "local" ? "Local" : "National"} election, ${lastVote.year}`
+          : "Ward vote"}
       </div>
       <div class="value num" style="font-size:1.5rem">
         {lastVote ? `${num(lastVote.turnout_pct, 0)}% turnout` : "–"}
