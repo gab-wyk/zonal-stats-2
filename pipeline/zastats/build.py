@@ -514,7 +514,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-PLACES_PER_AREA = 24
+PLACES_PER_AREA = 100
 
 
 def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:

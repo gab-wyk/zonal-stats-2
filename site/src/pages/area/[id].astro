@@ -165,7 +165,7 @@ const mapOpts = {
     {s.district}
   </nav>
   <h1>{s.name}</h1>
-  <p class="small muted">
+  <p class="small muted" style="margin-bottom:.25rem">
     {s.district}, {s.province}
     {s.aliases.length > 0 && <>. Formerly {s.aliases.map(titleCase).join(", ")}</>}
   </p>
