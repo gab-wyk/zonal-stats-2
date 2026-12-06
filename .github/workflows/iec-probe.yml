@@ -1,0 +1,20 @@
+name: IEC probe (temporary)
+on:
+  push:
+    branches: [claude/project-thread-l98jej]
+    paths: [pipeline/probe/**]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/p && cd /tmp/p && npm init -y >/dev/null && npm i playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          cp $GITHUB_WORKSPACE/pipeline/probe/wc.mjs . && timeout 600 node wc.mjs > $GITHUB_WORKSPACE/probe.txt 2>&1 || true
+          for c in WC WP; do curl -sS -m 60 -r 0-300 -o /dev/null -w "%{http_code} %{size_download} %{time_total} $c\n" "https://results.elections.org.za/home/LGEPublicReports/1887/Downloadable%20Party%20Results/$c.csv" >> $GITHUB_WORKSPACE/probe.txt 2>&1; done
+      - run: |
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add probe.txt && git commit -m "probe output" && git push
