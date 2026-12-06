@@ -26,7 +26,7 @@ from typing import Any
 
 import pandas as pd
 
-from . import config
+from . import analysis, config
 from .saps import fiscal_year_of
 
 TREND_WINDOW = 5
@@ -210,10 +210,9 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         part_prev = selp.groupby(["station_id", "category"])["count"].sum() if len(selp) else None
         partial = {**partial, "previous_first_month": prev_mm[0], "previous_last_month": prev_mm[-1]}
 
-    # ---- risk model ----------------------------------------------------------
+    # ---- risk model: severity-weighted volume (kept for reference) ----------
     composite = sum(latest_series(c).fillna(0) * w for c, w in config.RISK_WEIGHTS.items())
     composite = composite.where(total.notna())
-    score = percentile_scores(composite)
 
     prov_of = stations["province"]
     nat_rank = desc_rank(total)
@@ -290,6 +289,46 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     profile = area_profiles(canonical, ids)
 
     elec = {sid: grp for sid, grp in electoral.groupby("station_id")}
+
+    # ---- analysis: rates per resident, models, peers, trends, clusters ------
+    turnout, turnout_label = analysis_turnout(electoral)
+    feats = analysis.features(stations, profile, lights, turnout)
+
+    def station_series(sid: str, cat: str) -> list[float | None]:
+        if (sid, cat) not in wide.index:
+            return [None] * len(years)
+        return [None if pd.isna(v) else float(v) for v in wide.loc[(sid, cat)].tolist()]
+
+    def national_series(cat: str) -> list[float | None]:
+        try:
+            w = wide.xs(cat, level="category").reindex(ids)
+        except KeyError:
+            return [None] * len(years)
+        # Only stations reported in every year, so new stations do not add a false rise.
+        w = w.dropna()
+        return [float(v) for v in w.sum().tolist()]
+
+    # Analysed: stations that recorded crime this year and a comparable amount
+    # last year. Stations that record nothing (satellite offices) or opened
+    # recently would read as extreme outliers in every model.
+    prev_total = latest_series(config.TOTAL, prev)
+    scored_ids = [
+        sid for sid in ids if (total.get(sid) or 0) > 0 and (prev_total.get(sid) or 0) >= 0.25 * (total.get(sid) or 0)
+    ]
+    result = analysis.analyse(
+        stations=stations,
+        latest=latest_series,
+        series=station_series,
+        years=years,
+        national_series=national_series,
+        months=months,
+        f=feats,
+        neighbours=profile["neighbours"],
+        active=scored_ids,
+        turnout_label=turnout_label,
+    )
+    score = result["score"].reindex(ids)
+    per_analysis = result["stations"]
     aliases = canonical["aliases"].groupby("station_id")["alias"].apply(sorted).to_dict()
 
     docs: dict[str, dict[str, Any]] = {}
@@ -381,6 +420,8 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             "score": sc,
             "tier": tier["key"] if tier else None,
             "composite": _num(composite.get(sid)),
+            "score_rate": per_analysis.get(sid, {}).get("score_rate"),
+            "analysis": per_analysis.get(sid),
             "total": _int(total[sid]),
             "total_prev": _int(bench[config.TOTAL]["prev"].get(sid)),
             "yoy": _change(total[sid], bench[config.TOTAL]["prev"].get(sid)),
@@ -418,6 +459,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
                 "total": doc["total"],
                 "total_prev": doc["total_prev"],
                 "yoy": doc["yoy"],
+                "rate": _num(result["score_rate"].get(sid), 0),
                 "aliases": doc["aliases"],
             }
         )
@@ -462,6 +504,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         "meta": meta_doc,
         "index": index_rows,
         "stations": docs,
+        "analysis": {**result["national"], "names": {sid: d["name"] for sid, d in docs.items()}},
         "areas_geo": area_layer(canonical.get("areas_geo"), docs),
         "amenity_points": profile["points"],
     }
@@ -532,11 +575,15 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
                     if r.category in keys
                 ]
 
-    electoral: pd.DataFrame = canonical["electoral"]
-    if len(electoral):
-        from .municipal import METRO_NAMES, plain_label, station_municipalities
+    from .municipal import METRO_NAMES, plain_label, station_municipalities
 
-        codes = station_municipalities(electoral).set_index("station_id")["code"]
+    electoral: pd.DataFrame = canonical["electoral"]
+    # The precinct file names each precinct's municipality; the station's ward is the fallback.
+    codes = station_municipalities(electoral).set_index("station_id")["code"] if len(electoral) else pd.Series()
+    if areas is not None and "muni_code" in areas:
+        own = areas.dropna(subset=["muni_code"]).set_index("station_id")["muni_code"].astype(str)
+        codes = pd.concat([codes[~codes.index.isin(own.index)], own[own != ""]])
+    if len(codes):
         by_code = {c: g.sort_values("year") for c, g in audit.groupby("code")} if audit is not None else {}
         if audit is not None and len(audit):
             meta["municipal"] = {
@@ -562,6 +609,23 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
             }
     out["meta"] = meta if meta["method"] or meta["amenities"] or meta["municipal"] else None
     return out
+
+
+def analysis_turnout(electoral: pd.DataFrame) -> tuple[pd.Series, str]:
+    """One election's ward turnout for every station, so the analysis compares like with like.
+
+    The newest local election when there is one (every station is matched to its ward), else
+    the newest national election.
+    """
+    e = electoral.assign(election=electoral.get("election", pd.Series("national", index=electoral.index)))
+    e["election"] = e["election"].fillna("national")
+    kind = "local" if (e["election"] == "local").any() else "national"
+    e = e[e["election"] == kind]
+    if e.empty:
+        return pd.Series(dtype=float), "Voter turnout"
+    year = int(e["year"].max())
+    t = e[e["year"] == year].drop_duplicates("station_id").set_index("station_id")["turnout_pct"]
+    return t, f"Voter turnout ({year} {kind} election)"
 
 
 def _election(r: Any) -> str:
@@ -606,6 +670,23 @@ def add_neighbours(docs: dict[str, dict[str, Any]], near: dict[str, list[str]]) 
         doc["neighbours"] = sorted(rows, key=lambda r: r["name"])
 
 
+def _analysis_props(a: dict[str, Any] | None) -> dict[str, Any]:
+    """Map figures from the analysis: rate percentile, actual/expected and cluster type."""
+    if not a:
+        return {"rate": -1, "excess": -99, "cluster": "none"}
+    rate = next((r for r in a["rates"] if r["key"] == config.TOTAL), None)
+    exp = next((e for e in a["expected"] if e["key"] == config.TOTAL), None)
+    clus = next((c for c in a["clusters"] if c["key"] == config.TOTAL), None)
+    excess = -99.0
+    if exp and exp["ratio"]:
+        excess = round(math.log2(exp["ratio"]), 2) if exp["ratio"] > 0 else -3.0
+    return {
+        "rate": rate["pct"] if rate and rate["pct"] is not None else -1,
+        "excess": excess,
+        "cluster": clus["type"] if clus else "none",
+    }
+
+
 def area_layer(geo: dict[str, Any] | None, docs: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
     """The map layer: precinct polygons carrying the figures each map colours by."""
     if not geo:
@@ -634,6 +715,7 @@ def area_layer(geo: dict[str, Any] | None, docs: dict[str, dict[str, Any]]) -> d
                     "turnout": _turnout(d) if _turnout(d) is not None else -1,
                     "turnout_year": _vote(d)["year"] if _vote(d) else -1,
                     "amenities": sum(c["in_area"] for c in amen["counts"]) if amen else -1,
+                    **_analysis_props(d.get("analysis")),
                 },
             }
         )
@@ -656,6 +738,8 @@ def write(result: dict[str, Any], out: Path = config.PUBLIC_DATA_DIR) -> None:
 
     dump(out / "meta.json", result["meta"])
     dump(out / "index.json", result["index"])
+    if result.get("analysis"):
+        dump(out / "analysis.json", result["analysis"])
     for sid, doc in result["stations"].items():
         dump(st_dir / f"{sid}.json", doc)
     if result.get("areas_geo"):

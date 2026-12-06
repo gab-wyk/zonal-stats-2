@@ -47,3 +47,21 @@ describe("format", () => {
     expect(titleCase("east-london")).toBe("East London");
   });
 });
+
+describe("analysis formatting", () => {
+  it("formats p-values", async () => {
+    const { pValue } = await import("../src/lib/format");
+    expect(pValue(0.0004)).toMatch(/^p ≤ 0[.,]001$/);
+    expect(pValue(0.004)).toMatch(/^p = 0[.,]004$/);
+    expect(pValue(0.03)).toMatch(/^p = 0[.,]03$/);
+    expect(pValue(null)).toBe("–");
+  });
+  it("places ratios on a log axis", async () => {
+    const { logPosition, times } = await import("../src/lib/format");
+    expect(logPosition(1)).toBe(50);
+    expect(logPosition(4)).toBe(100);
+    expect(logPosition(0.25)).toBe(0);
+    expect(logPosition(16)).toBe(100);
+    expect(times(2.345)).toMatch(/^2[.,]3×$/);
+  });
+});

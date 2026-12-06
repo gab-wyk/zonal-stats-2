@@ -1,4 +1,4 @@
-from safezone import fetch
+from zastats import fetch
 
 
 def test_workbook_links_are_found_and_resolved():

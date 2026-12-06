@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { categoryLabel, getMeta } from "../lib/data";
 import { monthRange, num } from "../lib/format";
+import { url } from "../lib/paths";
 
 const meta = getMeta();
 const weights = Object.entries(meta.model.weights);
@@ -12,7 +13,7 @@ const v1 = meta.sources.find((s) => s.id === "v1-seed");
 const faq = [
   {
     q: "Which police station covers my address?",
-    a: "Search picks the nearest police station by straight-line distance. Precinct boundaries do not always follow distance, so check the neighbouring areas listed on each profile.",
+    a: "Address search finds the police precinct the address falls inside, using the official boundaries. If the address is outside every mapped precinct, it lists the nearest stations instead.",
   },
   {
     q: "How often is the data updated?",
@@ -36,15 +37,15 @@ const jsonLd = {
 
 <Base
   title="Sources and methods"
-  description="Where SafeZone Atlas gets its data (SAPS, Stats SA, IEC, WorldPop, OpenStreetMap, MindEarth, Municipal Money) and how area figures and safety tiers are computed."
+  description="Where za-stats gets its data (SAPS, Stats SA, IEC, OpenStreetMap, MindEarth, Municipal Money) and how rates, models, trends, hotspots and safety tiers are computed."
   jsonLd={jsonLd}
 >
   <article style="max-width:46rem">
     <h1>Sources and methods</h1>
     <p>
-      SafeZone Atlas profiles the areas served by each of South Africa's {num(meta.station_count)} police
-      stations: night-time activity, people, amenities, local government and recorded crime. Every number on
-      the site is computed by an open pipeline from the sources listed below.
+      za-stats profiles the areas served by each of South Africa's {num(meta.station_count)} police stations:
+      night-time activity, people, amenities, local government and recorded crime. Every number on the site is
+      computed by an open pipeline from the sources listed below.
     </p>
 
     <h2>Which crimes are counted</h2>
@@ -74,7 +75,7 @@ const jsonLd = {
     )}
 
     <h2>Risk score and tiers</h2>
-    <p>Each station gets a severity-weighted count for {meta.latest_year}:</p>
+    <p>Each area gets a severity-weighted count of crimes recorded in {meta.latest_year}:</p>
     <div class="card num" style="font-family:ui-monospace,monospace;font-size:.9rem">
       score ={" "}
       {weights.map(([k, w], i) => (
@@ -85,8 +86,9 @@ const jsonLd = {
       ))}
     </div>
     <p style="margin-top:1rem">
-      The <strong>risk score</strong> (0 to 100) is the share of stations with a lower weighted count. Tiers
-      are the score's fifths, so each holds about one station in five:
+      That count is divided by the area's residents and smoothed for small populations (empirical Bayes, see
+      below). The <strong>risk score</strong> (0 to 100) is the share of areas with a lower smoothed rate per
+      resident. Tiers are the score's fifths, so each holds about one area in five:
     </p>
     <table>
       <thead>
@@ -109,15 +111,69 @@ const jsonLd = {
       </tbody>
     </table>
     <div class="callout">
-      <strong>The score measures volume, not likelihood.</strong> A busy city-centre station serving hundreds
-      of thousands of people and commuters records far more crime than a rural one. Use the per-person rates
-      and the category comparison alongside it.
+      <strong>Residents are not everyone who is there.</strong> City centres, malls and highway stops draw
+      many visitors, so crime per resident runs high there. The analysis below shows how far each area is from
+      what its night-time activity and amenities would predict, which takes much of that into account.
     </div>
 
-    <h2>Per-person rates</h2>
+    <h2 id="analysis">How the analysis works</h2>
     <p>
-      Census 2022 counts people by district, not by police precinct, so rates per 100,000 people are given for
-      the station's district, province and the country, never for the station alone.
+      Each area is tested against the whole country, with the same methods for all {num(meta.station_count)}{" "}
+      areas. The analysis looks at serious crime overall and at murder, rape, serious assault, armed robbery,
+      carjacking, home burglary and theft from cars. Drug-related crime is left out because it mostly measures
+      police activity.
+    </p>
+    <dl class="methods">
+      <dt>Rates per resident</dt>
+      <dd>
+        Crimes per 100,000 residents, from Census 2022 counted by police precinct. The 95% range is an exact
+        Poisson interval: the spread that chance alone would give. Small populations make rates jumpy, so
+        rankings use <em>empirical Bayes</em> rates (Marshall's method): each rate is pulled towards the
+        national rate in proportion to how little evidence its population provides. A village with 3 murders
+        among 2,000 people does not outrank a township with 200 among 80,000 on luck alone.
+      </dd>
+      <dt>Actual against expected</dt>
+      <dd>
+        A negative binomial regression for each crime type explains counts from residents (as exposure),
+        population density, night-time light, lit land near the station, mapped amenities per resident and the
+        province. The model gives each area an expected count, and its actual count is placed in the model's
+        predictive distribution. "Well above expected" means a count the model would see less than one time in
+        ten for an area like this. What is left over points to things the data does not measure: policing,
+        gangs, local economy, history. Model coefficients and fit are on the{" "}
+        <a href={url("analysis/")}>national analysis page</a>.
+      </dd>
+      <dt>Similar areas</dt>
+      <dd>
+        The ten nearest areas in a space of standardised residents, density, night-time light, lit land and
+        amenities per resident (Euclidean distance on z-scores). They can be anywhere in the country, so a
+        township is compared with other townships, a farming district with other farming districts.
+      </dd>
+      <dt>Trends</dt>
+      <dd>
+        Over the last ten complete years: the Theil–Sen slope (the median of all year-to-year slopes, robust
+        to one odd year such as the 2020 lockdown), expressed as a share of the area's median year, and the
+        Mann–Kendall test for whether the direction is clear (p below 0.05). The last twelve months are
+        compared with the twelve before them; a change is called notable when it stands out from how much
+        areas typically move, after allowing for the national shift.
+      </dd>
+      <dt>Hotspots</dt>
+      <dd>
+        Local Moran's I on log rates, using neighbouring precincts (areas that share an edge), with 999
+        conditional permutations. A hotspot is a high-rate area surrounded by high-rate areas, at p below
+        0.05; a cold spot the reverse; outliers differ from their surroundings. With over a thousand areas
+        some clusters are expected by chance, so treat a single borderline result with care.
+      </dd>
+      <dt>Crime mix</dt>
+      <dd>
+        Location quotients: a crime's share of the area's serious crime divided by its share nationally. 2×
+        means that crime makes up twice as much of local crime as it does across South Africa.
+      </dd>
+    </dl>
+    <p class="small muted">
+      Area outlines are{" "}
+      {meta.area?.method === "official" ? "official" : "approximate (nearest police station)"}, so residents,
+      amenities and neighbours are estimates. Every figure is computed by{" "}
+      <code>pipeline/zastats/analysis.py</code>.
     </p>
 
     <h2>Renamed stations</h2>
@@ -151,17 +207,13 @@ const jsonLd = {
       <li>
         <strong>Area outlines.</strong>{" "}
         {meta.area?.method === "official"
-          ? "SAPS police station boundaries, read from the CSIR's public map service and matched to stations by name or location."
+          ? "Stats SA's police district boundaries: the official SAPS precincts that Census 2022 was counted in (cleaned into a gap-free set by Adrian Frith). Each is matched to its station by name, checked against the station's location. A few stations opened since then have no outline yet."
           : "Approximate for now: each area is the land closer to its police station than to any other (a Voronoi diagram), clipped to South Africa's outline. Real precincts follow streets and rivers, so edges can be off by a few kilometres. No free national file of SAPS precinct boundaries is available yet."}
       </li>
       <li>
-        <strong>People.</strong> Census 2022 is published by district and municipality, not by police
-        precinct. Residents per precinct are estimated by summing WorldPop's 100 m population grid inside the
-        outline
-        {meta.area?.population
-          ? ` (${meta.area.population.year} grid)`
-          : " (arrives with the next area-data refresh)"}
-        . Census 2022 did not release household services such as piped water below municipal level.
+        <strong>People.</strong> Residents are Census 2022 counts for each police precinct, which Stats SA
+        publishes through SuperWeb. Census 2022 did not release household services such as piped water below
+        municipal level.
       </li>
       <li>
         <strong>Amenities.</strong> Schools, clinics and hospitals, pharmacies, food shops, bus and taxi
@@ -184,12 +236,16 @@ const jsonLd = {
       ))}
       {v1 && (
         <li>
-          SafeZone v1 data (<a href={v1.url}>stations.json</a>): station coordinates, Census 2022 district
+          zonal_intel v1 data (<a href={v1.url}>stations.json</a>): station coordinates, Census 2022 district
           population, IEC ward results and station history before{" "}
           {saps.find((s) => s.kind === "annual")?.first_period ?? "2015/16"}.
         </li>
       )}
-      {meta.area?.population && <li>{meta.area.population.citation}</li>}
+      <li>
+        Precinct boundaries and Census 2022 population: Statistics South Africa, via{" "}
+        <a href="https://github.com/afrith/crime-stats">afrith/crime-stats</a> (cleaning in the public domain,
+        PDDL).
+      </li>
       <li>
         Amenities: © OpenStreetMap contributors, extract by Geofabrik. Audit outcomes:{" "}
         <a href="https://municipaldata.treasury.gov.za">Municipal Money</a>, National Treasury.
@@ -205,10 +261,14 @@ const jsonLd = {
       <li>Recorded crime is not all crime: some crimes are rarely reported.</li>
       <li>Quarterly figures are preliminary and SAPS revises them in its annual release.</li>
       <li>
-        Address search picks the nearest police station, which is not always the precinct the address falls
-        in.
+        A few new police stations have no official boundary yet; their pages show the station without an
+        outline.
       </li>
       <li>SAPS occasionally publishes a count of −1 after reclassifying a case; these are shown as 0.</li>
+      <li>
+        The analysis finds associations, not causes: night-time light going with more crime does not mean
+        lighting causes crime.
+      </li>
     </ul>
 
     <h2>Questions</h2>

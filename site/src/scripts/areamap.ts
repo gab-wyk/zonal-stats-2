@@ -18,7 +18,8 @@ const SA_BOUNDS: [[number, number], [number, number]] = [
 const NO_DATA = "#d9d6cf";
 const TIERS = ["low", "moderate", "elevated", "high", "critical"] as const;
 
-export type MetricKey = "lights" | "density" | "tier" | "turnout" | "amenities";
+export type MetricKey =
+  "lights" | "density" | "tier" | "turnout" | "amenities" | "rate" | "excess" | "cluster";
 
 interface Metric {
   key: MetricKey;
@@ -32,6 +33,14 @@ interface Metric {
 }
 
 const fmt = new Intl.NumberFormat("en-ZA");
+
+const CLUSTERS = ["hot", "high-outlier", "low-outlier", "cold"] as const;
+const CLUSTER_TEXT: Record<string, string> = {
+  hot: "Serious-crime hotspot: high rate, high-rate neighbours",
+  "high-outlier": "High rate among low-rate neighbours",
+  "low-outlier": "Low rate among high-rate neighbours",
+  cold: "Cold spot: low rate, low-rate neighbours",
+};
 
 export const METRICS: Record<MetricKey, Metric> = {
   lights: {
@@ -61,6 +70,29 @@ export const METRICS: Record<MetricKey, Metric> = {
     ramp: "--ramp-turnout",
     describe: (p) =>
       p.turnout >= 0 ? `${p.turnout.toFixed(1)}% turnout in the ${p.turnout_year} ward vote` : "No ward result",
+  },
+  rate: {
+    key: "rate",
+    label: "Crime per resident",
+    ramp: "--ramp-crime",
+    percentile: true,
+    describe: (p) =>
+      p.rate >= 0 ? `More serious crime per resident than ${p.rate}% of areas` : "No per-resident rate",
+  },
+  excess: {
+    key: "excess",
+    label: "Crime vs expected",
+    ramp: "--ramp-diverging",
+    describe: (p) =>
+      p.excess > -50
+        ? `${(2 ** p.excess).toFixed(1)}× the serious crime expected for an area like it`
+        : "No model estimate",
+  },
+  cluster: {
+    key: "cluster",
+    label: "Crime hotspots",
+    ramp: "",
+    describe: (p) => CLUSTER_TEXT[p.cluster] ?? "Not part of a significant cluster",
   },
   amenities: {
     key: "amenities",
@@ -96,12 +128,17 @@ export function quintileBreaks(values: number[]): number[] {
 
 export function hasData(fc: GeoJSON.FeatureCollection<GeoJSON.Geometry, AreaProps>, key: MetricKey): boolean {
   if (key === "tier") return fc.features.some((f) => f.properties.tier !== "none");
+  if (key === "cluster")
+    return fc.features.some((f) => f.properties.cluster && f.properties.cluster !== "none");
+  if (key === "excess") return fc.features.some((f) => f.properties.excess > -50);
   return fc.features.some((f) => (f.properties[key] as number) >= 0);
 }
 
 export interface Legend {
   colors: string[];
   labels: [string, string];
+  /** Names of each colour, for categorical legends. */
+  steps?: string[];
 }
 
 function colorFor(
@@ -114,6 +151,39 @@ function colorFor(
     TIERS.forEach((t, i) => expr.push(t, colors[i]));
     expr.push(NO_DATA);
     return { expr: expr as ExpressionSpecification, legend: { colors, labels: ["Low", "Critical"] } };
+  }
+  if (m.key === "cluster") {
+    const colors = ramp({ ...m, ramp: "--ramp-cluster" });
+    const expr = ["match", ["get", "cluster"]] as unknown[];
+    CLUSTERS.forEach((t, i) => expr.push(t, colors[i] ?? NO_DATA));
+    expr.push(cssVar("--cluster-none") || "#eceae4");
+    return {
+      expr: expr as ExpressionSpecification,
+      legend: {
+        colors,
+        labels: ["Hotspot", "Cold spot"],
+        steps: ["Hotspot", "High outlier", "Low outlier", "Cold spot"],
+      },
+    };
+  }
+  if (m.key === "excess") {
+    const colors = ramp(m);
+    // log2(actual / expected): below ½×, ½–0.8×, 0.8–1.25×, 1.25–2×, above 2×.
+    const step: unknown[] = [
+      "step",
+      ["get", "excess"],
+      colors[0],
+      -1,
+      colors[1],
+      -0.32,
+      colors[2],
+      0.32,
+      colors[3],
+      1,
+      colors[4],
+    ];
+    const expr = ["case", ["<", ["get", "excess"], -50], NO_DATA, step] as unknown as ExpressionSpecification;
+    return { expr, legend: { colors, labels: ["Under ½× expected", "Over 2× expected"] } };
   }
   const colors = ramp(m);
   const breaks = m.percentile
@@ -130,10 +200,27 @@ export function renderLegend(el: HTMLElement | null, legend: Legend): void {
   const steps = document.createElement("span");
   steps.className = "steps";
   steps.setAttribute("aria-hidden", "true");
-  for (const c of legend.colors) {
+  legend.colors.forEach((c, n) => {
     const i = document.createElement("i");
     i.style.background = c;
+    if (legend.steps?.[n]) i.title = legend.steps[n];
     steps.append(i);
+  });
+  if (legend.steps) {
+    const items = legend.steps.map((label, n) => {
+      const span = document.createElement("span");
+      span.className = "key";
+      const sw = document.createElement("i");
+      sw.style.background = legend.colors[n] ?? NO_DATA;
+      sw.setAttribute("aria-hidden", "true");
+      span.append(sw, document.createTextNode(label));
+      return span;
+    });
+    const rest = document.createElement("span");
+    rest.className = "muted";
+    rest.textContent = "· pale: no significant cluster";
+    el.replaceChildren(...items, rest);
+    return;
   }
   const lo = document.createElement("span");
   lo.textContent = legend.labels[0];
@@ -229,6 +316,13 @@ export interface ExploreOptions extends Controls {
   panel: HTMLElement | null;
 }
 
+function shown(p: AreaProps, k: MetricKey): boolean {
+  if (k === "tier") return p.tier !== "none";
+  if (k === "cluster") return Boolean(p.cluster) && p.cluster !== "none";
+  if (k === "excess") return p.excess > -50;
+  return (p[k] as number) >= 0;
+}
+
 function fillPanel(panel: HTMLElement | null, p: AreaProps, key: MetricKey) {
   if (!panel) return;
   const h = document.createElement("h3");
@@ -238,7 +332,7 @@ function fillPanel(panel: HTMLElement | null, p: AreaProps, key: MetricKey) {
   const other = document.createElement("p");
   other.className = "small muted";
   other.textContent = (Object.keys(METRICS) as MetricKey[])
-    .filter((k) => k !== key && (k === "tier" ? p.tier !== "none" : (p[k] as number) >= 0))
+    .filter((k) => k !== key && shown(p, k))
     .map((k) => METRICS[k].describe(p))
     .join(" · ");
   const a = document.createElement("a");

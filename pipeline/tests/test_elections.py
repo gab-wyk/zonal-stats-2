@@ -1,6 +1,6 @@
 import pandas as pd
 
-from safezone import elections
+from zastats import elections
 
 HEAD = (
     "Province,Municipality,Ward,VotingDistrict,VotingStationName,"

@@ -3,7 +3,7 @@
 SAPS lists its releases on its crime-stats page. File names follow a stable
 pattern, for example ``2025-2026_-_4th_Quarter_WEB.xlsx`` and
 ``2024-2025 _Annual_Financial year_WEB.xlsx``. We download every workbook
-linked there that we have not ingested yet; ``safezone update`` then decides
+linked there that we have not ingested yet; ``zastats update`` then decides
 what is new by content hash, so a re-published file is picked up too.
 """
 
@@ -21,7 +21,7 @@ PAGES = [
     "https://www.saps.gov.za/services/b_crimestats.php",
 ]
 WORKBOOK = re.compile(r"(quarter|annual).*\.(xlsx|xlsm)$", re.IGNORECASE)
-HEADERS = {"User-Agent": "safezone-data-refresh (+https://github.com/gab-wyk/zonal-stats-2)"}
+HEADERS = {"User-Agent": "za-stats-data-refresh (+https://github.com/gab-wyk/zonal-stats-2)"}
 TIMEOUT = 120
 
 

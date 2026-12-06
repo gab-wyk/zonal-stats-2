@@ -1,6 +1,6 @@
 import numpy as np
 
-from safezone import nightlights
+from zastats import nightlights
 
 
 def test_circle_stats_uses_only_pixels_inside_radius():

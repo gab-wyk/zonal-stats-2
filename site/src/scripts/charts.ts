@@ -9,7 +9,9 @@ import {
   LinearScale,
   LineController,
   LineElement,
+  LogarithmicScale,
   PointElement,
+  ScatterController,
   Tooltip,
   type ChartDataset,
   type TooltipItem,
@@ -24,7 +26,9 @@ Chart.register(
   LinearScale,
   LineController,
   LineElement,
+  LogarithmicScale,
   PointElement,
+  ScatterController,
   Tooltip,
 );
 
@@ -109,4 +113,80 @@ export function barChart(canvas: HTMLCanvasElement, labels: string[], s: Series)
     },
     options: base(labels),
   });
+}
+
+export interface ScatterOptions {
+  xLabel: string;
+  yLabel: string;
+  /** Names for the tooltip, by point index. */
+  names: string[];
+  colorVar?: string;
+  onClick?: (index: number) => void;
+}
+
+/** Log-log scatter of one point per area. Zero and missing values are left out by the caller. */
+export function scatterChart(
+  canvas: HTMLCanvasElement,
+  points: { x: number; y: number }[],
+  o: ScatterOptions,
+): Chart {
+  const ink2 = cssVar("--ink-2");
+  const grid = cssVar("--grid");
+  const color = cssVar(o.colorVar ?? "--series-1");
+  const axis = (title: string) => ({
+    type: "logarithmic" as const,
+    title: { display: true, text: title, color: ink2 },
+    grid: { color: grid },
+    border: { display: false },
+    ticks: { color: ink2, callback: (v: string | number) => nf.format(Number(v)) },
+  });
+  return new Chart(canvas, {
+    type: "scatter",
+    data: {
+      datasets: [
+        {
+          label: o.yLabel,
+          data: points,
+          backgroundColor: `${color}66`,
+          borderColor: color,
+          borderWidth: 0.5,
+          pointRadius: 2.5,
+          pointHoverRadius: 5,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx: TooltipItem<"scatter">) =>
+              `${o.names[ctx.dataIndex] ?? ""}: ${nf.format(ctx.parsed.x ?? 0)}, ${nf.format(ctx.parsed.y ?? 0)}`,
+          },
+        },
+      },
+      scales: { x: axis(o.xLabel), y: axis(o.yLabel) },
+      onClick: (_e, els) => {
+        const first = els[0];
+        if (first && o.onClick) o.onClick(first.index);
+      },
+    },
+  });
+}
+
+/** Line chart with numeric labels already formatted; y axis does not start at zero. */
+export function indexChart(
+  canvas: HTMLCanvasElement,
+  labels: string[],
+  series: Series[],
+  beginAtZero = false,
+): Chart {
+  const chart = lineChart(canvas, labels, series);
+  const y = chart.options.scales?.["y"];
+  if (y && "beginAtZero" in y) (y as { beginAtZero: boolean }).beginAtZero = beginAtZero;
+  chart.update();
+  return chart;
 }

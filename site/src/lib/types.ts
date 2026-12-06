@@ -1,4 +1,4 @@
-/** Shapes of the JSON the pipeline writes to public/data. Keep in step with pipeline/safezone/build.py. */
+/** Shapes of the JSON the pipeline writes to public/data. Keep in step with pipeline/zastats/build.py. */
 
 export type TierKey = "low" | "moderate" | "elevated" | "high" | "critical";
 
@@ -101,6 +101,8 @@ export interface IndexRow {
   total: number | null;
   total_prev: number | null;
   yoy: number | null;
+  /** Severity-weighted serious crime per 100,000 residents (empirical Bayes). */
+  rate: number | null;
   aliases: string[];
 }
 
@@ -122,6 +124,8 @@ export interface CategoryFigures {
 export interface Station extends Omit<IndexRow, "aliases"> {
   aliases: string[];
   composite: number | null;
+  score_rate: number | null;
+  analysis: StationAnalysis | null;
   change_window: number | null;
   nat_rank: number | null;
   nat_total: number;
@@ -187,4 +191,156 @@ export interface AreaProps {
   /** Year of the ward vote behind turnout; -1 when there is none. */
   turnout_year: number;
   amenities: number;
+  /** Percentile of serious crime per resident (empirical Bayes). */
+  rate: number;
+  /** log2(actual / expected serious crime); -99 means no estimate. */
+  excess: number;
+  cluster: "hot" | "cold" | "high-outlier" | "low-outlier" | "none";
+}
+
+// ---------------------------------------------------------------------------
+// Analysis (pipeline/zastats/analysis.py)
+// ---------------------------------------------------------------------------
+
+export type ExpectedLabel = "above" | "below" | "in-line";
+export type ClusterType = "hot" | "cold" | "high-outlier" | "low-outlier";
+export type TrendLabel = "rising" | "falling" | "no-clear-trend";
+
+export interface RateFigures {
+  key: string;
+  count: number;
+  rate: number | null;
+  lo: number | null;
+  hi: number | null;
+  eb: number | null;
+  pct: number | null;
+  national: number | null;
+}
+
+export interface ExpectedFigures {
+  key: string;
+  actual: number;
+  expected: number | null;
+  ratio: number | null;
+  p_high: number | null;
+  p_low: number | null;
+  label: ExpectedLabel;
+}
+
+export interface TrendFigures {
+  key: string;
+  slope_pct: number | null;
+  tau: number | null;
+  p: number | null;
+  from: string;
+  to: string;
+  label: TrendLabel | null;
+  national: number | null;
+}
+
+export interface PeerArea {
+  id: string;
+  name: string;
+  province: string;
+  distance: number | null;
+  population: number | null;
+  total_rate: number | null;
+  murder_rate: number | null;
+}
+
+export interface StationAnalysis {
+  population: number | null;
+  rates: RateFigures[];
+  expected: ExpectedFigures[];
+  peers: {
+    areas: PeerArea[];
+    standing: Record<string, { rank: number; of: number; median: number | null; ratio: number | null }>;
+  } | null;
+  trends: TrendFigures[];
+  momentum: {
+    recent: number;
+    before: number;
+    change: number | null;
+    z: number | null;
+    notable: boolean;
+  } | null;
+  clusters: { key: string; type: ClusterType; p: number | null }[];
+  mix: { key: string; count: number; share: number | null; lq: number | null }[];
+  score_rate: number | null;
+  findings: { kind: string; text: string }[];
+}
+
+export interface ModelSummary {
+  n: number;
+  alpha: number | null;
+  r2_log_rate: number | null;
+  effects: {
+    key: string;
+    irr: number | null;
+    lo: number | null;
+    hi: number | null;
+    p: number | null;
+    sd: number | null;
+  }[];
+}
+
+export interface RankedArea {
+  id: string;
+  name: string;
+  province: string;
+}
+
+export interface NationalAnalysis {
+  keys: { key: string; label: string }[];
+  labels: Record<string, string>;
+  n: number;
+  rates: Record<string, number | null>;
+  factors: { key: string; label: string; unit: string }[];
+  models: Record<string, ModelSummary>;
+  correlations: {
+    factors: {
+      key: string;
+      label: string;
+      cells: { key: string; rho: number | null; p: number | null; n: number }[];
+    }[];
+    crime: { key: string; cells: (number | null)[] }[];
+  };
+  concentration: Record<
+    string,
+    {
+      curve: (number | null)[];
+      gini: number | null;
+      top10_share: number | null;
+      pop_for_half: number | null;
+    } | null
+  >;
+  seasonality: Record<string, (number | null)[] | null>;
+  trends: {
+    window: [string, string];
+    national: Record<string, Omit<TrendFigures, "key" | "label" | "national"> | null>;
+    counts: Record<string, Record<TrendLabel, number>>;
+    rising: (RankedArea & { slope_pct: number | null; p: number | null; count: number })[];
+    falling: (RankedArea & { slope_pct: number | null; p: number | null; count: number })[];
+    murder_rising: (RankedArea & { slope_pct: number | null; p: number | null; count: number })[];
+  };
+  momentum: { recent: [string, string]; before: [string, string]; national_change: number | null } | null;
+  spatial: Record<
+    string,
+    {
+      global: { i: number | null; p: number | null; n: number };
+      counts: Record<ClusterType, number>;
+      hot: (RankedArea & { rate: number | null })[];
+    }
+  >;
+  expected: Record<
+    string,
+    {
+      above: (RankedArea & { actual: number; expected: number | null; ratio: number | null })[];
+      below: (RankedArea & { actual: number; expected: number | null; ratio: number | null })[];
+    }
+  >;
+  scatter: { light_total: [number, number, string][]; density_murder: [number, number, string][] };
+  mix_national: { key: string; share: number | null }[];
+  findings: string[];
+  names: Record<string, string>;
 }

@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { IndexRow, Meta, Station } from "./types";
+import type { IndexRow, Meta, NationalAnalysis, Station } from "./types";
 
 const DATA_DIR = join(process.cwd(), "public", "data");
 
@@ -19,6 +19,11 @@ export function getMeta(): Meta {
 
 export function getIndex(): IndexRow[] {
   return (index ??= read<IndexRow[]>("index.json"));
+}
+
+let analysis: NationalAnalysis | undefined;
+export function getAnalysis(): NationalAnalysis {
+  return (analysis ??= read<NationalAnalysis>("analysis.json"));
 }
 
 export function getStation(id: string): Station {

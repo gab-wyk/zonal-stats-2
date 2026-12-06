@@ -24,6 +24,24 @@ test("area profile shows key figures, map controls and a chart", async ({ page }
   await expect(page.getByRole("table").first()).toBeVisible();
 });
 
+test("area profile shows the analysis: findings, expected, peers and trends", async ({ page }) => {
+  await page.goto("./station/gugulethu/");
+  await expect(page.getByRole("heading", { name: "What the numbers say" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Key findings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Actual against expected" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Compared with the most similar areas" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ten-year trends" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Crime vs expected" })).toBeVisible();
+});
+
+test("national analysis page renders its charts and tables", async ({ page }) => {
+  await page.goto("./analysis/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How crime varies across South Africa");
+  await expect(page.locator("canvas#lorenz")).toBeVisible();
+  await expect(page.locator("canvas#scatter-light")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Correlations" })).toBeVisible();
+});
+
 test("compare keeps its state in the URL", async ({ page }) => {
   await page.goto("./compare/?ids=sandton,makhanda");
   await expect(page.getByRole("link", { name: "Sandton" })).toBeVisible();
@@ -51,6 +69,7 @@ test("crafted links cannot inject markup", async ({ page }) => {
 for (const path of [
   "./",
   "./station/sandton/",
+  "./analysis/",
   "./compare/?ids=sandton",
   "./about/",
   "./province/gauteng/",
