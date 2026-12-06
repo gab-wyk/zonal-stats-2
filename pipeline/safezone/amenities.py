@@ -28,6 +28,7 @@ import pandas as pd
 
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
 ]
 NEAR_KM = 1.0
@@ -46,14 +47,17 @@ CATEGORIES: dict[str, tuple[str, list[tuple[str, tuple[str, ...]]]]] = {
 LABELS = {k: v[0] for k, v in CATEGORIES.items()}
 
 
-def query() -> str:
+def query(only: str | None = None) -> str:
+    """Overpass QL for every category, or for one (a whole-country query can time out)."""
     parts = []
-    for _label, rules in CATEGORIES.values():
+    for key, (_label, rules) in CATEGORIES.items():
+        if only is not None and key != only:
+            continue
         for tag, values in rules:
             kind = "node" if tag == "highway" else "nwr"
             parts.append(f'  {kind}["{tag}"~"^({"|".join(values)})$"](area.za);')
     body = "\n".join(parts)
-    return f'[out:json][timeout:900];\narea["ISO3166-1"="ZA"][admin_level=2]->.za;\n(\n{body}\n);\nout center tags;'
+    return f'[out:json][timeout:600];\narea["ISO3166-1"="ZA"][admin_level=2]->.za;\n(\n{body}\n);\nout center tags;'
 
 
 def categorise(tags: dict[str, str]) -> str | None:
@@ -77,18 +81,31 @@ def parse(elements: list[dict[str, Any]]) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["category", "name", "lat", "lon"])
 
 
-def fetch() -> list[dict[str, Any]]:  # pragma: no cover - network
+def fetch_one(key: str) -> list[dict[str, Any]]:  # pragma: no cover - network
+    import time
+
     import requests
 
     errors = []
-    for url in OVERPASS_URLS:
-        try:
-            r = requests.post(url, data={"data": query()}, timeout=1000, headers={"User-Agent": USER_AGENT})
-            r.raise_for_status()
-            return r.json()["elements"]
-        except Exception as exc:  # noqa: BLE001 - try the next mirror
-            errors.append(f"{url}: {exc!r}")
-    raise RuntimeError("Overpass query failed:\n" + "\n".join(errors))
+    for attempt in range(2):
+        for url in OVERPASS_URLS:
+            try:
+                r = requests.post(url, data={"data": query(key)}, timeout=700, headers={"User-Agent": USER_AGENT})
+                r.raise_for_status()
+                return r.json()["elements"]
+            except Exception as exc:  # noqa: BLE001 - try the next mirror
+                errors.append(f"{url} (try {attempt + 1}): {exc!r}")
+        time.sleep(60)
+    raise RuntimeError(f"Overpass query for {key} failed:\n" + "\n".join(errors))
+
+
+def fetch() -> list[dict[str, Any]]:  # pragma: no cover - network
+    elements: list[dict[str, Any]] = []
+    for key in CATEGORIES:
+        got = fetch_one(key)
+        print(f"{key}: {len(got)} elements", flush=True)
+        elements += got
+    return elements
 
 
 def km_between(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
