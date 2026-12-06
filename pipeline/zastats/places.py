@@ -11,7 +11,7 @@ which towns and suburbs it takes in, and search finds an area by any of them
    many rural villages that OpenStreetMap only has as unnamed houses.
 
 An area that still has nothing (or has no outline) gets the places closest to
-its main centre, within ``NEAR_KM``, marked ``how=near`` so the site says
+its main centre (within 8 km, or 30 km in remote areas), marked ``how=near`` so the site says
 "around", not "takes in".
 
 Data © OpenStreetMap contributors, ODbL 1.0 (extract: Geofabrik GmbH) and
@@ -38,7 +38,8 @@ import pandas as pd
 KINDS = ("city", "town", "suburb", "village", "quarter", "neighbourhood", "hamlet")
 RANK = {k: i for i, k in enumerate(KINDS)}
 COLUMNS = ["station_id", "name", "kind", "population", "how", "source", "lat", "lon"]
-NEAR_KM = 8.0
+NEAR_KM = (8.0, 30.0)
+TWIN_KM = 1.5
 NEAR_MAX = 4
 # A place outline is listed in every area that holds this share of it, or that it covers this share of.
 SHARE_OF_PLACE = 0.25
@@ -210,19 +211,37 @@ def _km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def near_centre(candidates: pd.DataFrame, stations: pd.DataFrame, missing: set[str]) -> pd.DataFrame:
-    """For areas with nothing inside them (or no outline): the closest places to the main centre."""
+    """For areas with nothing inside them (or no outline): the closest places to the main centre.
+
+    The centre is the police station's location; a station without coordinates is placed at a
+    town of the same name, if one exists. The search widens once for remote rural areas.
+    """
     rows = []
-    xy = stations.dropna(subset=["lat", "lon"]).set_index("id")
+    xy = stations.set_index("id")
+    keys = candidates["name"].str.casefold()
     for sid in sorted(missing):
         if sid not in xy.index:
             continue
-        lat, lon = float(xy.at[sid, "lat"]), float(xy.at[sid, "lon"])
-        box = candidates[(candidates.lat - lat).abs().lt(0.1) & (candidates.lon - lon).abs().lt(0.1)]
-        if box.empty:
+        lat, lon = xy.at[sid, "lat"], xy.at[sid, "lon"]
+        if pd.isna(lat) or pd.isna(lon):
+            same = candidates[keys == str(xy.at[sid, "name"]).casefold()]
+            if same.empty:
+                continue
+            lat, lon = same["lat"].iloc[0], same["lon"].iloc[0]
+        lat, lon = float(lat), float(lon)
+        for radius in NEAR_KM:
+            box = candidates[
+                (candidates.lat - lat).abs().lt(radius / 100) & (candidates.lon - lon).abs().lt(radius / 90)
+            ]
+            if box.empty:
+                continue
+            d = box.assign(km=[_km(lat, lon, a, b) for a, b in zip(box.lat, box.lon, strict=True)])
+            d = d[d.km <= radius].sort_values("km")
+            d = d[~d["name"].str.casefold().duplicated()].head(NEAR_MAX)
+            if len(d):
+                break
+        else:
             continue
-        d = box.assign(km=[_km(lat, lon, a, b) for a, b in zip(box.lat, box.lon, strict=True)])
-        d = d[d.km <= NEAR_KM].sort_values("km")
-        d = d[~d["name"].str.casefold().duplicated()].head(NEAR_MAX)
         for r in d.itertuples(index=False):
             rows.append(
                 {
@@ -239,6 +258,21 @@ def near_centre(candidates: pd.DataFrame, stations: pd.DataFrame, missing: set[s
     return pd.DataFrame(rows, columns=COLUMNS)
 
 
+def drop_geonames_twins(pts: pd.DataFrame) -> pd.DataFrame:
+    """GeoNames often has a second spelling of a place OSM already names (Drieankerbaai, Winterveldt):
+    drop a GeoNames place within ``TWIN_KM`` of an OSM place in the same area."""
+    keep = []
+    for _sid, g in pts.groupby("station_id", sort=False):
+        osm = g[g.source == "osm"]
+        for idx, r in g.iterrows():
+            if r.source == "geonames" and any(
+                _km(r.lat, r.lon, a, b) <= TWIN_KM for a, b in zip(osm.lat, osm.lon, strict=True)
+            ):
+                continue
+            keep.append(idx)
+    return pts.loc[keep]
+
+
 def combine(
     fc: dict[str, Any],
     stations: pd.DataFrame,
@@ -246,7 +280,7 @@ def combine(
     osm_shapes: pd.DataFrame | None = None,
     geonames: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
-    """All sources, one row per name per area, biggest place (and OSM before GeoNames) first."""
+    """All sources, one row per name per area: OSM places, biggest first, then GeoNames ones."""
     parts = [_inside(osm_points, fc).assign(source="osm")]
     if osm_shapes is not None and len(osm_shapes):
         parts.append(osm_shapes.assign(source="osm"))
@@ -257,9 +291,11 @@ def combine(
     pts["pop_sort"] = pts["population"].astype(float).fillna(-1)
     pts["src_sort"] = (pts["source"] != "osm").astype(int)
     pts["key"] = pts["name"].str.casefold()
+    # OpenStreetMap's names first (they are the ones people use), GeoNames' after.
     pts = pts.sort_values(
-        ["station_id", "rank", "pop_sort", "src_sort", "name"], ascending=[True, True, False, True, True]
+        ["station_id", "src_sort", "rank", "pop_sort", "name"], ascending=[True, True, True, False, True]
     ).drop_duplicates(["station_id", "key"])
+    pts = drop_geonames_twins(pts)
 
     missing = set(stations["id"]) - set(pts["station_id"])
     pool = [osm_points.assign(source="osm")]

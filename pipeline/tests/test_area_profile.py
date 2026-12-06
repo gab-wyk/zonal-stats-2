@@ -251,3 +251,31 @@ def test_area_profiles_lists_places():
     got = build.area_profiles(canon, ["a"])
     assert [p["name"] for p in got["places"]["a"]] == ["Sea Point", "Fresnaye"]
     assert got["meta"]["places"]["license"].startswith("ODbL 1.0")
+
+
+def test_places_drop_geonames_twins_and_place_stations_without_coordinates():
+    fc = {
+        "type": "FeatureCollection",
+        "features": [
+            {"type": "Feature", "properties": {"id": "alpha"}, "geometry": _square(27.95, -26.05, 28.1, -25.9)},
+        ],
+    }
+    osm = pd.DataFrame([{"name": "Three Anchor Bay", "kind": "suburb", "population": None, "lat": -26.0, "lon": 28.0}])
+    geo = pd.DataFrame(
+        [
+            {"name": "Drieankerbaai", "kind": "suburb", "population": None, "lat": -26.005, "lon": 28.0},
+            {"name": "Far Village", "kind": "village", "population": None, "lat": -25.95, "lon": 28.05},
+            {"name": "Nocoords", "kind": "village", "population": None, "lat": -24.0, "lon": 30.0},
+            {"name": "Next Door", "kind": "village", "population": None, "lat": -24.02, "lon": 30.0},
+        ]
+    )
+    stations = pd.DataFrame(
+        [
+            {"id": "alpha", "name": "Alpha", "lat": -26.0, "lon": 28.0},
+            {"id": "nocoords", "name": "Nocoords", "lat": None, "lon": None},
+        ]
+    )
+    got = places.combine(fc, stations, osm, None, geo)
+    assert got[got.station_id == "alpha"]["name"].tolist() == ["Three Anchor Bay", "Far Village"]
+    near = got[got.station_id == "nocoords"]
+    assert near["name"].tolist() == ["Nocoords", "Next Door"] and set(near["how"]) == {"near"}

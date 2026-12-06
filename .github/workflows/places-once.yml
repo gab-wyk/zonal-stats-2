@@ -1,7 +1,7 @@
 name: Places (one-off branch run)
 
 # TEMPORARY: fills data/canonical/places.csv once to fill areas with no towns or suburbs,
-# then commits it back to the branch. Removed before merge; area-data.yml
+# then commits it back to the branch (second run). Removed before merge; area-data.yml
 # refreshes places from then on.
 
 on:
