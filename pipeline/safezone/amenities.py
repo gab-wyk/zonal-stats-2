@@ -147,12 +147,18 @@ def assign(points: pd.DataFrame, fc: dict[str, Any], stations: pd.DataFrame) -> 
     return keep.sort_values(["station_id", "category", "name"]).reset_index(drop=True), counts
 
 
-def run(canonical_dir: Path, raw_dir: Path) -> dict[str, Any]:  # pragma: no cover - network
+def run(canonical_dir: Path, raw_dir: Path, reassign: bool = False) -> dict[str, Any]:  # pragma: no cover - network
+    """Count amenities per precinct. ``reassign`` re-uses the saved points (after new boundaries)."""
     fc = json.loads((canonical_dir / "areas.geojson").read_text(encoding="utf-8"))
     stations = pd.read_csv(canonical_dir / "stations.csv")
-    points = parse(read_pbf(download(raw_dir)))
+    if reassign:
+        points = pd.read_parquet(canonical_dir / "amenity_points.parquet")[["category", "name", "lat", "lon"]]
+        fetched = str(pd.read_csv(canonical_dir / "amenities.csv")["fetched"].max())
+    else:
+        points = parse(read_pbf(download(raw_dir)))
+        fetched = datetime.now(UTC).date().isoformat()
     pts, counts = assign(points, fc, stations)
-    counts["fetched"] = datetime.now(UTC).date().isoformat()
+    counts["fetched"] = fetched
     counts.to_csv(canonical_dir / "amenities.csv", index=False)
     pts.to_parquet(canonical_dir / "amenity_points.parquet", index=False)
     return {"points": len(points), "assigned": len(pts), "areas": counts["station_id"].nunique()}

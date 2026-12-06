@@ -529,11 +529,15 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
                     if r.category in keys
                 ]
 
-    electoral: pd.DataFrame = canonical["electoral"]
-    if len(electoral):
-        from .municipal import METRO_NAMES, plain_label, station_municipalities
+    from .municipal import METRO_NAMES, plain_label, station_municipalities
 
-        codes = station_municipalities(electoral).set_index("station_id")["code"]
+    electoral: pd.DataFrame = canonical["electoral"]
+    # The precinct file names each precinct's municipality; the station's ward is the fallback.
+    codes = station_municipalities(electoral).set_index("station_id")["code"] if len(electoral) else pd.Series()
+    if areas is not None and "muni_code" in areas:
+        own = areas.dropna(subset=["muni_code"]).set_index("station_id")["muni_code"].astype(str)
+        codes = pd.concat([codes[~codes.index.isin(own.index)], own[own != ""]])
+    if len(codes):
         by_code = {c: g.sort_values("year") for c, g in audit.groupby("code")} if audit is not None else {}
         if audit is not None and len(audit):
             meta["municipal"] = {

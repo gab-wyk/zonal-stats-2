@@ -68,9 +68,9 @@ OpenStreetMap Nominatim forbids autocomplete. v2 only geocodes on submit, rate-l
 
 The site moved from a crime-statistics lookup to an area profile. The page unit stays the police precinct: it is the smallest area with crime figures, every other dataset can be summarised to it, and all existing URLs keep working.
 
-- **Outlines.** The pipeline tries SAPS precinct polygons from the CSIR's ArcGIS service, but in December 2026 it answers "Token Required". Until a free source turns up, each area is the land nearest its station (Voronoi), clipped to South Africa's outline, and the site says "approximate".
-- **People.** Census 2022 is not published by precinct, and its household-services questions were withheld below municipal level, so residents per precinct are a sum of WorldPop's 100 m grid.
+- **Outlines.** Stats SA's police district boundaries, the official SAPS precincts used for Census 2022 (file `PoliceDistrict.zip`, August 2025), as cleaned into a gap-free coverage by Adrian Frith. Polygons are matched to stations by name, accepted only if the station lies inside or within 5 km, then by location. All 1,167 polygons match; 7 newer stations have none. The first version of the redesign used nearest-station (Voronoi) areas because the CSIR map service needs a token; those are kept only as an offline fallback.
+- **People.** Census 2022 population per police district (Stats SA SuperWeb), from the same file. Household-services questions were withheld below municipal level.
 - **Amenities.** Read from Geofabrik's South Africa OpenStreetMap extract (Overpass timed out on country-wide queries); each place is assigned to the precinct containing it and counted again if within 1 km of the station.
-- **Municipality.** Derived from the station's IEC ward id (the first five digits encode the municipality), so no municipal boundary file is needed.
+- **Municipality.** From the precinct file's local municipality code; for stations without a boundary, from the IEC ward id (whose first five digits encode the municipality).
 - **Maps.** One `areas.geojson` (polygons plus the figures maps colour by) serves both the national explore map and each profile map. Choropleths use one-hue ramps in fixed fifths; safety keeps the tier colours.
 - Every new source is optional: the pipeline and site build without it, and the page says when a figure arrives with the next refresh.
