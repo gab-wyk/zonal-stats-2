@@ -355,6 +355,9 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
                         "turnout_pct": float(r.turnout_pct),
                         "top_party": str(r.top_party).title(),
                         "top_party_share_pct": float(r.top_party_share_pct),
+                        "election": _election(r),
+                        "ward_id": int(r.ward_id),
+                        "ward_winner": _text(getattr(r, "ward_winner", None)),
                     }
                     for r in g.itertuples()
                 ],
@@ -561,9 +564,24 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
     return out
 
 
-def _turnout(doc: dict[str, Any]) -> float | None:
+def _election(r: Any) -> str:
+    e = getattr(r, "election", None)
+    return e if isinstance(e, str) and e else "national"
+
+
+def _text(v: Any) -> str | None:
+    return str(v).title() if isinstance(v, str) and v.strip() else None
+
+
+def _vote(doc: dict[str, Any]) -> dict[str, Any] | None:
+    """The station's most recent ward result, local or national."""
     e = doc.get("electoral")
-    return e["results"][-1]["turnout_pct"] if e and e["results"] else None
+    return e["results"][-1] if e and e["results"] else None
+
+
+def _turnout(doc: dict[str, Any]) -> float | None:
+    v = _vote(doc)
+    return v["turnout_pct"] if v else None
 
 
 def add_neighbours(docs: dict[str, dict[str, Any]], near: dict[str, list[str]]) -> None:
@@ -614,6 +632,7 @@ def area_layer(geo: dict[str, Any] | None, docs: dict[str, dict[str, Any]]) -> d
                     else -1,
                     "density": area.get("density") if area.get("density") is not None else -1,
                     "turnout": _turnout(d) if _turnout(d) is not None else -1,
+                    "turnout_year": _vote(d)["year"] if _vote(d) else -1,
                     "amenities": sum(c["in_area"] for c in amen["counts"]) if amen else -1,
                 },
             }

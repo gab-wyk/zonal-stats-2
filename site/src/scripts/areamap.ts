@@ -60,7 +60,7 @@ export const METRICS: Record<MetricKey, Metric> = {
     label: "Voter turnout",
     ramp: "--ramp-turnout",
     describe: (p) =>
-      p.turnout >= 0 ? `${p.turnout.toFixed(1)}% turnout in the 2024 ward vote` : "No ward result",
+      p.turnout >= 0 ? `${p.turnout.toFixed(1)}% turnout in the ${p.turnout_year} ward vote` : "No ward result",
   },
   amenities: {
     key: "amenities",
