@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { getAnalysis, getMeta, inlineJson } from "../lib/data";
 import { num, pct, pValue, times } from "../lib/format";
-import { stationUrl, url } from "../lib/paths";
+import { areaUrl, url } from "../lib/paths";
 
 const meta = getMeta();
 const a = getAnalysis();
@@ -42,15 +42,14 @@ const peaks = chartData.seasonality.map((c) => {
   const i = vals.reduce<number>((best, v, j) => ((v ?? 0) > (vals[best] ?? 0) ? j : best), 0);
   return `${c.label.toLowerCase()} in ${monthsFy[i]} (${num(vals[i], 2)})`;
 });
-const description = `How crime varies across South Africa's ${num(a.n)} police precincts: concentration, what explains crime rates, hotspots, ten-year trends and the areas furthest from what their make-up predicts.`;
+const description = `How crime varies across South Africa's ${num(a.n)} areas: concentration, what explains crime rates, hotspots, ten-year trends and the areas furthest from what their make-up predicts.`;
 ---
 
 <Base title="National analysis" description={description}>
   <h1>How crime varies across South Africa</h1>
   <p class="lede" style="max-width:48rem">
-    Crime per resident in all {num(a.n)} police precincts, {meta.latest_year}: how concentrated it is, what
-    goes with it, where it clusters, which way it is moving and which areas sit far from what their make-up
-    predicts.
+    Crime per resident in all {num(a.n)} areas, {meta.latest_year}: how concentrated it is, what goes with it,
+    where it clusters, which way it is moving and which areas sit far from what their make-up predicts.
   </p>
 
   <div class="card">
@@ -67,9 +66,9 @@ const description = `How crime varies across South Africa's ${num(a.n)} police p
     <div class="card">
       <h3>Concentration among residents</h3>
       <p class="small muted">
-        Areas sorted from highest to lowest rate. Each curve shows what share of a crime (up) falls in
-        precincts home to a given share of South Africans (across). The straighter the curve, the more evenly
-        a crime is spread.
+        Areas sorted from highest to lowest rate. Each curve shows what share of a crime (up) falls in areas
+        home to a given share of South Africans (across). The straighter the curve, the more evenly a crime is
+        spread.
       </p>
       <div class="legend" aria-hidden="true">
         {chartData.lorenz.map((c, i) => (
@@ -189,7 +188,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} police p
       <h3>Night-time light and serious crime</h3>
       <p class="small muted">
         One dot per area, both axes on a log scale. Serious crime per 100,000 residents (smoothed) against
-        mean night-time radiance within 5 km of the station.
+        mean night-time radiance within 5 km of the area's main centre.
       </p>
       <div class="chart-box tall-chart">
         <canvas
@@ -283,8 +282,8 @@ const description = `How crime varies across South Africa's ${num(a.n)} police p
     <div class="card">
       <h3>Spatial autocorrelation</h3>
       <p class="small muted">
-        Global Moran's I on log rates over neighbouring precincts (0 = no pattern, positive = similar rates
-        sit together), and how many areas fall in significant local clusters (p below 0.05, 999 permutations).
+        Global Moran's I on log rates over neighbouring areas (0 = no pattern, positive = similar rates sit
+        together), and how many areas fall in significant local clusters (p below 0.05, 999 permutations).
       </p>
       <table class="compact">
         <thead>
@@ -322,7 +321,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} police p
       <ol class="small" style="margin:0;padding-left:1.2rem;columns:2;column-gap:2rem">
         {(a.spatial["murder"]?.hot ?? []).map((h) => (
           <li>
-            <a href={stationUrl(h.id)}>{h.name}</a> <span class="muted num">{num(h.rate)}</span>
+            <a href={areaUrl(h.id)}>{h.name}</a> <span class="muted num">{num(h.rate)}</span>
           </li>
         ))}
       </ol>
@@ -386,7 +385,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} police p
           {a.trends.murder_rising.map((r) => (
             <tr>
               <td>
-                <a href={stationUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
+                <a href={areaUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
               </td>
               <td class="r num delta up">{pct((r.slope_pct ?? 0) / 100)} a year</td>
             </tr>
@@ -446,7 +445,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} police p
                   {e[side].map((r) => (
                     <tr>
                       <td>
-                        <a href={stationUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
+                        <a href={areaUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
                       </td>
                       <td class="r num">{num(r.actual)}</td>
                       <td class="r num">{num(r.expected)}</td>
@@ -464,8 +463,8 @@ const description = `How crime varies across South Africa's ${num(a.n)} police p
 
   <p class="small muted" style="margin-top:2rem">
     Methods: <a href={`${url("about/")}#analysis`}>how the analysis works</a>. Residents are Census 2022
-    counts by police precinct, so areas with few residents and many visitors (city centres, highway stops)
-    have high rates.
+    counts for each area, so areas with few residents and many visitors (city centres, highway stops) have
+    high rates.
   </p>
 
   <script type="application/json" id="analysis-data" set:html={inlineJson(chartData)} />
@@ -473,7 +472,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} police p
 
 <script>
   import { indexChart, scatterChart, type Series } from "../scripts/charts";
-  import { stationUrl } from "../lib/paths";
+  import { areaUrl } from "../lib/paths";
 
   const d = JSON.parse(document.getElementById("analysis-data")?.textContent ?? "{}") as {
     lorenz: { key: string; label: string; curve: (number | null)[] }[];
@@ -535,7 +534,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} police p
         names: kept.map((r) => d.names[r[2]] ?? r[2]),
         onClick: (i) => {
           const row = kept[i];
-          if (row) window.location.assign(stationUrl(row[2]));
+          if (row) window.location.assign(areaUrl(row[2]));
         },
       },
     );

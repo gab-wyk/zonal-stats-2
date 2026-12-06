@@ -5,7 +5,7 @@
     <meta name="robots" content="noindex" />
     <title>Redirecting…</title>
     <script>
-      // v1 used report.html?id=<station>. Send old links to the v2 station page,
+      // v1 used report.html?id=<station>. Send old links to the v2 area page,
       // following SAPS renames recorded in data/index.json.
       (async () => {
         const id = new URLSearchParams(location.search).get("id") || "";
@@ -14,7 +14,7 @@
           try {
             const rows = await (await fetch("./data/index.json")).json();
             const hit = rows.find((r) => r.id === id || (r.aliases || []).includes(id));
-            if (hit) target = "./station/" + hit.id + "/";
+            if (hit) target = "./area/" + hit.id + "/";
           } catch (e) {}
         }
         location.replace(target);
@@ -22,6 +22,6 @@
     </script>
   </head>
   <body>
-    <p>Redirecting to the new station page… <a href="./">Go to the search page</a>.</p>
+    <p>Redirecting to the new area page… <a href="./">Go to the search page</a>.</p>
   </body>
 </html>

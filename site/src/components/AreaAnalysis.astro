@@ -7,7 +7,7 @@
 import type { Station } from "../lib/types";
 import { getAnalysis, getMeta } from "../lib/data";
 import { logPosition, num, pValue, pct, times } from "../lib/format";
-import { stationUrl, url } from "../lib/paths";
+import { areaUrl, url } from "../lib/paths";
 
 interface Props {
   station: Station;
@@ -202,7 +202,7 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
               {a.peers.areas.map((p) => (
                 <tr>
                   <td>
-                    <a href={stationUrl(p.id)}>{p.name}</a>
+                    <a href={areaUrl(p.id)}>{p.name}</a>
                   </td>
                   <td class="small">{p.province}</td>
                   <td class="r num">{num(p.population)}</td>
@@ -301,7 +301,7 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
             neighbours'.
           </p>
         )}
-        <p class="small muted">Local Moran's I on neighbouring precincts, 999 permutations.</p>
+        <p class="small muted">Local Moran's I on neighbouring areas, 999 permutations.</p>
       </div>
     </div>
   </section>

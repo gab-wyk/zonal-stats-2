@@ -1,8 +1,7 @@
 /** Home page search. All DOM is built with textContent: no HTML strings, nothing to inject. */
 import { containingArea, nearest } from "../lib/geo";
-import { num } from "../lib/format";
-import { searchStations } from "../lib/search";
-import { stationUrl } from "../lib/paths";
+import { matchedPlace, searchAreas } from "../lib/search";
+import { areaUrl } from "../lib/paths";
 import type { IndexRow } from "../lib/types";
 import { geocode } from "./geocode";
 import { loadAreas } from "./areamap";
@@ -22,10 +21,10 @@ function el<K extends keyof HTMLElementTagNameMap>(
 function resultItem(row: IndexRow, extra?: string): HTMLLIElement {
   const li = el("li");
   const a = el("a", "result");
-  a.href = stationUrl(row.id);
+  a.href = areaUrl(row.id);
   const left = el("div");
   left.append(
-    el("div", undefined, `${row.name} police station`),
+    el("div", undefined, row.name),
     el("div", "where", extra ?? `${row.district}, ${row.province}`),
   );
   const tier = el("span", `tier tier-${row.tier ?? "none"}`, row.tier ? TIER_LABEL[row.tier] : "Not scored");
@@ -53,19 +52,18 @@ export function initSearch(): void {
     const hits = nearest({ lat, lon }, rows, home ? 4 : 3)
       .filter((h) => h.item.id !== home?.id)
       .slice(0, 3);
-    const items = hits.map((h) => resultItem(h.item, `${num(h.km, 1)} km away · ${h.item.district}`));
+    const items = hits.map((h) => resultItem(h.item, `Nearby area · ${h.item.district}`));
+    const where = `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
     if (home) {
-      say(
-        `${label.charAt(0).toUpperCase()}${label.slice(1)} is in the ${home.name} police precinct. Nearby precincts follow.`,
-      );
-      show([resultItem(home, `Precinct this address falls in · ${home.district}`), ...items]);
+      say(`${where} is in the ${home.name} area. Nearby areas follow.`);
+      show([resultItem(home, `The area this address is in · ${home.district}`), ...items]);
     } else {
-      say(`Nearest police stations to ${label}:`);
+      say(`${where} is outside every mapped area. The closest ones:`);
       show(items);
     }
   };
 
-  // Station names: instant, local.
+  // Area, town and suburb names: instant, local.
   input.addEventListener("input", async () => {
     const q = input.value;
     if (q.trim().length < 2) {
@@ -74,9 +72,14 @@ export function initSearch(): void {
       return;
     }
     const rows = await loadIndex();
-    const hits = searchStations(rows, q, 6);
-    show(hits.map((r) => resultItem(r)));
-    say(hits.length ? "" : "No station by that name. Press Search to look up the address.");
+    const hits = searchAreas(rows, q, 6);
+    show(
+      hits.map((r) => {
+        const place = matchedPlace(r, q);
+        return resultItem(r, place ? `Takes in ${place} · ${r.district}` : undefined);
+      }),
+    );
+    say(hits.length ? "" : "No area, town or suburb by that name. Press Search to look up the address.");
   });
 
   // Addresses: only on submit (Nominatim policy).
@@ -85,9 +88,10 @@ export function initSearch(): void {
     const q = input.value.trim();
     if (q.length < 2) return;
     const rows = await loadIndex();
-    const exact = searchStations(rows, q, 1)[0];
-    if (exact && exact.name.toLowerCase() === q.toLowerCase()) {
-      window.location.assign(stationUrl(exact.id));
+    const exact = searchAreas(rows, q, 1)[0];
+    const named = (n: string) => n.toLowerCase() === q.toLowerCase();
+    if (exact && (named(exact.name) || (exact.places ?? []).some(named))) {
+      window.location.assign(areaUrl(exact.id));
       return;
     }
     say("Looking up the address…");
@@ -99,7 +103,7 @@ export function initSearch(): void {
       }
       await showNearest(hit.lat, hit.lon, hit.label);
     } catch (err) {
-      say(`${(err as Error).message}. You can still search by station name.`);
+      say(`${(err as Error).message}. You can still search by area, town or suburb name.`);
     }
   });
 

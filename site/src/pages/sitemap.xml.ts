@@ -12,7 +12,7 @@ export const GET: APIRoute = ({ site }) => {
     "about/",
     "province/",
     ...[...new Set(index.map((r) => r.province))].map((p) => `province/${slug(p)}/`),
-    ...index.map((r) => `station/${r.id}/`),
+    ...index.map((r) => `area/${r.id}/`),
   ];
   const urls = paths
     .map((p) => `<url><loc>${new URL(base + p, site).href}</loc><lastmod>${lastmod}</lastmod></url>`)

@@ -6,8 +6,8 @@ export function url(path = ""): string {
   return BASE + path.replace(/^\//, "");
 }
 
-export function stationUrl(id: string): string {
-  return url(`station/${encodeURIComponent(id)}/`);
+export function areaUrl(id: string): string {
+  return url(`area/${encodeURIComponent(id)}/`);
 }
 
 export function provinceUrl(slug: string): string {

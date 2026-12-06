@@ -6,9 +6,9 @@ test.beforeEach(async ({ page }) => {
   await page.route(/openfreemap|nominatim/, (route) => route.abort());
 });
 
-test("station search finds a renamed station by its old name", async ({ page }) => {
+test("search finds a renamed area by its old name", async ({ page }) => {
   await page.goto("./");
-  await page.getByLabel("Address, suburb or police station").fill("Grahamstown");
+  await page.getByLabel("Address, suburb or town").fill("Grahamstown");
   const result = page.getByRole("link", { name: /Makhanda/ }).first();
   await expect(result).toBeVisible();
   await result.click();
@@ -16,7 +16,7 @@ test("station search finds a renamed station by its old name", async ({ page }) 
 });
 
 test("area profile shows key figures, map controls and a chart", async ({ page }) => {
-  await page.goto("./station/sandton/");
+  await page.goto("./area/sandton/");
   await expect(page.getByText("Safety tier", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Night-time activity" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "People and place" })).toBeVisible();
@@ -25,7 +25,7 @@ test("area profile shows key figures, map controls and a chart", async ({ page }
 });
 
 test("area profile shows the analysis: findings, expected, peers and trends", async ({ page }) => {
-  await page.goto("./station/gugulethu/");
+  await page.goto("./area/gugulethu/");
   await expect(page.getByRole("heading", { name: "What the numbers say" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Key findings" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Actual against expected" })).toBeVisible();
@@ -49,9 +49,23 @@ test("compare keeps its state in the URL", async ({ page }) => {
   await expect(page).toHaveURL(/ids=makhanda$/);
 });
 
-test("v1 report links redirect to the v2 station page", async ({ page }) => {
+test("v1 report links redirect to the v2 area page", async ({ page }) => {
   await page.goto("./report.html?id=grahamstown");
-  await expect(page).toHaveURL(/station\/makhanda\/$/);
+  await expect(page).toHaveURL(/area\/makhanda\/$/);
+});
+
+test("old station links forward to the area page", async ({ page }) => {
+  await page.goto("./station/sandton/");
+  await expect(page).toHaveURL(/area\/sandton\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sandton");
+});
+
+test("search finds an area by a suburb inside it", async ({ page }) => {
+  await page.goto("./");
+  await page.getByLabel("Address, suburb or town").fill("Fresnaye");
+  const result = page.getByRole("link", { name: /Sea Point/ }).first();
+  await expect(result).toBeVisible();
+  await expect(result).toContainText("Takes in Fresnaye");
 });
 
 test("crafted links cannot inject markup", async ({ page }) => {
@@ -68,7 +82,7 @@ test("crafted links cannot inject markup", async ({ page }) => {
 
 for (const path of [
   "./",
-  "./station/sandton/",
+  "./area/sandton/",
   "./analysis/",
   "./compare/?ids=sandton",
   "./about/",

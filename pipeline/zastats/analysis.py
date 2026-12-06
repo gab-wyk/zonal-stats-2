@@ -98,14 +98,14 @@ MIX_KEYS: list[str] = [
 FACTORS: list[dict[str, str]] = [
     {"key": "log_density", "label": "Population density", "unit": "people per km², log"},
     {"key": "light", "label": "Night-time light", "unit": "mean radiance within 5 km, log"},
-    {"key": "lit_share", "label": "Lit land near the station", "unit": "share of land lit within 1 km"},
+    {"key": "lit_share", "label": "Lit land near the main centre", "unit": "share of land lit within 1 km"},
     {"key": "amenities_pc", "label": "Amenities per resident", "unit": "mapped places per 10,000 people, log"},
 ]
 CORR_FACTORS: list[dict[str, str]] = [
     {"key": "population", "label": "Residents"},
     {"key": "density", "label": "Population density"},
     {"key": "light", "label": "Night-time light"},
-    {"key": "lit_share", "label": "Lit land near the station"},
+    {"key": "lit_share", "label": "Lit land near the main centre"},
     {"key": "amenities_pc", "label": "Amenities per resident"},
     {"key": "food_pc", "label": "Food shops per resident"},
     {"key": "transport_pc", "label": "Transport stops per resident"},
@@ -955,17 +955,17 @@ def national_findings(n: dict[str, Any], rows: pd.DataFrame) -> list[str]:
     c = n["concentration"].get("murder")
     if c:
         out.append(
-            f"Murder is highly concentrated: the 10% of South Africans living in the highest-murder precincts "
-            f"account for {_fmt(c['top10_share'] * 100)}% of murders, and half of all murders happen in precincts "
+            f"Murder is highly concentrated: the 10% of South Africans living in the highest-murder areas "
+            f"account for {_fmt(c['top10_share'] * 100)}% of murders, and half of all murders happen in areas "
             f"home to {_fmt(c['pop_for_half'] * 100)}% of the population."
         )
     s = n["spatial"].get("murder")
     if s and s["global"]["i"] is not None:
         gp = "p ≤ 0,001" if s["global"]["p"] <= 0.001 else f"p = {_fmt(s['global']['p'], 3)}"
         out.append(
-            f"Crime clusters in space. Murder rates in neighbouring precincts are strongly alike "
+            f"Crime clusters in space. Murder rates in neighbouring areas are strongly alike "
             f"(Moran's I = {_fmt(s['global']['i'], 2)}, {gp}); "
-            f"{s['counts']['hot']} precincts sit in statistically significant murder hotspots."
+            f"{s['counts']['hot']} areas sit in statistically significant murder hotspots."
         )
     m = n["models"].get(config.TOTAL)
     if m:
@@ -980,7 +980,7 @@ def national_findings(n: dict[str, Any], rows: pd.DataFrame) -> list[str]:
         if m.get("r2_log_rate") is not None:
             out.append(
                 f"Area characteristics and province together explain {_fmt(m['r2_log_rate'] * 100)}% of the "
-                f"variation in serious-crime rates between precincts; the rest is what makes each area's figures "
+                f"variation in serious-crime rates between areas; the rest is what makes each area's figures "
                 f"worth a closer look."
             )
     pairs = [
@@ -1008,7 +1008,7 @@ def national_findings(n: dict[str, Any], rows: pd.DataFrame) -> list[str]:
         out.append(
             f"From {n['trends']['window'][0]} to {n['trends']['window'][1]}, serious crime nationally "
             f"{'fell' if nat['slope_pct'] < 0 else 'rose'} by about {_fmt(abs(nat['slope_pct']), 1)}% a year; "
-            f"{tc['falling']} precincts show a statistically clear fall and "
+            f"{tc['falling']} areas show a statistically clear fall and "
             f"{tc['rising']} a clear rise."
         )
     return out

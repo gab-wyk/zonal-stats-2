@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { searchStations } from "../src/lib/search";
+import { matchedPlace, searchAreas } from "../src/lib/search";
 
 const rows = [
   {
@@ -9,7 +9,22 @@ const rows = [
     province: "Eastern Cape",
     aliases: ["grahamstown"],
   },
-  { id: "sandton", name: "Sandton", district: "Johannesburg District", province: "Gauteng", aliases: [] },
+  {
+    id: "sandton",
+    name: "Sandton",
+    district: "Johannesburg District",
+    province: "Gauteng",
+    aliases: [],
+    places: ["Sandown", "Morningside"],
+  },
+  {
+    id: "sea-point",
+    name: "Sea Point",
+    district: "Cape Town Metro",
+    province: "Western Cape",
+    aliases: [],
+    places: ["Fresnaye", "Bantry Bay", "Three Anchor Bay"],
+  },
   {
     id: "sandringham",
     name: "Sandringham",
@@ -26,18 +41,29 @@ const rows = [
   },
 ];
 
-describe("searchStations", () => {
+describe("searchAreas", () => {
   it("ranks exact, then prefix matches", () => {
-    expect(searchStations(rows, "sandton").map((r) => r.id)).toEqual(["sandton"]);
-    expect(searchStations(rows, "sand").map((r) => r.id)).toEqual(["sandringham", "sandton"]);
+    expect(searchAreas(rows, "sandton").map((r) => r.id)).toEqual(["sandton"]);
+    expect(searchAreas(rows, "sand").map((r) => r.id)).toEqual(["sandringham", "sandton"]);
   });
 
-  it("finds stations by their former names", () => {
-    expect(searchStations(rows, "Grahams")[0]?.id).toBe("makhanda");
+  it("finds areas by their former names", () => {
+    expect(searchAreas(rows, "Grahams")[0]?.id).toBe("makhanda");
+  });
+
+  it("finds an area by a town or suburb inside it", () => {
+    expect(searchAreas(rows, "Fresnaye")[0]?.id).toBe("sea-point");
+    expect(searchAreas(rows, "bantry")[0]?.id).toBe("sea-point");
+    expect(matchedPlace(rows[2]!, "fresnaye")).toBe("Fresnaye");
+    expect(matchedPlace(rows[2]!, "sea")).toBeUndefined();
+  });
+
+  it("puts area names ahead of suburb names that merely start the same way", () => {
+    expect(searchAreas(rows, "sand").map((r) => r.id)).toEqual(["sandringham", "sandton"]);
   });
 
   it("matches districts and provinces, ignores short queries", () => {
-    expect(searchStations(rows, "nelson mandela").map((r) => r.id)).toEqual(["kwazakele"]);
-    expect(searchStations(rows, "s")).toEqual([]);
+    expect(searchAreas(rows, "nelson mandela").map((r) => r.id)).toEqual(["kwazakele"]);
+    expect(searchAreas(rows, "s")).toEqual([]);
   });
 });
