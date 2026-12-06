@@ -1,0 +1,118 @@
+[
+ {
+  "tag": "SELECT",
+  "id": "MainContent_ddlElections",
+  "name": "ctl00$MainContent$ddlElections",
+  "type": "select-one",
+  "value": "1887",
+  "text": "CHOOSE ELECTION YEAR\n2026 LOCAL GOVERNMENT ELECTIONS\nLOCAL GOVERNMENT ELECTION 2",
+  "src": null,
+  "html": "<select name=\"ctl00$MainContent$ddlElections\" onchange=\"javascript:setTimeout('__doPostBack(\\'ctl00$MainContent$ddlElections\\',\\'\\')', 0)\" id=\"MainContent_ddlElections\" class=\"form-control col\">\n\t<option value=\"-2\">CHOOSE ELECTION YEAR</option>\n\t<option selected=\"selected\" value=\"1887\">2026 LOCAL GO",
+  "opts": [
+   [
+    "-2",
+    "CHOOSE ELECTION YEAR"
+   ],
+   [
+    "1887",
+    "2026 LOCAL GOVERNMENT ELECTIONS"
+   ],
+   [
+    "1091",
+    "LOCAL GOVERNMENT ELECTION 2021"
+   ],
+   [
+    "402",
+    "LOCAL GOVERNMENT ELECTION 2016"
+   ],
+   [
+    "197",
+    "LOCAL GOVERNMENT ELECTIONS 2011"
+   ],
+   [
+    "95",
+    "LOCAL GOVERNMENT ELECTIONS 2006"
+   ],
+   [
+    "2",
+    "LOCAL GOVERNMENT ELECTIONS 2000"
+   ]
+  ]
+ },
+ {
+  "tag": "INPUT",
+  "id": "MainContent_radReports_0",
+  "name": "ctl00$MainContent$radReports",
+  "type": "radio",
+  "value": "22",
+  "text": "",
+  "src": null,
+  "html": "<input id=\"MainContent_radReports_0\" type=\"radio\" name=\"ctl00$MainContent$radReports\" value=\"22\" onclick=\"javascript:setTimeout('__doPostBack(\\'ctl00$MainContent$radReports$0\\',\\'\\')', 0)\">",
+  "label": "Results Summary\nDisplays the votes cast across all ballot types at National, Provincial, Municipal, Ward or Voting District levels.\nLevels: P,M,W,VD"
+ },
+ {
+  "tag": "INPUT",
+  "id": "MainContent_radReports_1",
+  "name": "ctl00$MainContent$radReports",
+  "type": "radio",
+  "value": "26",
+  "text": "",
+  "src": null,
+  "html": "<input id=\"MainContent_radReports_1\" type=\"radio\" name=\"ctl00$MainContent$radReports\" value=\"26\" onclick=\"javascript:setTimeout('__doPostBack(\\'ctl00$MainContent$radReports$1\\',\\'\\')', 0)\">",
+  "label": "Party Results\nDisplays the number of votes cast and overall support for the selected party.\nLevels: P,M"
+ },
+ {
+  "tag": "INPUT",
+  "id": "MainContent_radReports_2",
+  "name": "ctl00$MainContent$radReports",
+  "type": "radio",
+  "value": "13",
+  "text": "",
+  "src": null,
+  "html": "<input id=\"MainContent_radReports_2\" type=\"radio\" name=\"ctl00$MainContent$radReports\" value=\"13\" onclick=\"javascript:setTimeout('__doPostBack(\\'ctl00$MainContent$radReports$2\\',\\'\\')', 0)\">",
+  "label": "Seat Calculation Detail\nList the details of how the seat calculation was made.\nLevels: P,M"
+ },
+ {
+  "tag": "INPUT",
+  "id": "MainContent_radReports_3",
+  "name": "ctl00$MainContent$radReports",
+  "type": "radio",
+  "value": "24",
+  "text": "",
+  "src": null,
+  "html": "<input id=\"MainContent_radReports_3\" type=\"radio\" name=\"ctl00$MainContent$radReports\" value=\"24\" onclick=\"javascript:setTimeout('__doPostBack(\\'ctl00$MainContent$radReports$3\\',\\'\\')', 0)\">",
+  "label": "Percentage Voter Turnout\nDisplays the percentage voter turnout by comparing the highest of either Ward or PR votes cast to the sum of registered population and MEC7 votes cast.\nLevels: P,M,W"
+ },
+ {
+  "tag": "INPUT",
+  "id": "MainContent_radReports_4",
+  "name": "ctl00$MainContent$radReports",
+  "type": "radio",
+  "value": "4",
+  "text": "",
+  "src": null,
+  "html": "<input id=\"MainContent_radReports_4\" type=\"radio\" name=\"ctl00$MainContent$radReports\" value=\"4\" onclick=\"javascript:setTimeout('__doPostBack(\\'ctl00$MainContent$radReports$4\\',\\'\\')', 0)\">",
+  "label": "Spoilt Votes\nDisplays the proportion of spoilt votes cast by ballot type.\nLevels: P,M,W"
+ },
+ {
+  "tag": "INPUT",
+  "id": "MainContent_radReports_5",
+  "name": "ctl00$MainContent$radReports",
+  "type": "radio",
+  "value": "25",
+  "text": "",
+  "src": null,
+  "html": "<input id=\"MainContent_radReports_5\" type=\"radio\" name=\"ctl00$MainContent$radReports\" value=\"25\" onclick=\"javascript:setTimeout('__doPostBack(\\'ctl00$MainContent$radReports$5\\',\\'\\')', 0)\">",
+  "label": "Downloadable detailed results\nDisplays the number of votes cast, including spoilt votes for each party in the selected municipality and voting district. Reports available in (Excel/CSV)\nLevels: P,M,W,B,VD"
+ },
+ {
+  "tag": "BUTTON",
+  "id": "topBtn",
+  "name": null,
+  "type": "submit",
+  "value": "",
+  "text": "Back to top",
+  "src": null,
+  "html": "<button onclick=\"topFunction(); return false;\" id=\"topBtn\" title=\"Go to top\">Back to top <i class=\"fas fa-chevron-up\" style=\"background: transparent!important; font-size: 25px!important\"></i></button>"
+ }
+]
