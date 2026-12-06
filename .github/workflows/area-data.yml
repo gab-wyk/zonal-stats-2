@@ -11,6 +11,10 @@ on:
   schedule:
     - cron: "0 5 1 2 *" # 1 February each year
   workflow_dispatch:
+  # TEMPORARY (remove before merge): first run from the redesign PR branch.
+  push:
+    branches: [claude/project-thread-h61ay9]
+    paths: [.github/workflows/area-data.yml, pipeline/safezone/**]
 
 permissions:
   contents: write
@@ -42,7 +46,20 @@ jobs:
         run: python -m safezone municipal
       - name: Check the site data still builds
         run: python -m safezone build
+      - name: Keep the tables for review (branch runs)
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: area-data
+          path: |
+            data/canonical/areas.geojson
+            data/canonical/areas.csv
+            data/canonical/area_population.csv
+            data/canonical/amenities.csv
+            data/canonical/amenity_points.parquet
+            data/canonical/municipal_audit.csv
       - uses: peter-evans/create-pull-request@v7
+        if: github.event_name != 'push'
         with:
           branch: data/area-profile
           delete-branch: true
