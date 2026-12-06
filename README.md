@@ -1,4 +1,4 @@
-# SafeZone Atlas (v2)
+# za-stats
 
 **A profile of every area in South Africa**, one for each of the 1,174 police precincts, built from free public data and kept up to date automatically.
 
@@ -8,14 +8,15 @@ v2 is a ground-up rebuild of [zonal_intel](https://github.com/gab-wyk/zonal_inte
 
 ## What's in it
 
-|                         |                                                                                                                                                |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1,174 area profiles** | Static pages with a layered map (night lights, density, safety, turnout, amenity pins), people, amenities, local government and crime detail   |
-| **Explore map**         | Every precinct on one national map, coloured by the measure you pick                                                                           |
-| **Search**              | Station names (including former names like Grahamstown) match instantly offline; addresses are geocoded with OpenStreetMap only when submitted |
-| **Compare**             | Up to three stations side by side; the URL holds the selection so it can be shared                                                             |
-| **Provinces**           | Every station in a province, ranked and filterable                                                                                             |
-| **Methodology**         | Generated from the same model the pipeline uses, so the page can't drift from the numbers                                                      |
+|                         |                                                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **1,174 area profiles** | Static pages with a layered map (night lights, density, safety, turnout, amenity pins), people, amenities, local government and crime detail           |
+| **Analysis**            | Per area and nationally: crime per resident, what a model expects for an area like it, similar areas, tested trends, hotspots, crime mix, correlations |
+| **Explore map**         | Every precinct on one national map, coloured by the measure you pick                                                                                   |
+| **Search**              | Station names (including former names like Grahamstown) match instantly offline; addresses are geocoded with OpenStreetMap only when submitted         |
+| **Compare**             | Up to three stations side by side; the URL holds the selection so it can be shared                                                                     |
+| **Provinces**           | Every station in a province, ranked and filterable                                                                                                     |
+| **Methodology**         | Generated from the same model the pipeline uses, so the page can't drift from the numbers                                                              |
 
 ## Architecture
 
@@ -26,9 +27,10 @@ SAPS workbooks (.xlsx) ──► pipeline/ (Python) ──► data/canonical/ �
  weekly GitHub Action        check                   in pull requests
 ```
 
-- **`pipeline/`**: a small Python package (`python -m safezone …`).
+- **`pipeline/`**: a small Python package (`python -m zastats …`).
   - `saps.py` reads the `RAW Data` sheet that every SAPS release since 2023 carries.
   - `ingest.py` merges releases into canonical tables. The newest release wins where figures overlap, and SAPS station renames are detected from identical history.
+  - `analysis.py` does the statistics: rates per resident, expected-vs-actual models, peer areas, trend tests, hotspots and crime mix.
   - `build.py` computes every figure the site shows. `checks.py` validates the data: aggregates must add up, no duplicates, no unknown categories.
 - **`data/canonical/`**: the reviewed source of truth, about 3 MB: counts (Parquet), stations, aliases, population, electoral and source hashes.
 - **`site/`**: Astro + TypeScript, built to static HTML.
@@ -63,7 +65,7 @@ cd pipeline
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 pytest
-python -m safezone build          # data/canonical -> site/public/data
+python -m zastats build          # data/canonical -> site/public/data
 
 # 2. Website (Node 22+)
 cd ../site
@@ -73,10 +75,10 @@ npm test && npm run check         # unit tests, type check
 npm run build && npm run test:e2e # end-to-end + accessibility
 ```
 
-To add a SAPS release by hand, put the workbook in `data/raw/` and run `python -m safezone update`. To rebuild everything from scratch:
+To add a SAPS release by hand, put the workbook in `data/raw/` and run `python -m zastats update`. To rebuild everything from scratch:
 
 ```bash
-python -m safezone bootstrap --raw ../data/raw --v1 path/to/v1/data/stations.json
+python -m zastats bootstrap --raw ../data/raw --v1 path/to/v1/data/stations.json
 ```
 
 ## Data sources

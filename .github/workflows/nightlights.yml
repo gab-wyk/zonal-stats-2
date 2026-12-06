@@ -26,8 +26,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[nightlights]"
-      - run: python -m safezone nightlights
-      - run: python -m safezone build
+      - run: python -m zastats nightlights
+      - run: python -m zastats build
       - uses: peter-evans/create-pull-request@v7
         with:
           branch: data/nightlights

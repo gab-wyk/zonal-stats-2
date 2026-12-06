@@ -14,7 +14,7 @@ Writes ``data/canonical/areas.geojson`` (simplified polygons, property ``id``)
 and ``data/canonical/areas.csv`` (station_id, method, area_km2, neighbours).
 
 Requires the optional dependencies: ``pip install -e ".[areas]"``.
-Run with ``python -m safezone areas`` (add ``--approximate`` to skip the download).
+Run with ``python -m zastats areas`` (add ``--approximate`` to skip the download).
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ OUTLINE_SOURCE = "geoBoundaries gbOpen ZAF ADM0 (CC BY 4.0)"
 MIN_OFFICIAL_SHARE = 0.9  # below this share of stations matched, fall back to approximate areas
 SIMPLIFY_DEG = 0.0008  # about 80 m
 PRECISION = 4  # decimal places kept in coordinates (about 11 m)
-USER_AGENT = "safezone-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
+USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
 
 
 def norm_name(name: str) -> str:

@@ -13,7 +13,7 @@ and summarise the radiance (nW/cm2/sr) inside circles of 1 km and 5 km:
                  the floor below which values are noisy
 
 Requires the optional dependencies: ``pip install -e ".[nightlights]"``.
-Run with ``python -m safezone nightlights`` (writes data/canonical/nightlights.csv).
+Run with ``python -m zastats nightlights`` (writes data/canonical/nightlights.csv).
 
 Status: written against the dataset's published layout (group "0",
 variable "me-DNB", dims time/y/x, EPSG:4326, 0.0012342 deg pixels). It could

@@ -1,41 +1,35 @@
 ---
 import Base from "../layouts/Base.astro";
 import Delta from "../components/Delta.astro";
-import { getIndex, getMeta, getStation } from "../lib/data";
-import { monthRange, num } from "../lib/format";
+import { getAnalysis, getMeta } from "../lib/data";
+import { monthRange, num, pct } from "../lib/format";
 import { stationUrl, url } from "../lib/paths";
 
 const meta = getMeta();
-const index = getIndex();
 const h = meta.national.headline;
 const change = (k: { latest: number | null; previous: number | null } | undefined) =>
   k && k.latest !== null && k.previous ? (k.latest - k.previous) / k.previous : null;
 const partial = meta.partial;
-// Both years need a real base: new stations (opened mid-year) would top the list otherwise.
-const scored = index.filter((r) => r.yoy !== null && (r.total ?? 0) >= 500 && (r.total_prev ?? 0) >= 500);
-const risers = [...scored].sort((a, b) => (b.yoy ?? 0) - (a.yoy ?? 0)).slice(0, 5);
-const fallers = [...scored].sort((a, b) => (a.yoy ?? 0) - (b.yoy ?? 0)).slice(0, 5);
-const brightest = index
-  .map((r) => ({ ...r, lights: getStation(r.id).lights?.mean_5km ?? null }))
-  .filter((r) => r.lights !== null)
-  .sort((a, b) => (b.lights ?? 0) - (a.lights ?? 0))
-  .slice(0, 8);
+const analysis = getAnalysis();
+const tw = analysis.trends.window;
+const beyond = analysis.expected["total"]?.above.slice(0, 8) ?? [];
 const description = `A profile of any South African area: night-time activity, people, amenities, local government and SAPS crime statistics for all ${meta.station_count} police precincts, with maps.`;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: "SafeZone Atlas",
+  name: "za-stats",
   url: new URL(url(""), Astro.site).href,
   description,
 };
 ---
 
-<Base title="SafeZone" description={description} jsonLd={jsonLd}>
+<Base title="za-stats" description={description} jsonLd={jsonLd}>
   <section style="max-width:48rem">
     <h1>Know any area in South Africa</h1>
     <p class="lede">
-      Night-time activity, people, everyday amenities, local government and safety for all{" "}
-      {num(meta.station_count)} police precincts, on one map.
+      Crime per resident, what an area should expect given its make-up, ten-year trends, hotspots and the area
+      itself (people, night-time activity, amenities, local government) for all {num(meta.station_count)}{" "}
+      police precincts.
     </p>
 
     <form id="search-form" role="search" autocomplete="off" class="card" style="margin-top:1rem">
@@ -74,7 +68,16 @@ const jsonLd = {
     <section class="card map-card" aria-label="Map of South Africa's police precincts">
       <div class="map-bar" role="group" aria-label="Colour the map by">
         <span class="small muted">Colour areas by</span>
-        <button type="button" class="toggle" data-metric="lights" aria-pressed="true">
+        <button type="button" class="toggle" data-metric="rate" aria-pressed="true">
+          Crime per resident
+        </button>
+        <button type="button" class="toggle" data-metric="excess" aria-pressed="false">
+          Crime vs expected
+        </button>
+        <button type="button" class="toggle" data-metric="cluster" aria-pressed="false">
+          Hotspots
+        </button>
+        <button type="button" class="toggle" data-metric="lights" aria-pressed="false">
           Night-time activity
         </button>
         <button type="button" class="toggle" data-metric="density" aria-pressed="false">
@@ -115,11 +118,16 @@ const jsonLd = {
         <p class="small muted">Its figures show here. Click it to open the full area profile.</p>
       </div>
       <div class="card">
-        <h3>Brightest areas at night</h3>
+        <h3>Furthest above expected</h3>
+        <p class="small muted" style="margin-top:0">
+          Serious crime against what a model expects for areas with the same residents, density, night-time
+          light, amenities and province.
+        </p>
         <ol class="small" style="margin:0;padding-left:1.2rem">
-          {brightest.map((r) => (
+          {beyond.map((r) => (
             <li>
-              <a href={stationUrl(r.id)}>{r.name}</a> <span class="muted">{r.province}</span>
+              <a href={stationUrl(r.id)}>{r.name}</a> <span class="muted">{r.province}</span>{" "}
+              <span class="num">{num(r.ratio, 1)}×</span>
             </li>
           ))}
         </ol>
@@ -162,38 +170,55 @@ const jsonLd = {
     )}
   </section>
 
+  <h2>What the data shows</h2>
+  <div class="card">
+    <ul class="findings">
+      {analysis.findings.map((f) => (
+        <li>{f}</li>
+      ))}
+    </ul>
+    <p style="margin:.75rem 0 0">
+      <a class="btn" href={url("analysis/")}>
+        Read the national analysis
+      </a>
+    </p>
+  </div>
+
   <div class="grid grid-2" style="margin-top:1rem">
     <div class="card">
-      <h3>Biggest increases, {meta.latest_year}</h3>
-      <p class="small muted">Stations with at least 500 serious crimes in both years.</p>
+      <h3>
+        Clearest rises, {tw[0]} to {tw[1]}
+      </h3>
+      <p class="small muted">
+        Serious crime per year (Theil–Sen slope), where the ten-year rise is statistically clear. National:{" "}
+        {pct((analysis.trends.national["total"]?.slope_pct ?? 0) / 100)} a year.
+      </p>
       <table>
         <tbody>
-          {risers.map((r) => (
+          {analysis.trends.rising.slice(0, 6).map((r) => (
             <tr>
               <td>
                 <a href={stationUrl(r.id)}>{r.name}</a> <span class="muted small">{r.province}</span>
               </td>
-              <td class="r">
-                <Delta change={r.yoy} />
-              </td>
+              <td class="r num delta up">{pct((r.slope_pct ?? 0) / 100)} a year</td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
     <div class="card">
-      <h3>Biggest decreases, {meta.latest_year}</h3>
-      <p class="small muted">Stations with at least 500 serious crimes in both years.</p>
+      <h3>
+        Clearest falls, {tw[0]} to {tw[1]}
+      </h3>
+      <p class="small muted">Same test. Areas with at least 100 serious crimes in {meta.latest_year}.</p>
       <table>
         <tbody>
-          {fallers.map((r) => (
+          {analysis.trends.falling.slice(0, 6).map((r) => (
             <tr>
               <td>
                 <a href={stationUrl(r.id)}>{r.name}</a> <span class="muted small">{r.province}</span>
               </td>
-              <td class="r">
-                <Delta change={r.yoy} />
-              </td>
+              <td class="r num delta down">{pct((r.slope_pct ?? 0) / 100)} a year</td>
             </tr>
           ))}
         </tbody>
@@ -245,6 +270,6 @@ const jsonLd = {
     buttons: [...document.querySelectorAll<HTMLButtonElement>(".map-bar [data-metric]")],
     legend: document.getElementById("legend"),
     panel: document.getElementById("hover-panel"),
-    initial: "lights",
+    initial: "rate",
   });
 </script>

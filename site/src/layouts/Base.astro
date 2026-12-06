@@ -14,12 +14,11 @@ const { title, description, jsonLd } = Astro.props;
 const meta = getMeta();
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const fullTitle =
-  title === "SafeZone"
-    ? "SafeZone Atlas: a profile of every area in South Africa"
-    : `${title} | SafeZone Atlas`;
+  title === "za-stats" ? "za-stats: a profile of every area in South Africa" : `${title} | za-stats`;
 const current = Astro.url.pathname;
 const nav = [
   { href: url(""), label: "Explore" },
+  { href: url("analysis/"), label: "Analysis" },
   { href: url("compare/"), label: "Compare" },
   { href: url("province/"), label: "Provinces" },
   { href: url("about/"), label: "Sources and methods" },
@@ -53,7 +52,9 @@ const nav = [
       <div class="inner">
         <a class="brand" href={url("")}>
           <img src={url("favicon.svg")} alt="" width="24" height="24" />
-          SafeZone <span style="color:var(--accent)">Atlas</span>
+          <span>
+            za<span style="color:var(--accent)">-stats</span>
+          </span>
         </a>
         <nav aria-label="Main">
           {nav.map((n) => (

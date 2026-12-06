@@ -1,4 +1,4 @@
-/* SafeZone v2: one stylesheet, CSS custom properties, light + dark. */
+/* za-stats: one stylesheet, CSS custom properties, light + dark. */
 
 :root {
   color-scheme: light;
@@ -31,6 +31,12 @@
   --ramp-density: #d3ecea, #9fd2cd, #5fb0aa, #2a8580, #0f5c63;
   --ramp-turnout: #cce3fd, #84b9f3, #338ced, #1b64be, #0e3d7e;
   --ramp-amenities: #e6defa, #c3b1f0, #9a7fe0, #7253c4, #4d3196;
+  --ramp-crime: #fde0d9, #f6a493, #e05a41, #b42318, #6c210d;
+  /* Diverging: far below expected (blue) -> as expected (neutral) -> far above (red). */
+  --ramp-diverging: #1b64be, #84b9f3, #ebe8e1, #f6a493, #b42318;
+  /* Clusters: hotspot, high outlier, low outlier, cold spot. */
+  --ramp-cluster: #b42318, #f6a493, #84b9f3, #1b64be;
+  --cluster-none: #eceae4;
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --max: 76rem;
@@ -61,6 +67,7 @@
     --tier-elevated: #e05a41;
     --tier-high: #ee8470;
     --tier-critical: #f6ae9f;
+    --cluster-none: #2a333c;
     --shadow: none;
   }
 }
@@ -602,4 +609,176 @@ details > summary {
     box-shadow: none;
     break-inside: avoid;
   }
+}
+
+/* ---- Analysis ---------------------------------------------------------- */
+.findings {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.45rem;
+}
+.findings li::marker {
+  color: var(--accent);
+}
+.findings-card h3 {
+  margin-top: 0;
+}
+table.compact th[scope="row"] {
+  color: var(--ink);
+  font-weight: 500;
+}
+table.compact td,
+table.compact th {
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+}
+tr.this th,
+tr.this td {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+.pctbar {
+  display: inline-block;
+  vertical-align: middle;
+  width: 4.5rem;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  margin-right: 0.35rem;
+  overflow: hidden;
+}
+.pctbar span {
+  display: block;
+  height: 100%;
+  background: var(--up);
+}
+.expected {
+  display: grid;
+  gap: 0.4rem;
+}
+.exp-row {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(5rem, 1fr) 3.2rem minmax(9rem, 1.2fr);
+  gap: 0.6rem;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .exp-row {
+    grid-template-columns: 7rem 1fr 3rem;
+  }
+  .exp-row > :last-child {
+    grid-column: 1 / -1;
+    margin-top: -0.3rem;
+  }
+}
+.ratio-track {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #1b64be33, transparent 45%, transparent 55%, #b4231833);
+}
+.ratio-track .mid {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--axis);
+}
+.ratio-track .dot {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink-2);
+  border: 2px solid var(--surface);
+  transform: translate(-50%, -50%);
+}
+.exp-row.above .dot {
+  background: var(--up);
+}
+.exp-row.below .dot {
+  background: #1b64be;
+}
+.exp-row.above .exp-label {
+  color: var(--up);
+}
+.verdict {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.verdict.rising {
+  color: var(--up);
+}
+.verdict.falling {
+  color: var(--down);
+}
+.verdict.no-clear-trend {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+.clusters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.cluster {
+  display: inline-block;
+  border-radius: 6px;
+  padding: 0.05rem 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--ink-2);
+}
+.cluster.hot {
+  background: #b42318;
+}
+.cluster.high-outlier {
+  background: #c4573f;
+}
+.cluster.low-outlier {
+  background: #3f7fc4;
+}
+.cluster.cold {
+  background: #1b64be;
+}
+.scale .key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.scale .key i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.heat td {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+}
+.heat td.weak {
+  font-weight: 400;
+}
+.heat td {
+  font-weight: 600;
+}
+.scale {
+  flex-wrap: wrap;
+}
+.methods dt {
+  font-weight: 600;
+  margin-top: 1rem;
+}
+.methods dd {
+  margin: 0.25rem 0 0;
+}
+.chart-box.tall-chart {
+  height: 360px;
 }

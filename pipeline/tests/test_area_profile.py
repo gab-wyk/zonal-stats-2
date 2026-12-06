@@ -3,7 +3,7 @@ import json
 import pandas as pd
 import pytest
 
-from safezone import amenities, areas, build, municipal
+from zastats import amenities, areas, build, municipal
 
 shapely = pytest.importorskip("shapely")
 

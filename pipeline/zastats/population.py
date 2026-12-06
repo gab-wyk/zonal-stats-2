@@ -9,7 +9,7 @@ Source: WorldPop (www.worldpop.org), CC BY 4.0. The first URL in ``GRIDS``
 that answers is used; the file is cached in data/raw/.
 
 Writes ``data/canonical/area_population.csv`` (station_id, population, year,
-source). Needs ``areas.geojson`` (``python -m safezone areas``) and the
+source). Needs ``areas.geojson`` (``python -m zastats areas``) and the
 optional dependencies: ``pip install -e ".[areas]"``.
 """
 
@@ -34,7 +34,7 @@ GRIDS: list[tuple[int, str]] = [
     ),
 ]
 CITATION = "WorldPop (www.worldpop.org), constrained 100 m population grid for South Africa. CC BY 4.0."
-USER_AGENT = "safezone-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
+USER_AGENT = "za-stats-data-pipeline (+https://github.com/gab-wyk/zonal-stats-2)"
 
 
 def download(raw_dir: Path) -> tuple[int, Path]:  # pragma: no cover - network

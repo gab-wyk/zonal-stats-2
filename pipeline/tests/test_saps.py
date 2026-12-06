@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from safezone import saps
+from zastats import saps
 
 
 def test_fiscal_year_runs_april_to_march():

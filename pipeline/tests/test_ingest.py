@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from safezone import ingest, saps
+from zastats import ingest, saps
 
 
 def _ingest(canon, path):

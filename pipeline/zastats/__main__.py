@@ -1,4 +1,4 @@
-"""Command line entry point: ``python -m safezone <command>``.
+"""Command line entry point: ``python -m zastats <command>``.
 
 bootstrap  rebuild canonical tables from SAPS workbooks plus the v1 seed
 update     ingest any new workbooks in a folder (skips ones already ingested)
@@ -114,7 +114,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="safezone")
+    parser = argparse.ArgumentParser(prog="zastats")
     parser.add_argument("--out", type=Path, default=config.CANONICAL_DIR, help="canonical data folder")
     sub = parser.add_subparsers(dest="command", required=True)
 

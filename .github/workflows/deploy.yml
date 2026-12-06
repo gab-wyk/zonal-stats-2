@@ -26,7 +26,7 @@ jobs:
           cache-dependency-path: pipeline/pyproject.toml
       - run: pip install -e .
         working-directory: pipeline
-      - run: python -m safezone build
+      - run: python -m zastats build
         working-directory: pipeline
       - uses: actions/setup-node@v4
         with:
