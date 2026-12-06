@@ -235,12 +235,7 @@ def run(canonical_dir: Path, offline: bool = False) -> dict[str, Any]:
             report = {"official_polygons": len(fc["features"]), "matched": len(geoms)}
         except Exception as exc:  # noqa: BLE001 - any failure means: use the fallback
             report = {"official_error": repr(exc)}
-        if len(geoms) >= OUTLINE_URLS = [
-    "https://github.com/wmgeolab/geoBoundaries/raw/main/releaseData/gbOpen/ZAF/ADM0/geoBoundaries-ZAF-ADM0_simplified.geojson",
-    "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/ZAF/ADM0/geoBoundaries-ZAF-ADM0_simplified.geojson",
-]
-OUTLINE_SOURCE = "geoBoundaries gbOpen ZAF ADM0 (CC BY 4.0)"
-MIN_OFFICIAL_SHARE * stations["lat"].notna().sum():
+        if len(geoms) >= MIN_OFFICIAL_SHARE * stations["lat"].notna().sum():
             method = "official"
     if method == "approximate":
         if not offline:  # pragma: no cover - network
