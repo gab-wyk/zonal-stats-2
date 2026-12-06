@@ -33,3 +33,40 @@ export function nearest<T extends { lat: number | null; lon: number | null }>(
 export function inSouthAfrica(p: Point): boolean {
   return p.lat <= -22 && p.lat >= -35.2 && p.lon >= 16 && p.lon <= 33.2;
 }
+
+type Ring = number[][];
+type PolygonCoords = Ring[];
+
+/** Even-odd ray test of a [lon, lat] point against one ring. */
+function inRing(lon: number, lat: number, ring: Ring): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i] as [number, number];
+    const [xj, yj] = ring[j] as [number, number];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function inPolygon(lon: number, lat: number, poly: PolygonCoords): boolean {
+  const [outer, ...holes] = poly;
+  if (!outer || !inRing(lon, lat, outer)) return false;
+  return !holes.some((h) => inRing(lon, lat, h));
+}
+
+interface AreaLike<P> {
+  geometry: { type: string; coordinates?: unknown } | null;
+  properties: P;
+}
+
+/** The first feature whose Polygon or MultiPolygon contains the point, if any. */
+export function containingArea<P>(p: Point, features: readonly AreaLike<P>[]): AreaLike<P> | undefined {
+  return features.find((f) => {
+    const g = f.geometry;
+    if (!g) return false;
+    if (g.type === "Polygon") return inPolygon(p.lon, p.lat, g.coordinates as PolygonCoords);
+    if (g.type === "MultiPolygon")
+      return (g.coordinates as PolygonCoords[]).some((poly) => inPolygon(p.lon, p.lat, poly));
+    return false;
+  });
+}

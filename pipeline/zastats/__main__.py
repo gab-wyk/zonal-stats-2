@@ -5,9 +5,8 @@ update     ingest any new workbooks in a folder (skips ones already ingested)
 fetch      download the newest SAPS workbooks into data/raw
 build      write site/public/data from the canonical tables
 nightlights  summarise SUPR-NTL night-time light around each station
-areas      precinct shapes (official SAPS boundaries, else approximate)
-population people per precinct from the WorldPop grid (needs areas)
-amenities  OpenStreetMap amenities per precinct (needs areas)
+areas      precinct boundaries and Census 2022 population (Stats SA police districts)
+amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
 municipal  Auditor-General outcomes per municipality (Municipal Money)
 check      run sanity checks on the canonical tables
 """
@@ -83,21 +82,14 @@ def cmd_nightlights(args: argparse.Namespace) -> int:
 def cmd_areas(args: argparse.Namespace) -> int:
     from . import areas
 
-    print(json.dumps(areas.run(args.out, offline=args.approximate), indent=2))
-    return 0
-
-
-def cmd_population(args: argparse.Namespace) -> int:
-    from . import population
-
-    print(f"Wrote {population.run(args.out, args.raw)}")
+    print(json.dumps(areas.run(args.out, args.raw, offline=args.approximate, gpkg=args.gpkg), indent=2))
     return 0
 
 
 def cmd_amenities(args: argparse.Namespace) -> int:
     from . import amenities
 
-    print(json.dumps(amenities.run(args.out, args.raw), indent=2))
+    print(json.dumps(amenities.run(args.out, args.raw, reassign=args.reassign), indent=2))
     return 0
 
 
@@ -139,15 +131,14 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_nightlights)
 
     p = sub.add_parser("areas")
-    p.add_argument("--approximate", action="store_true", help="skip the download; use nearest-station areas")
-    p.set_defaults(func=cmd_areas)
-
-    p = sub.add_parser("population")
+    p.add_argument("--approximate", action="store_true", help="offline: nearest-station areas instead")
+    p.add_argument("--gpkg", type=Path, help="use this police_stations.gpkg instead of downloading it")
     p.add_argument("--raw", type=Path, default=config.RAW_DIR)
-    p.set_defaults(func=cmd_population)
+    p.set_defaults(func=cmd_areas)
 
     p = sub.add_parser("amenities")
     p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+    p.add_argument("--reassign", action="store_true", help="re-count saved points against new areas, no download")
     p.set_defaults(func=cmd_amenities)
 
     p = sub.add_parser("municipal")

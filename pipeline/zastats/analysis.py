@@ -2,8 +2,8 @@
 
 Where ``build.py`` reports what was recorded, this module asks what it means:
 
-* **Rates per resident.** Counts divided by the WorldPop population of the
-  precinct, with exact Poisson confidence intervals. Small populations make
+* **Rates per resident.** Counts divided by the Census 2022 population of
+  the precinct, with exact Poisson confidence intervals. Small populations make
   raw rates jumpy, so rankings use empirical Bayes rates (Marshall 1991): each
   rate is pulled towards the national rate in proportion to how little
   evidence its population gives.
@@ -980,17 +980,25 @@ def national_findings(n: dict[str, Any], rows: pd.DataFrame) -> list[str]:
                 f"variation in serious-crime rates between precincts; the rest is what makes each area's figures "
                 f"worth a closer look."
             )
-    cr = n["correlations"]["factors"]
-    dens = next((r for r in cr if r["key"] == "density"), None)
-    if dens:
-        cells = {x["key"]: x for x in dens["cells"]}
-        mu, bu = cells.get("murder"), cells.get("burglary-residential")
-        if mu and bu and mu["rho"] is not None and bu["rho"] is not None:
-            out.append(
-                f"Different crimes follow different geographies: denser areas have higher murder rates "
-                f"(Spearman ρ = {_fmt(mu['rho'], 2)}) but home burglary rates barely track density "
-                f"(ρ = {_fmt(bu['rho'], 2)})."
+    pairs = [
+        (c["rho"], r["label"], c["key"])
+        for r in n["correlations"]["factors"]
+        for c in r["cells"]
+        if c["rho"] is not None and c["p"] is not None and c["p"] < ALPHA
+    ]
+    if pairs:
+        hi = max(pairs)
+        lo = min(pairs)
+        text = (
+            f"Different crimes follow different geographies. The strongest link is between "
+            f"{hi[1].lower()} and {SHORT[hi[2]].lower()} rates (Spearman ρ = {_fmt(hi[0], 2)})"
+        )
+        if lo[0] < 0:
+            text += (
+                f", and the strongest inverse link between {lo[1].lower()} and "
+                f"{SHORT[lo[2]].lower()} rates (ρ = {_fmt(lo[0], 2)})"
             )
+        out.append(text + ".")
     tc = n["trends"]["counts"].get(config.TOTAL)
     nat = n["trends"]["national"].get(config.TOTAL)
     if tc and nat:

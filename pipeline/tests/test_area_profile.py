@@ -26,16 +26,49 @@ def test_norm_name_ignores_case_punctuation_and_saps():
     assert areas.norm_name("KWA-BETA SAPS") == areas.norm_name("Kwa Beta") == "kwabeta"
 
 
-def test_match_official_by_name_then_location():
-    fc = {
-        "features": [
-            {"properties": {"compnt_nm": "KWA BETA"}, "geometry": _square(28.15, -26.05, 28.25, -25.95)},
-            {"properties": {"compnt_nm": "Unknown spelling"}, "geometry": _square(27.95, -26.05, 28.05, -25.95)},
-        ]
-    }
+def test_name_keys_drop_province_suffixes():
+    assert areas.name_keys("Balfour MP") == ["balfourmp", "balfour"]
+    assert areas.name_keys("Hilton-Kzn") == ["hiltonkzn", "hilton"]
+    assert areas.name_keys("Sea Point") == ["seapoint"]
+
+
+def _feature(name, geom, **extra):
+    return ({"name": name, **extra}, shapely.geometry.shape(geom))
+
+
+def test_match_by_name_checked_against_location_then_by_location():
+    feats = [
+        _feature("KWA BETA", _square(28.15, -26.05, 28.25, -25.95)),
+        _feature("Unknown spelling", _square(27.95, -26.05, 28.05, -25.95)),
+        _feature("Gamma", _square(30.0, -30.0, 30.1, -29.9)),  # far from gamma, but the only Gamma
+    ]
     aliases = pd.DataFrame(columns=["alias", "station_id", "reason"])
-    got = areas.match_official(fc, _stations(), aliases)
-    assert set(got) == {"kwa-beta", "alpha"}  # alpha matched because its point lies inside
+    got, report = areas.match(feats, _stations(), aliases)
+    assert set(got) == {"kwa-beta", "alpha", "gamma"}
+    assert report["matched_by_location"] == 1
+    assert report["name_matches_far_from_station_point"] == ["gamma (Gamma)"]
+
+
+def test_read_gpkg_round_trip(tmp_path):
+    import sqlite3
+
+    from shapely import to_wkb
+
+    path = tmp_path / "t.gpkg"
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE gpkg_contents (table_name TEXT, data_type TEXT)")
+    con.execute("CREATE TABLE gpkg_geometry_columns (table_name TEXT, column_name TEXT)")
+    con.execute("CREATE TABLE ps (fid INTEGER, name TEXT, population REAL, geom BLOB)")
+    con.execute("INSERT INTO gpkg_contents VALUES ('ps', 'features')")
+    con.execute("INSERT INTO gpkg_geometry_columns VALUES ('ps', 'geom')")
+    poly = shapely.geometry.shape(_square(28, -26, 28.1, -25.9))
+    blob = b"GP\x00\x01" + (4326).to_bytes(4, "little") + to_wkb(poly)  # flags: no envelope
+    con.execute("INSERT INTO ps VALUES (1, 'Alpha', 1234, ?)", (blob,))
+    con.commit()
+    con.close()
+    ((attrs, geom),) = areas.read_gpkg(path)
+    assert attrs["name"] == "Alpha" and attrs["population"] == 1234
+    assert geom.equals(poly)
 
 
 def test_approximate_gives_each_station_its_own_cell(tmp_path):

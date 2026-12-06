@@ -463,9 +463,9 @@ const description = `How crime varies across South Africa's ${num(a.n)} police p
   </div>
 
   <p class="small muted" style="margin-top:2rem">
-    Methods: <a href={`${url("about/")}#analysis`}>how the analysis works</a>. Residents are WorldPop
-    estimates for approximate precinct outlines, so rates for areas with few residents and many visitors (city
-    centres, highway stops) run high.
+    Methods: <a href={`${url("about/")}#analysis`}>how the analysis works</a>. Residents are Census 2022
+    counts by police precinct, so areas with few residents and many visitors (city centres, highway stops)
+    have high rates.
   </p>
 
   <script type="application/json" id="analysis-data" set:html={inlineJson(chartData)} />
