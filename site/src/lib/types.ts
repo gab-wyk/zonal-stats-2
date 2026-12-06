@@ -69,6 +69,7 @@ export interface AreaMeta {
     license: string;
   } | null;
   municipal: { latest_year: number; source: string } | null;
+  places?: { fetched: string | null; license: string } | null;
 }
 
 export interface AreaFigures {
@@ -104,6 +105,13 @@ export interface IndexRow {
   /** Severity-weighted serious crime per 100,000 residents (empirical Bayes). */
   rate: number | null;
   aliases: string[];
+  /** Towns and suburbs inside the area (OpenStreetMap), for search. */
+  places?: string[];
+}
+
+export interface Place {
+  name: string;
+  kind: "city" | "town" | "suburb" | "village" | "quarter" | "neighbourhood" | "hamlet";
 }
 
 export interface CategoryFigures {
@@ -121,8 +129,9 @@ export interface CategoryFigures {
   partial_prev?: number | null;
 }
 
-export interface Station extends Omit<IndexRow, "aliases"> {
+export interface Station extends Omit<IndexRow, "aliases" | "places"> {
   aliases: string[];
+  places: Place[];
   composite: number | null;
   score_rate: number | null;
   analysis: StationAnalysis | null;

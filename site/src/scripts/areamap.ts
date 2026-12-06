@@ -1,12 +1,12 @@
 /**
  * Area maps: the national explore map (home page) and the map on each area profile.
- * Both colour precinct polygons from data/areas.geojson by one metric at a time.
+ * Both colour area polygons from data/areas.geojson by one metric at a time.
  * MapLibre (~800 kB) is only downloaded when a map scrolls into view.
  */
 import type { ExpressionSpecification, Map as MlMap, MapLayerMouseEvent } from "maplibre-gl";
 import type * as GeoJSON from "geojson";
 import type { AreaProps } from "../lib/types";
-import { dataUrl, stationUrl } from "../lib/paths";
+import { dataUrl, areaUrl } from "../lib/paths";
 import { cssVar } from "./theme";
 import { TIER_LABEL } from "./stations";
 
@@ -310,7 +310,7 @@ function addAreaLayers(map: MlMap, fc: GeoJSON.FeatureCollection, opacity: numbe
 }
 
 // ---------------------------------------------------------------------------
-// Home page: every precinct in South Africa
+// Home page: every area in South Africa
 // ---------------------------------------------------------------------------
 
 export interface ExploreOptions extends Controls {
@@ -338,7 +338,7 @@ function fillPanel(panel: HTMLElement | null, p: AreaProps, key: MetricKey) {
     .map((k) => METRICS[k].describe(p))
     .join(" · ");
   const a = document.createElement("a");
-  a.href = stationUrl(p.id);
+  a.href = areaUrl(p.id);
   a.textContent = `Open the ${p.name} area profile →`;
   panel.replaceChildren(h, line, other, a);
 }
@@ -390,13 +390,13 @@ async function renderExplore(container: HTMLElement, opts: ExploreOptions) {
     });
     map.on("click", "areas-fill", (e: MapLayerMouseEvent) => {
       const id = (e.features?.[0]?.properties as { id?: string } | undefined)?.id;
-      if (id) window.location.assign(stationUrl(id));
+      if (id) window.location.assign(areaUrl(id));
     });
   });
 }
 
 // ---------------------------------------------------------------------------
-// Area profile: one precinct, its neighbours and its amenities
+// Area profile: one area, its neighbours and its amenities
 // ---------------------------------------------------------------------------
 
 export interface ProfileOptions extends Controls {
@@ -501,29 +501,9 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
       map.on("mouseleave", "pins", () => popup.remove());
     }
 
-    if (opts.lat !== null && opts.lon !== null) {
-      const station: GeoJSON.Feature = {
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [opts.lon, opts.lat] },
-        properties: {},
-      };
-      map.addSource("station", { type: "geojson", data: station });
-      map.addLayer({
-        id: "station",
-        type: "circle",
-        source: "station",
-        paint: {
-          "circle-radius": 7,
-          "circle-color": "#ffffff",
-          "circle-stroke-color": cssVar("--ink") || "#17202a",
-          "circle-stroke-width": 3,
-        },
-      });
-    }
-
     map.on("click", "areas-fill", (e: MapLayerMouseEvent) => {
       const id = (e.features?.[0]?.properties as { id?: string } | undefined)?.id;
-      if (id && id !== opts.id) window.location.assign(stationUrl(id));
+      if (id && id !== opts.id) window.location.assign(areaUrl(id));
     });
     map.on("mousemove", "areas-fill", (e: MapLayerMouseEvent) => {
       const id = (e.features?.[0]?.properties as { id?: string } | undefined)?.id;

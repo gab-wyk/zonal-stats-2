@@ -4,7 +4,7 @@ import TierBadge from "../../components/TierBadge.astro";
 import Delta from "../../components/Delta.astro";
 import { getIndex, getMeta } from "../../lib/data";
 import { num, slug as toSlug } from "../../lib/format";
-import { stationUrl } from "../../lib/paths";
+import { areaUrl } from "../../lib/paths";
 
 export function getStaticPaths() {
   return [...new Set(getIndex().map((r) => r.province))].map((p) => ({
@@ -22,35 +22,43 @@ const districts = [...new Set(rows.map((r) => r.district))].sort();
 ---
 
 <Base
-  title={`Crime statistics for ${province} police stations`}
-  description={`All ${rows.length} police stations in ${province} ranked by risk score, with ${meta.latest_year} serious crime counts and year-on-year change.`}
+  title={`${province}: every area`}
+  description={`All ${rows.length} areas of ${province}, with the towns and suburbs each takes in, its safety tier and ${meta.latest_year} serious crime.`}
 >
   <h1>{province}</h1>
   <p class="muted">
-    {rows.length} police stations in {districts.length} districts, ranked by risk score ({meta.latest_year}).
+    {rows.length} areas in {districts.length} districts, ranked by safety tier ({meta.latest_year}).
   </p>
   <div class="card no-print" style="margin-bottom:1rem">
     <label for="filter" class="small muted">
-      Filter by name or district
+      Filter by area, town, suburb or district
     </label>
     <input id="filter" type="search" placeholder="Type to filter" style="margin-top:.35rem" />
   </div>
   <div class="card table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
-    <table id="stations">
+    <table id="areas">
       <thead>
         <tr>
-          <th>Station</th>
+          <th>Area</th>
           <th>District</th>
-          <th>Risk tier</th>
+          <th>Safety tier</th>
           <th class="r">Serious crimes</th>
           <th class="r">Change</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr data-search={`${r.name} ${r.district} ${r.aliases.join(" ")}`.toLowerCase()}>
+          <tr
+            data-search={`${r.name} ${r.district} ${r.aliases.join(" ")} ${(r.places ?? []).join(" ")}`.toLowerCase()}
+          >
             <td>
-              <a href={stationUrl(r.id)}>{r.name}</a>
+              <a href={areaUrl(r.id)}>{r.name}</a>
+              {r.places && r.places.length > 0 && (
+                <div class="small muted">
+                  {r.places.slice(0, 4).join(", ")}
+                  {r.places.length > 4 ? ", …" : ""}
+                </div>
+              )}
             </td>
             <td class="small muted">{r.district}</td>
             <td>
@@ -69,7 +77,7 @@ const districts = [...new Set(rows.map((r) => r.district))].sort();
 
 <script>
   const input = document.getElementById("filter") as HTMLInputElement | null;
-  const rows = [...document.querySelectorAll<HTMLTableRowElement>("#stations tbody tr")];
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>("#areas tbody tr")];
   input?.addEventListener("input", () => {
     const q = input.value.trim().toLowerCase();
     for (const tr of rows) tr.hidden = q.length > 0 && !(tr.dataset["search"] ?? "").includes(q);

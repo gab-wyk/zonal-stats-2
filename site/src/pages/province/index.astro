@@ -18,12 +18,12 @@ const provinces = [...new Set(index.map((r) => r.province))].sort().map((p) => {
 ---
 
 <Base
-  title="Crime statistics by province"
-  description="Serious crime by province and police station in South Africa, from official SAPS statistics."
+  title="Provinces"
+  description="Every province of South Africa, with its areas and their serious crime, from official SAPS statistics."
 >
   <h1>Provinces</h1>
   <p class="muted">
-    Serious crimes recorded in {meta.latest_year}, and how many stations in each province are in the critical
+    Serious crimes recorded in {meta.latest_year}, and how many areas in each province are in the critical
     tier.
   </p>
   <div class="card table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
@@ -31,9 +31,9 @@ const provinces = [...new Set(index.map((r) => r.province))].sort().map((p) => {
       <thead>
         <tr>
           <th>Province</th>
-          <th class="r">Stations</th>
+          <th class="r">Areas</th>
           <th class="r">Serious crimes</th>
-          <th class="r">Critical-tier stations</th>
+          <th class="r">Critical-tier areas</th>
         </tr>
       </thead>
       <tbody>

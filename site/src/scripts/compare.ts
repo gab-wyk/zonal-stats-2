@@ -1,7 +1,7 @@
 /** Compare page: state lives in the URL (?ids=a,b,c). DOM built with textContent only. */
 import { direction, num, pct } from "../lib/format";
-import { dataUrl, stationUrl } from "../lib/paths";
-import { searchStations } from "../lib/search";
+import { dataUrl, areaUrl } from "../lib/paths";
+import { matchedPlace, searchAreas } from "../lib/search";
 import type { Station } from "../lib/types";
 import { lineChart } from "./charts";
 import { loadIndex, TIER_LABEL } from "./stations";
@@ -39,7 +39,7 @@ function loadStation(id: string): Promise<Station> {
     stationCache.set(
       id,
       fetch(dataUrl(`stations/${encodeURIComponent(id)}.json`)).then((r) => {
-        if (!r.ok) throw new Error(`Unknown station "${id}"`);
+        if (!r.ok) throw new Error(`Unknown area "${id}"`);
         return r.json() as Promise<Station>;
       }),
     );
@@ -93,13 +93,14 @@ export async function initCompare(): Promise<void> {
       }),
     );
     input.disabled = ids.length >= MAX;
-    input.placeholder = ids.length >= MAX ? "Remove a station to add another" : "Start typing a station name";
+    input.placeholder =
+      ids.length >= MAX ? "Remove an area to add another" : "Start typing an area, town or suburb";
   };
 
   const render = async () => {
     chart?.destroy();
     if (!ids.length) {
-      out.replaceChildren(el("p", "muted", "No stations selected yet."));
+      out.replaceChildren(el("p", "muted", "No areas selected yet."));
       return;
     }
     let stations: Station[];
@@ -117,7 +118,7 @@ export async function initCompare(): Promise<void> {
     stations.forEach((s, i) => {
       const th = el("th", "r");
       const a = el("a", undefined, s.name);
-      a.href = stationUrl(s.id);
+      a.href = areaUrl(s.id);
       th.append(a);
       th.style.borderBottom = `3px solid var(${SERIES[i]})`;
       hr.append(th);
@@ -194,14 +195,15 @@ export async function initCompare(): Promise<void> {
   };
 
   input.addEventListener("input", () => {
-    const hits = searchStations(
+    const hits = searchAreas(
       index.filter((r) => !ids.includes(r.id)),
       input.value,
       6,
     );
     suggestions.replaceChildren(
       ...hits.map((r) => {
-        const b = el("button", "chip", `${r.name} · ${r.province}`);
+        const place = matchedPlace(r, input.value);
+        const b = el("button", "chip", `${r.name}${place ? ` (takes in ${place})` : ""} · ${r.province}`);
         b.type = "button";
         b.addEventListener("click", () => {
           if (ids.length >= MAX) return;

@@ -516,6 +516,18 @@ details > summary {
   font-weight: 650;
   font-size: 1.1rem;
 }
+.facts > .wide {
+  grid-column: 1 / -1;
+}
+.facts > .wide dd {
+  font-weight: 450;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.places {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--ink-2);
+}
 .amen-list {
   list-style: none;
   padding: 0;
