@@ -9,8 +9,8 @@ const log = [];
 page.on('request', (r) => { if (r.method() === 'POST' || /xls|csv|pdf|Report/i.test(r.url())) log.push([r.method(), r.url(), (r.postData() || '').slice(0, 300)]); });
 await page.goto('https://results.elections.org.za/home/Downloads/ME-Results', { waitUntil: 'networkidle' });
 async function dump(tag) {
-  const c = await page.$$eval('select, input:not([type=hidden]), button, a[href*="javascript"], a[id*="Main"]', (els) => els.map((e) => ({
-    tag: e.tagName, id: e.id, name: e.getAttribute('name'), type: e.type, value: e.value, text: (e.innerText || '').trim().slice(0, 80),
+  const c = await page.$$eval('select, input:not([type=hidden]), button, img[src*="button"], [src*="csv" i], [src*="xls" i], a[href*="javascript"], a[id*="Main"]', (els) => els.map((e) => ({
+    tag: e.tagName, id: e.id, name: e.getAttribute('name'), type: e.type, value: e.value, text: (e.innerText || '').trim().slice(0, 80), src: e.getAttribute('src'), html: e.outerHTML.slice(0, 300),
     label: e.id && document.querySelector(`label[for="${e.id}"]`)?.innerText,
     opts: e.tagName === 'SELECT' ? [...e.options].slice(0, 40).map((o) => [o.value, o.text]) : undefined,
   })));
