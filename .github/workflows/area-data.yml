@@ -9,6 +9,14 @@ name: Area data
 #   census-muni Census 2022 services, housing and education per municipality (Stats SA)
 #   schools     DBE schools masterlist and NSC results per school
 #   access      distance to the nearest station, hospital, mall, university, airport, beach (OSM)
+#   internet    Ookla speed tests per area (CC BY-NC-SA: shown only while ZASTATS_NONCOMMERCIAL=1)
+#   air         satellite PM2.5 (WashU ACAG SatPM2.5)
+#   climate     summer highs, winter lows, rainfall (CHELSA 1981-2010)
+#   flood       share of land in the 1-in-100-year river flood zone (JRC GloFAS)
+#   protests    protest days in the news within 10 km, last 12 months (GDELT)
+#   clinics     nearest clinic and 24-hour clinic (OSM + Department of Health list)
+#   commute     drive time to the nearest job centre (OSRM on OSM roads)
+#   satisfaction  GHS resident indicators per metro/province (typed in: pipeline/curated/ghs_<year>.csv)
 # Each step may fail on its own (a source is down): the others still land.
 
 on:
@@ -23,7 +31,7 @@ permissions:
 jobs:
   area-data:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     defaults:
       run:
         working-directory: pipeline
@@ -32,7 +40,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -e ".[areas]"
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils
+      - run: pip install -e ".[areas,population]"
       - name: Precinct shapes
         run: python -m zastats areas
       - name: Amenities
@@ -56,6 +65,42 @@ jobs:
       - name: Distances to key places
         continue-on-error: true
         run: python -m zastats access
+      - name: Internet speeds
+        continue-on-error: true
+        run: python -m zastats internet
+      - name: Air quality
+        continue-on-error: true
+        run: python -m zastats air
+      - name: Climate
+        continue-on-error: true
+        run: python -m zastats climate
+      - name: Flood zones
+        continue-on-error: true
+        run: python -m zastats flood
+      - name: Protests in the news
+        continue-on-error: true
+        run: python -m zastats protests
+      - name: Clinics
+        continue-on-error: true
+        run: python -m zastats clinics
+      - name: Resident survey (GHS)
+        continue-on-error: true
+        run: python -m zastats satisfaction
+      - name: Road graph (OSRM)
+        id: osrm
+        continue-on-error: true
+        working-directory: data/raw
+        run: |
+          img=ghcr.io/project-osrm/osrm-backend:v5.27.1
+          docker run --rm -v "$PWD:/data" $img osrm-extract -p /opt/car.lua /data/south-africa-latest.osm.pbf
+          docker run --rm -v "$PWD:/data" $img osrm-partition /data/south-africa-latest.osrm
+          docker run --rm -v "$PWD:/data" $img osrm-customize /data/south-africa-latest.osrm
+          docker run -d --name osrm -p 5000:5000 -v "$PWD:/data" $img osrm-routed --algorithm mld --max-table-size 10000 /data/south-africa-latest.osrm
+          for i in $(seq 1 60); do curl -sf "http://localhost:5000/route/v1/driving/18.42,-33.92;18.50,-33.89" >/dev/null && break; sleep 2; done
+      - name: Commute times
+        if: steps.osrm.outcome == 'success'
+        continue-on-error: true
+        run: python -m zastats commute
       - name: Check the site data still builds
         run: python -m zastats build
       - uses: peter-evans/create-pull-request@v7
@@ -74,6 +119,14 @@ jobs:
             data/canonical/census_muni.csv
             data/canonical/schools.csv
             data/canonical/access.csv
+            data/canonical/internet.csv
+            data/canonical/air.csv
+            data/canonical/climate.csv
+            data/canonical/flood.csv
+            data/canonical/protests.csv
+            data/canonical/clinics.csv
+            data/canonical/satisfaction.csv
+            data/canonical/commute.csv
           commit-message: "data: refresh area-profile datasets"
           title: "Data: areas, population, amenities, places, schools and municipal data"
           body: |
