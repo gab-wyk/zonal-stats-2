@@ -81,7 +81,7 @@ export interface AreaMeta {
   access?: { fetched: string | null; labels: Record<string, string>; license: string } | null;
   services?: { year: number; source: string; labels: Record<string, string> } | null;
   finance?: {
-    median: { collection_rate: number | null; cash_months: number | null; uifw_pct: number | null };
+    median: { collection_rate: number | null; cash_months: number | null };
     source: string;
   } | null;
 }
@@ -140,7 +140,6 @@ export interface MuniFinance {
   year: number | null;
   collection_rate: number | null;
   cash_months: number | null;
-  uifw_pct: number | null;
 }
 
 export interface AreaFigures {

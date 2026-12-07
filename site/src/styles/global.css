@@ -763,3 +763,11 @@ tr.this td {
   width: 2px;
   background: var(--ink);
 }
+.profile-grid > .span-all {
+  grid-column: 1 / -1;
+}
+@media (min-width: 60rem) {
+  .school-more {
+    columns: 3;
+  }
+}

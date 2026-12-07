@@ -60,14 +60,9 @@ export function financeNotes(f: MuniFinance, meta: FinanceMeta | null | undefine
     );
   }
   const med = meta?.median;
-  if (f.uifw_pct !== null && med?.uifw_pct !== null && med?.uifw_pct !== undefined) {
+  if (f.collection_rate !== null && med?.collection_rate !== null && med?.collection_rate !== undefined)
     out.push(
-      f.uifw_pct > med.uifw_pct * 1.5
-        ? "Irregular or wasteful spending is high compared with other municipalities."
-        : f.uifw_pct < med.uifw_pct * 0.5
-          ? "Irregular or wasteful spending is low compared with other municipalities."
-          : "Irregular or wasteful spending is around the middle of municipalities.",
+      `The middle municipality in South Africa collects ${Math.round(med.collection_rate)}% of its bills.`,
     );
-  }
   return out;
 }

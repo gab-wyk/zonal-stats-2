@@ -15,7 +15,7 @@ import pandas as pd
 
 # A pass rate over fewer candidates says little; such areas are not ranked.
 MIN_WROTE = 50
-SCHOOLS_LISTED = 40
+SCHOOLS_LISTED = 200
 GOOD_PASS = 80.0
 
 ACCESS_LABELS = {
@@ -34,7 +34,7 @@ SERVICES = {
     "electricity": "Electricity for lighting",
     "refuse_weekly": "Refuse removed weekly",
     "formal_dwelling": "Formal dwelling",
-    "matric": "Adults with matric",
+    "matric_plus": "Adults with at least matric",
     "higher": "Adults with a post-school qualification",
 }
 
@@ -139,6 +139,10 @@ def access_by_area(access: pd.DataFrame | None) -> tuple[dict[str, Any], dict[st
 def services_by_muni(census: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
     if census is None or census.empty:
         return {}, None
+    census = census.copy()
+    if "matric" in census and "higher" in census:
+        census["matric_plus"] = census["matric"] + census["higher"]
+        census["matric_plus_2011"] = census["matric_2011"] + census["higher_2011"]
     nat = {k: _num(census[k].median()) for k in SERVICES if k in census}
     out: dict[str, Any] = {}
     for r in census.to_dict("records"):
@@ -157,13 +161,14 @@ def services_by_muni(census: pd.DataFrame | None) -> tuple[dict[str, Any], dict[
 def finance_by_muni(fin: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
     if fin is None or fin.empty:
         return {}, None
-    med = {k: _num(fin[k].median()) for k in ("collection_rate", "cash_months", "uifw_pct")}
+    # Irregular/wasteful spending is not shown: the uifwexp cube mixes balances carried
+    # forward with amounts incurred in the year, so a share of one year's spending misleads.
+    med = {k: _num(fin[k].median()) for k in ("collection_rate", "cash_months")}
     out = {
         str(r["code"]): {
             "year": _int(r["year"]),
             "collection_rate": _num(r.get("collection_rate")),
             "cash_months": _num(r.get("cash_months")),
-            "uifw_pct": _num(r.get("uifw_pct")),
         }
         for r in fin.to_dict("records")
     }

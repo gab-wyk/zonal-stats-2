@@ -25,7 +25,7 @@ const phaseLabel = { primary: "Primary", secondary: "High school", combined: "Co
 ---
 
 {sch && (
-  <section class="card" aria-labelledby="h-schools" id="schools">
+  <section class="card span-all" aria-labelledby="h-schools" id="schools">
     <h2 id="h-schools">Schools</h2>
     <p>{schoolSummary(s.name, sch, sm)}</p>
     <dl class="facts">
@@ -131,7 +131,9 @@ const phaseLabel = { primary: "Primary", secondary: "High school", combined: "Co
     <h2 id="h-services">Services and council finances</h2>
     {services.length > 0 && (
       <>
-        <p class="small muted">Households in {muniName}, Census 2022 (2011 in brackets).</p>
+        <p class="small muted">
+          Households (education: adults 20+) in {muniName}, Census 2022, with 2011 in brackets.
+        </p>
         <ul class="svc-list">
           {services.map((v) => (
             <li>
@@ -161,12 +163,6 @@ const phaseLabel = { primary: "Primary", secondary: "High school", combined: "Co
             <div>
               <dt>Cash on hand</dt>
               <dd class="num">{num(fin.cash_months, 1)} months</dd>
-            </div>
-          )}
-          {fin.uifw_pct !== null && (
-            <div>
-              <dt>Irregular or wasteful spending</dt>
-              <dd class="num">{num(fin.uifw_pct, 0)}% of spending</dd>
             </div>
           )}
         </dl>
