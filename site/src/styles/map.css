@@ -136,6 +136,22 @@
   text-align: center;
   white-space: nowrap;
 }
+.zl-light {
+  height: 12px;
+  border-radius: 3px;
+}
+.zl-lticks {
+  position: relative;
+  height: 1.1rem;
+  margin-top: 0.25rem;
+  font-size: 0.72rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.zl-lticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
 .zl-ends {
   display: flex;
   justify-content: space-between;

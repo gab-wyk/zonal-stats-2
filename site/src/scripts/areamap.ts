@@ -16,7 +16,7 @@ import type {
 } from "maplibre-gl";
 import type * as GeoJSON from "geojson";
 import type { AreaProps, IndexRow } from "../lib/types";
-import { dataUrl, areaUrl } from "../lib/paths";
+import { dataUrl, areaUrl, url } from "../lib/paths";
 import { containingArea } from "../lib/geo";
 import { labelPoint } from "../lib/polylabel";
 import { amenitySvg } from "../lib/mapicons";
@@ -363,6 +363,111 @@ interface Layers {
   opacity: number[];
 }
 
+// ---------------------------------------------------------------------------
+// Night-time light: the SUPR-NTL raster itself (pipeline: nightlight-tiles)
+// ---------------------------------------------------------------------------
+
+interface LightMeta {
+  year: number;
+  low: number;
+  high: number;
+  minzoom: number;
+  maxzoom: number;
+  bounds: [number, number, number, number];
+  stops: [number, number, number, number, number][];
+}
+
+let lightPromise: Promise<LightMeta | null> | undefined;
+function loadLightMeta(): Promise<LightMeta | null> {
+  lightPromise ??= fetch(url("tiles/ntl/meta.json"))
+    .then((r) => (r.ok ? (r.json() as Promise<LightMeta>) : null))
+    .catch(() => null);
+  return lightPromise;
+}
+
+/** A dark veil and the light raster above it, hidden until "Night-time activity" is picked. */
+function addLightLayers(map: MlMap, meta: LightMeta) {
+  const tiles = new URL(url("tiles/ntl/{z}/{x}/{y}.png"), window.location.href).href.replace(
+    /%7B(\w)%7D/g,
+    "{$1}",
+  );
+  map.addSource("ntl", {
+    type: "raster",
+    tiles: [tiles],
+    tileSize: 256,
+    minzoom: meta.minzoom,
+    maxzoom: meta.maxzoom,
+    bounds: meta.bounds,
+    attribution: "Night light: MindEarth SUPR-NTL (CC BY 4.0)",
+  });
+  map.addLayer(
+    {
+      id: "night-veil",
+      type: "background",
+      layout: { visibility: "none" },
+      paint: { "background-color": "#070b18", "background-opacity": 0.86 },
+    },
+    SLOT_LINES,
+  );
+  map.addLayer(
+    {
+      id: "ntl",
+      type: "raster",
+      source: "ntl",
+      layout: { visibility: "none" },
+      paint: { "raster-resampling": "linear", "raster-fade-duration": 0 },
+    },
+    SLOT_LINES,
+  );
+}
+
+const ROAD_DIM = 0.28;
+/** Show or hide the light view; streets are dimmed so they don't outshine the light. */
+function lightView(map: MlMap, on: boolean) {
+  if (!map.getLayer("ntl")) return;
+  for (const id of ["night-veil", "ntl"]) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+  for (const l of map.getStyle().layers) {
+    if (!/^road-|^rail$/.test(l.id)) continue;
+    const saved = (map.getLayer(l.id)?.metadata as { opacity?: unknown } | undefined)?.opacity;
+    const layer = map.getLayer(l.id);
+    if (!layer) continue;
+    if (saved === undefined) layer.metadata = { opacity: map.getPaintProperty(l.id, "line-opacity") ?? 1 };
+    const base = (layer.metadata as { opacity: unknown }).opacity;
+    map.setPaintProperty(
+      l.id,
+      "line-opacity",
+      (on ? (typeof base === "number" ? base * ROAD_DIM : ROAD_DIM) : base) as ExpressionSpecification,
+    );
+  }
+}
+
+function renderLightLegend(root: HTMLElement | null, meta: LightMeta) {
+  if (!root) return;
+  const lo = Math.log10(meta.low);
+  const span = Math.log10(meta.high) - lo;
+  const wrap = el("div", "zl-grad");
+  wrap.append(el("p", "zl-caption", `Light at night, ${meta.year}, nW/cm²/sr (log scale)`));
+  const bar = el("div", "zl-light");
+  bar.setAttribute("aria-hidden", "true");
+  const grad = meta.stops
+    .map(
+      ([t, r, g, b, a]) =>
+        `rgba(${r},${g},${b},${(Math.max(a, 40) / 255).toFixed(2)}) ${Math.round(t * 100)}%`,
+    )
+    .join(", ");
+  bar.style.background = `linear-gradient(90deg, ${grad}), #070b18`;
+  wrap.append(bar);
+  const ticks = el("div", "zl-lticks");
+  for (const v of [1, 10, 100]) {
+    const t = el("span", undefined, String(v));
+    t.style.left = `${((Math.log10(v) - lo) / span) * 100}%`;
+    ticks.append(t);
+  }
+  wrap.append(ticks);
+  wrap.append(el("p", "zl-rest", "Dark: no measurable light. Hover an area for its rank."));
+  root.replaceChildren(wrap);
+}
+
 function addAreaLayers(map: MlMap, fc: Areas, p: Palette, opts: Layers) {
   map.addImage("hatch", hatch(p));
   map.addSource("areas", { type: "geojson", data: fc, promoteId: "id" });
@@ -478,6 +583,7 @@ function wireMeasures(
   initial: MeasureKey,
   noData: string,
   onChange: (key: MeasureKey, c: Classified | undefined) => void,
+  light_: LightMeta | null = null,
 ): MeasureKey {
   const available: MeasureKey[] = METRIC_LIST.filter((m) => hasData(fc, m.key)).map((m) => m.key);
   if (ui.select?.querySelector('option[value="none"]')) available.unshift("none");
@@ -488,6 +594,7 @@ function wireMeasures(
   const apply = (key: MeasureKey) => {
     if (ui.select) ui.select.value = key;
     if (key === "none") {
+      lightView(map, false);
       map.setPaintProperty("areas-fill", "fill-color", "rgba(0,0,0,0)");
       map.setFilter("areas-nodata", NOTHING);
       ui.legend?.replaceChildren();
@@ -496,10 +603,13 @@ function wireMeasures(
       return;
     }
     const c = classify(key, fc, noData);
-    map.setPaintProperty("areas-fill", "fill-color", c.color);
-    map.setFilter("areas-nodata", c.missing);
-    renderLegend(ui.legend, c.legend);
-    if (ui.blurb) ui.blurb.textContent = METRICS[key].blurb;
+    const light = key === "lights" && light_ !== null && Boolean(map.getLayer("ntl"));
+    lightView(map, light);
+    map.setPaintProperty("areas-fill", "fill-color", light ? "rgba(0,0,0,0)" : c.color);
+    map.setFilter("areas-nodata", light ? NOTHING : c.missing);
+    if (light && light_) renderLightLegend(ui.legend, light_);
+    else renderLegend(ui.legend, c.legend);
+    if (ui.blurb) ui.blurb.textContent = light ? LIGHT_BLURB : METRICS[key].blurb;
     onChange(key, c);
   };
   ui.select?.addEventListener("change", () => apply(ui.select?.value as MeasureKey));
@@ -507,6 +617,9 @@ function wireMeasures(
   apply(first);
   return first;
 }
+
+const LIGHT_BLURB =
+  "Light seen from space at night (SUPR-NTL, about 140 m pixels): where people live, work and have power and street lights.";
 
 const NONE_BLURB =
   "The street map on its own. Pick a measure to colour this area and its neighbours and compare them.";
@@ -707,7 +820,7 @@ function fillCard(
 }
 
 async function renderExplore(container: HTMLElement, opts: ExploreOptions) {
-  const [ml, fc, rows] = await Promise.all([maplibre(), loadAreas(), indexById()]);
+  const [ml, fc, rows, light] = await Promise.all([maplibre(), loadAreas(), indexById(), loadLightMeta()]);
   container.replaceChildren();
   const p = palette();
   const noData = p.dark ? NO_DATA.dark : NO_DATA.light;
@@ -730,6 +843,7 @@ async function renderExplore(container: HTMLElement, opts: ExploreOptions) {
     // Colours compare areas, which only makes sense from afar: they fade out in town,
     // where streets, places and the outline matter more.
     addAreaLayers(map, fc, p, { labelZoom: 7.5, opacity: [5, 0.88, 9, 0.75, 11, 0.4, 13, 0.16] });
+    if (light) addLightLayers(map, light);
     const hover = new FeatureState(map, "hover");
     const selected = new FeatureState(map, "selected");
     let key: MetricKey = opts.initial;
@@ -753,13 +867,21 @@ async function renderExplore(container: HTMLElement, opts: ExploreOptions) {
 
     const picked = (opts.select?.value as MetricKey | undefined) ?? opts.initial;
     const wanted = METRIC_LIST.some((m) => m.key === hash.by) ? (hash.by as MetricKey) : picked;
-    key = wireMeasures(map, fc, opts, wanted, noData, (k, c) => {
-      key = k as MetricKey;
-      cls = c;
-      const id = selected.current as string | undefined;
-      if (id) select(id);
-      else if (window.location.hash) writeHash(undefined, k as MetricKey);
-    }) as MetricKey;
+    key = wireMeasures(
+      map,
+      fc,
+      opts,
+      wanted,
+      noData,
+      (k, c) => {
+        key = k as MetricKey;
+        cls = c;
+        const id = selected.current as string | undefined;
+        if (id) select(id);
+        else if (window.location.hash) writeHash(undefined, k as MetricKey);
+      },
+      light,
+    ) as MetricKey;
 
     map.on("mousemove", "areas-fill", (e: MapLayerMouseEvent) => {
       const f = e.features?.[0] as MapGeoJSONFeature | undefined;
@@ -841,11 +963,12 @@ async function loadPins(id: string, wanted: boolean): Promise<Pin[]> {
 }
 
 async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
-  const [ml, fc, rows, points] = await Promise.all([
+  const [ml, fc, rows, points, light] = await Promise.all([
     maplibre(),
     loadAreas(),
     indexById(),
     loadPins(opts.id, opts.pinLabels.length > 0),
+    loadLightMeta(),
   ]);
   container.replaceChildren();
   const p = palette();
@@ -870,6 +993,7 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
 
   map.on("load", () => {
     addAreaLayers(map, fc, p, { labelZoom: 0, opacity: [5, 0.82, 10, 0.6, 13, 0.4] });
+    if (light) addLightLayers(map, light);
     // Outside the area: a veil, so the area stands out but its neighbours stay legible.
     const mask = self ? maskOf(self.geometry) : null;
     if (mask) {
@@ -935,6 +1059,7 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
         cls = c;
         rest();
       },
+      light,
     );
 
     const hover = new FeatureState(map, "hover");

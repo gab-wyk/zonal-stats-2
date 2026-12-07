@@ -22,6 +22,10 @@ const SHOTS = [
   ["area-westville-zoomed", "area/westville/", ".zmap-profile", { zoomIn: 2 }],
   ["area-westville-zoomed-dark", "area/westville/", ".zmap-profile", { zoomIn: 2, dark: true }],
   ["area-westville-crime", "area/westville/", ".zmap-profile", { measure: "rate" }],
+  ["home-lights", "#by=lights", ".zmap-explore", { hover: [0.62, 0.42] }],
+  ["home-lights-johannesburg", "#by=lights&area=hillbrow", ".zmap-explore", {}],
+  ["home-lights-cape-town", "#by=lights&area=sea-point", ".zmap-explore", {}],
+  ["area-westville-lights", "area/westville/", ".zmap-profile", { measure: "lights" }],
   ["area-sea-point-phone", "area/sea-point/", ".zmap-profile", { phone: true }],
 ];
 
