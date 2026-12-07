@@ -6,6 +6,7 @@ fetch      download the newest SAPS workbooks into data/raw
 build      write site/public/data from the canonical tables
 nightlights  summarise SUPR-NTL night-time light around each station
 nightlight-tiles  map tiles of SUPR-NTL light over South Africa
+population-tiles  map tiles of where people live (WorldPop 100 m)
 areas      precinct boundaries and Census 2022 population (Stats SA police districts)
 amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)
@@ -90,6 +91,14 @@ def cmd_nightlight_tiles(args: argparse.Namespace) -> int:
     from . import nightlight_tiles
 
     meta = nightlight_tiles.run(args.tiles)
+    print(json.dumps(meta["tiles"]), meta["year"])
+    return 0
+
+
+def cmd_population_tiles(args: argparse.Namespace) -> int:
+    from . import population_tiles
+
+    meta = population_tiles.run(args.raw, args.tiles)
     print(json.dumps(meta["tiles"]), meta["year"])
     return 0
 
@@ -190,6 +199,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("nightlight-tiles")
     p.add_argument("--tiles", type=Path, default=config.REPO_ROOT / "site" / "public" / "tiles" / "ntl")
     p.set_defaults(func=cmd_nightlight_tiles)
+
+    p = sub.add_parser("population-tiles")
+    p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+    p.add_argument("--tiles", type=Path, default=config.REPO_ROOT / "site" / "public" / "tiles" / "pop")
+    p.set_defaults(func=cmd_population_tiles)
 
     p = sub.add_parser("areas")
     p.add_argument("--approximate", action="store_true", help="offline: nearest-station areas instead")
