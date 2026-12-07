@@ -532,7 +532,7 @@ function tipContent(
     out.push(el("span", "zt-sub", row.places?.length ? row.places.slice(0, 3).join(", ") : row.province));
   const v = el("span", "zt-val");
   const sw = el("i", "zl-sw");
-  if (hasValue(p, key)) sw.style.background = c.colorOf(p);
+  if (hasValue(p, key) || key === "cluster") sw.style.background = c.colorOf(p);
   else sw.classList.add("zl-hatch");
   v.append(sw, document.createTextNode(shortValue(p, key)));
   out.push(v);
@@ -885,7 +885,7 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
       markLegend(opts.legend, cls.classOf(selfProps));
       if (opts.self) {
         const sw = el("i", "zl-sw");
-        if (hasValue(selfProps, key)) sw.style.background = cls.colorOf(selfProps);
+        if (hasValue(selfProps, key) || key === "cluster") sw.style.background = cls.colorOf(selfProps);
         else sw.classList.add("zl-hatch");
         opts.self.replaceChildren(sw, el("span", undefined, `This area: ${shortValue(selfProps, key)}`));
       }
