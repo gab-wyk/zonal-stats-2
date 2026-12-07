@@ -1,5 +1,5 @@
 station_id,clinics_in_area,clinics_near,nearest_name,nearest_km,fetched
-acornhoek,2,2,,2.3,2026-12-07
+acornhoek,2,2,Dwarsloop Community Clinic,22.0,2026-12-07
 actonville,0,4,Lakefield Medical Center,2.8,2026-12-07
 addo,0,0,Motherwell NU2 Clinic,29.4,2026-12-07
 adelaide,0,0,Tozamile Madakana Clinic,33.7,2026-12-07
@@ -9,7 +9,7 @@ akasia,6,5,Mosate Medical Center,1.8,2026-12-07
 albertinia,0,0,Carewell Medical Centre,24.8,2026-12-07
 alberton,1,1,Lancet Labratories Covid-19 Testing site,1.2,2026-12-07
 alexander-bay,0,0,Garies Clinic,261.5,2026-12-07
-alexandra,4,9,8th Avenue Clinic,0.7,2026-12-07
+alexandra,4,7,8th Avenue Clinic,0.7,2026-12-07
 alexandra-road,0,0,Cramond Clinic,23.0,2026-12-07
 alexandria,0,0,Rhodes University Psychology Clinic,38.5,2026-12-07
 algoapark,1,4,New Brighton Clinic,2.5,2026-12-07
@@ -54,7 +54,7 @@ bedford,0,0,Tozamile Madakana Clinic,53.4,2026-12-07
 bedfordview,3,5,Park Medix Medical Centre,0.2,2026-12-07
 bedwang,0,0,Kromdraai Clinic,16.8,2026-12-07
 bekkersdal,0,0,Westonaria Municipal Clinic,6.7,2026-12-07
-bela-bela,4,4,,1.1,2026-12-07
+bela-bela,4,4,FIRSTCARE MEDICAL CLINIC,1.3,2026-12-07
 belfast,0,0,Breyten Municipal Clinic,67.5,2026-12-07
 belhar,2,8,St Vincent Community Health Clinic,0.2,2026-12-07
 bell,0,0,Hamburg Clinic,11.6,2026-12-07
@@ -79,7 +79,7 @@ bholothwa,0,0,Ezibeleni Health Centre,24.9,2026-12-07
 biesiesvlei,0,0,Boikhutso Clinic,32.6,2026-12-07
 bishop-lavis,3,9,Valhalla Park Clinic,0.8,2026-12-07
 bishopstowe,0,0,Mayizekanye Clinic,15.5,2026-12-07
-blinkpan,0,0,,34.7,2026-12-07
+blinkpan,0,0,Klarinet Clinic,38.4,2026-12-07
 bloemhof,0,0,DA Maleho Clinic,89.6,2026-12-07
 bloemspruit,0,0,Fauna Clinic,9.1,2026-12-07
 bluewater,0,0,Zanempilo Clinic,25.5,2026-12-07
@@ -106,7 +106,7 @@ botshabelo,6,8,Jazzman Mokhothu Clinic,2.4,2026-12-07
 brackendowns,0,1,Thokoza Sai Medical Clinic,4.4,2026-12-07
 brackenfell,0,3,B. Braun Avitum Cape Gate Dialysis Centre,2.9,2026-12-07
 brakpan,0,0,Life St Mary's Women's Clinic,7.7,2026-12-07
-bramley,0,11,Masakhane Clinic,0.8,2026-12-07
+bramley,0,8,Masakhane Clinic,0.8,2026-12-07
 brandfort,0,0,Langenhoven Park Clinic,52.9,2026-12-07
 brandvlei,0,0,Groblershoop Clinic,226.3,2026-12-07
 bray,0,0,Perth Clinic,128.5,2026-12-07
@@ -119,19 +119,19 @@ britstown,0,0,AFM Steynville Church,122.9,2026-12-07
 brixton,4,9,Brixton Clinic,0.3,2026-12-07
 bronkhorstspruit,0,0,Tswane ward 100,22.8,2026-12-07
 bronville,0,0,Welkom Clinic,7.6,2026-12-07
-brooklyn,21,51,Clementina Medical Practice,0.4,2026-12-07
+brooklyn,19,49,Clementina Medical Practice,0.4,2026-12-07
 buffalo-flats,2,3,Empilweni Gompo Health Centre,1.5,2026-12-07
-buffelshoek,0,0,Medicross Family Medical Centre,32.1,2026-12-07
+buffelshoek,0,0,Boiki Tlhapi Health Centre,35.4,2026-12-07
 bulgerivier,0,0,Kromdraai Clinic,94.5,2026-12-07
 bultfontein,3,3,DA Maleho Clinic,1.8,2026-12-07
 bulwer,1,0,Qulashe Clinic,15.7,2026-12-07
 burgersdorp,0,0,Block H Clinic,47.5,2026-12-07
 burgersfort,0,0,Bophelo Medical Centre - Ga-Malekane,39.7,2026-12-07
-bushbuckridge,5,3,,1.8,2026-12-07
+bushbuckridge,5,3,Dwarsloop Community Clinic,6.0,2026-12-07
 butterworth,0,0,Cwili Clinic,43.9,2026-12-07
 cacadu,1,1,Philani Clinic,0.3,2026-12-07
 cala,0,0,Masonwabe Clinic,34.5,2026-12-07
-calcutta,3,4,,0.4,2026-12-07
+calcutta,3,4,Dwarsloop Community Clinic,26.8,2026-12-07
 caledon,0,0,Hermanus Community Day Centre,28.6,2026-12-07
 calitzdorp,0,0,Clinic Van Wyksdorp,31.9,2026-12-07
 calvinia,0,0,Doringbaai Satellite Clinic,150.5,2026-12-07
@@ -139,7 +139,7 @@ cambridge,1,4,Medicross East London,1.8,2026-12-07
 campbell,0,0,Breipaal Community Clinic,27.4,2026-12-07
 camperdown,0,0,Hillcrest Medical Centre,22.1,2026-12-07
 camps-bay,0,1,Dr. Lionel Jedeikin Alchimia Clinic,3.7,2026-12-07
-cape-town-central,5,11,District Six Community Day Centre,0.3,2026-12-07
+cape-town-central,5,10,District Six Community Day Centre,0.3,2026-12-07
 carletonville,0,0,Westonaria Municipal Clinic,25.4,2026-12-07
 carnarvon,0,0,Groblershoop Clinic,231.1,2026-12-07
 carolina,0,0,Breyten Municipal Clinic,29.6,2026-12-07
@@ -170,7 +170,7 @@ colenso,0,0,Steadville Clinic,19.3,2026-12-07
 colesberg,0,0,Venterstad Medical Clinic,67.4,2026-12-07
 coligny,0,0,Boikhutso Clinic,24.2,2026-12-07
 committees,0,0,V. Shumane Clinic,30.9,2026-12-07
-conville,0,4,Western Cape Blood Service (George Regional Office),3.1,2026-12-07
+conville,0,3,Western Cape Blood Service (George Regional Office),3.1,2026-12-07
 cookhouse,0,0,Philani Clinic,64.9,2026-12-07
 cornelia,0,0,Villiers Clinic,34.5,2026-12-07
 cosmo-city,0,1,"Judah Africa, Clinic",4.6,2026-12-07
@@ -179,7 +179,7 @@ creighton,0,0,Qulashe Clinic,22.1,2026-12-07
 crystalpark,1,1,Surgery/Ngaka,1.2,2026-12-07
 cullinan,2,0,Rayton Public Clinic,7.2,2026-12-07
 cumberland,0,0,Neo Clinic,96.0,2026-12-07
-cyferskuil,0,0,,21.7,2026-12-07
+cyferskuil,0,0,FIRSTCARE MEDICAL CLINIC,21.7,2026-12-07
 da-gamaskop,0,2,Medicross Mossel Bay,0.9,2026-12-07
 daggakraal,0,0,Iswepe Clinic,61.9,2026-12-07
 dalasile,0,0,Masonwabe Clinic,18.5,2026-12-07
@@ -205,7 +205,7 @@ dennilton,2,0,Ndlovu Medical Centre,5.4,2026-12-07
 despatch,0,0,KwaDwesi Clinic,6.6,2026-12-07
 devon,0,0,Life St Mary's Women's Clinic,36.6,2026-12-07
 dewetsdorp,0,0,Itumeleng Clinic,33.6,2026-12-07
-dientjie,0,0,,26.5,2026-12-07
+dientjie,0,0,Dwarsloop Community Clinic,34.9,2026-12-07
 diepkloof,0,5,Shanty Clinic,2.7,2026-12-07
 dieprivier,0,4,Chiropractor,3.7,2026-12-07
 diepsloot,0,0,Intercare Mall@55,9.3,2026-12-07
@@ -257,7 +257,7 @@ elsies-river,2,8,Elsies River Clinic,1.1,2026-12-07
 elukwatini,0,0,Sonmed,67.2,2026-12-07
 emanguzi,1,0,Bhekabantu Clinic,40.7,2026-12-07
 ematimatolo,0,0,Harmony Retreat (Addiction Rehabilitation),14.7,2026-12-07
-ematsheni,0,0,,40.0,2026-12-07
+ematsheni,0,0,Intabazwe Clinic,49.8,2026-12-07
 embalenhle,0,0,Life St Mary's Women's Clinic,71.2,2026-12-07
 empangeni,1,0,Nseleni Community Health Centre,16.2,2026-12-07
 emzinoni,0,0,Breyten Municipal Clinic,56.8,2026-12-07
@@ -268,7 +268,7 @@ eshowe,1,0,Nkwalini Clinic,20.7,2026-12-07
 esikhaleni,0,0,Indawo Ka Dokotela Surgery,18.5,2026-12-07
 estcourt,1,0,Wembezi Provincial Clinic,9.9,2026-12-07
 etwatwa,0,3,Daveyton East Clinic,2.9,2026-12-07
-evander,0,0,,67.0,2026-12-07
+evander,0,0,Life St Mary's Women's Clinic,71.0,2026-12-07
 evaton,2,2,Nevada Medical Center,1.4,2026-12-07
 evatt,0,0,Qulashe Clinic,32.5,2026-12-07
 excelsior,0,0,Drs Herbst and Mostert Incorporated,37.3,2026-12-07
@@ -280,7 +280,7 @@ fairland,5,14,Fairland's Scout Hall,1.7,2026-12-07
 fauresmith,0,0,Koffiefontein Mine Clinic,46.6,2026-12-07
 fernie,0,0,Iswepe Clinic,52.1,2026-12-07
 ficksburg,0,0,Mamello (Marquard) Community Health Clinic,49.1,2026-12-07
-fish-hoek,2,4,Medicross Fish Hoek,0.8,2026-12-07
+fish-hoek,1,2,Medicross Fish Hoek,0.8,2026-12-07
 flagstaff,0,0,Tombo Clinic,73.7,2026-12-07
 florida,6,6,Med-X Roodepoort,0.3,2026-12-07
 floukraal,0,0,Hilton Clinic,47.6,2026-12-07
@@ -298,10 +298,10 @@ gans-bay,1,1,Gansbaai Clinic,1.4,2026-12-07
 ganyesa,0,0,Huhudi Community Health Center,68.8,2026-12-07
 gariepdam,0,0,Venterstad Medical Clinic,35.8,2026-12-07
 garies,1,1,Garies Clinic,0.2,2026-12-07
-garsfontein,7,12,Faerie Flen Medical Suites,0.5,2026-12-07
+garsfontein,7,11,Faerie Flen Medical Suites,0.5,2026-12-07
 gelvandale,0,3,New Brighton Clinic,4.4,2026-12-07
 genadendal,0,0,McGregor Clinic,26.8,2026-12-07
-george,4,4,Western Cape Blood Service (George Regional Office),0.1,2026-12-07
+george,3,3,Western Cape Blood Service (George Regional Office),0.1,2026-12-07
 germiston,0,1,Medicross Medical Centre (Germiston),4.7,2026-12-07
 gilead,0,0,Unjani Clinic Ga-Matlala,40.2,2026-12-07
 gingindlovu,0,0,Indawo Ka Dokotela Surgery,17.3,2026-12-07
@@ -318,7 +318,7 @@ gordons-bay,1,1,Gordon's Bay Community Day Centre,1.1,2026-12-07
 gowan-lea,0,0,Qulashe Clinic,48.5,2026-12-07
 graafwater,0,0,Doringbaai Satellite Clinic,51.1,2026-12-07
 grabouw,0,0,Sir Lowry's Pass Sun City Satellite Clinic,10.9,2026-12-07
-graskop,1,1,,3.3,2026-12-07
+graskop,1,1,Dwarsloop Community Clinic,29.8,2026-12-07
 grassy-park,2,3,Chiropractor,0.7,2026-12-07
 gravelotte,0,0,Ramotshinyadi Clinic,34.9,2026-12-07
 greenwood-park,2,2,Red Hill Clinic,0.9,2026-12-07
@@ -348,7 +348,7 @@ hartbeespoortdam,1,1,Hartbeespoort Medical Centre,2.8,2026-12-07
 hartebeeskop,0,0,Salter Chiropractic & Pilates,77.7,2026-12-07
 hartswater,0,0,Ganspan Clinic,24.8,2026-12-07
 hattingspruit,0,0,Dannhauser Community Health Centre,9.7,2026-12-07
-hazyview,1,1,,4.8,2026-12-07
+hazyview,1,1,Dwarsloop Community Clinic,28.7,2026-12-07
 healdtown,0,1,Tozamile Madakana Clinic,2.8,2026-12-07
 hebron,1,2,Hebron Clinic,0.2,2026-12-07
 heidedal,0,0,Fauna Clinic,6.4,2026-12-07
@@ -368,7 +368,7 @@ heuningvlei,2,0,Perth Clinic,21.2,2026-12-07
 hibberdene,1,0,Turton Community Health Centre,8.6,2026-12-07
 highflats,0,0,Turton Community Health Centre,47.6,2026-12-07
 hillbrow,6,20,The Sentinel Clinic,0.2,2026-12-07
-hillcrest,5,3,Hillcrest Medical Centre,0.7,2026-12-07
+hillcrest,4,3,Hillcrest Medical Centre,0.7,2026-12-07
 hilton-kzn,0,0,Cramond Clinic,21.0,2026-12-07
 himeville,0,0,Qulashe Clinic,22.7,2026-12-07
 hlababomvu,0,0,Tombo Clinic,52.0,2026-12-07
@@ -378,7 +378,7 @@ hlobane,0,0,Bhekumthetu Clinic,37.5,2026-12-07
 hlogotlou,0,0,Bophelo Medical Centre - Ga-Malekane,31.2,2026-12-07
 hluhluwe,5,0,Macabuzela Clinic,10.7,2026-12-07
 hobhouse,1,1,Hobhouse Clinic,0.9,2026-12-07
-hoedspruit,0,0,,29.7,2026-12-07
+hoedspruit,0,0,Dwarsloop Community Clinic,50.6,2026-12-07
 hofmeyr,0,0,Zola Clinic,57.8,2026-12-07
 hogsback,0,0,UFH Clinic,22.2,2026-12-07
 hondeklip-bay,0,0,Garies Clinic,73.6,2026-12-07
@@ -394,7 +394,7 @@ humansdorp,1,1,KwaNomzamo Clinic,0.8,2026-12-07
 humewood,5,6,Life Hunterscraig,1.6,2026-12-07
 ibisi,0,0,Qulashe Clinic,59.1,2026-12-07
 ida,0,0,Philani Clinic,43.9,2026-12-07
-ikageng,2,4,Boiki Tlhapi Health Centre,0.7,2026-12-07
+ikageng,2,2,Boiki Tlhapi Health Centre,0.7,2026-12-07
 ikamvelihle,1,2,Motherwell NU2 Clinic,0.7,2026-12-07
 ilinge,0,0,Ezibeleni Health Centre,11.0,2026-12-07
 impendle,0,0,Qulashe Clinic,40.2,2026-12-07
@@ -427,7 +427,7 @@ jouberton,0,0,Stilfontein Clinic,19.3,2026-12-07
 joza,1,1,V. Shumane Clinic,2.6,2026-12-07
 jozini,1,0,Gedleza Clinic,15.9,2026-12-07
 kaapmuiden,0,0,Salter Chiropractic & Pilates,35.6,2026-12-07
-kabega-park,0,1,Family Medical Practice,5.0,2026-12-07
+kabega-park,0,0,Family Medical Practice,5.0,2026-12-07
 kabokweni,0,0,Clínica Body & Face,11.9,2026-12-07
 kagisanong,0,1,Fauna Clinic,4.8,2026-12-07
 kagisho,1,3,Betty Gaetsewe Clinic,0.4,2026-12-07
@@ -466,8 +466,8 @@ kidds-beach,0,0,Empilweni Gompo Health Centre,20.7,2026-12-07
 kimberley,8,8,KimMed Private Hospital,1.3,2026-12-07
 kingsley,0,0,Mondlo clinic,20.2,2026-12-07
 kinkelbos,0,0,Motherwell NU2 Clinic,30.3,2026-12-07
-kinross,0,0,,61.4,2026-12-07
-kirstenhof,0,3,Liberty Home Addiction Care,2.4,2026-12-07
+kinross,0,0,Klarinet Clinic,65.7,2026-12-07
+kirstenhof,0,2,Liberty Home Addiction Care,2.4,2026-12-07
 klapmuts,0,0,Simondium Clinic,9.7,2026-12-07
 klawer,0,0,Doringbaai Satellite Clinic,37.1,2026-12-07
 kleinbulhoek,0,0,Rocklands Clinic Ntabethemba,19.0,2026-12-07
@@ -494,7 +494,7 @@ koppies,0,0,Naledi Health Centre,59.0,2026-12-07
 koster,1,1,Koster Gateway Clinic,1.0,2026-12-07
 kraaifontein,2,2,Brighton Clinic,2.6,2026-12-07
 kranskop,1,0,Amandlalathi Clinic,15.4,2026-12-07
-kriel,0,0,,42.1,2026-12-07
+kriel,0,0,Klarinet Clinic,46.7,2026-12-07
 kroonstad,0,0,Naledi Health Centre,7.0,2026-12-07
 krugersdorp,4,4,Lancet Labratories Covid 19 Testing Site,1.2,2026-12-07
 kugompo,2,3,Duncan Village Community Health Clinic,2.1,2026-12-07
@@ -535,12 +535,12 @@ langebaan,0,0,Wesfleur Private Clinic,67.8,2026-12-07
 langlaagte,1,8,Riverlea Major Clinic,1.0,2026-12-07
 lansdowne,1,7,Penlyn Medicentre,1.9,2026-12-07
 laudium,0,12,Atteridgeville women clinic,2.0,2026-12-07
-leboeng,0,0,,43.8,2026-12-07
+leboeng,0,0,Dwarsloop Community Clinic,54.6,2026-12-07
 lebowakgomo,0,0,Limpopo Medical Centre,45.8,2026-12-07
 leeu-gamka,0,0,Clinic Van Wyksdorp,117.9,2026-12-07
 leeudoringstad,0,0,Kgotsong Clinic,43.4,2026-12-07
 lehurutshe,0,0,Mokgola Clinic,22.5,2026-12-07
-lenasia,5,5,Lenasia Extension 2 Clinic,0.1,2026-12-07
+lenasia,4,4,Lenasia Extension 2 Clinic,0.1,2026-12-07
 lenasia-south,1,2,1010 Planet Dialysis,1.1,2026-12-07
 lentegeur,0,9,Westridge Clinic,1.8,2026-12-07
 lephalale,0,0,Mokamole Clinic,94.8,2026-12-07
@@ -589,7 +589,7 @@ mahamba,0,0,Lüneburg Clinic,49.9,2026-12-07
 mahikeng,2,3,Victoria Medical Centre,0.3,2026-12-07
 mahlabathini,1,0,Nhlungwana Clinic,8.7,2026-12-07
 mahwelereng,0,0,Mokamole Clinic,43.3,2026-12-07
-maitland,2,12,Maitland Community Health Clinic,0.6,2026-12-07
+maitland,2,11,Maitland Community Health Clinic,0.6,2026-12-07
 majola,0,4,Kwazakhele Red Cross Centre,2.1,2026-12-07
 makapanstad,0,0,New Boikhutsong Clinic,23.0,2026-12-07
 makgobistad,0,0,Mogosane Clinic,44.4,2026-12-07
@@ -597,7 +597,7 @@ makhado,0,0,Bungeni Health Centre,34.8,2026-12-07
 makhanda,1,2,Rhodes University Psychology Clinic,1.6,2026-12-07
 makhaza,4,12,Mayenzeke Clinic,0.4,2026-12-07
 makuya,0,0,Mukula Clinic,33.8,2026-12-07
-makwane,0,0,,7.5,2026-12-07
+makwane,0,0,Kopanong Clinic,28.6,2026-12-07
 makwassie,0,0,Kgotsong Clinic,64.9,2026-12-07
 malamulele,0,0,Mukula Clinic,19.3,2026-12-07
 maleboho,0,0,Blouberg Medical Centre,52.9,2026-12-07
@@ -626,7 +626,7 @@ marydale,0,0,Groblershoop Clinic,58.1,2026-12-07
 masemola,0,0,Bophelo Medical Centre - Ga-Malekane,50.2,2026-12-07
 mashashane,0,0,Unjani Clinic Ga-Matlala,31.2,2026-12-07
 masisi,0,0,Mukula Clinic,56.2,2026-12-07
-masoyi,1,1,,4.4,2026-12-07
+masoyi,1,1,Clínica Body & Face,21.1,2026-12-07
 matatiele,1,1,Tlokoeng Health Centre,48.8,2026-12-07
 matlala,1,1,Unjani Clinic Ga-Matlala,4.4,2026-12-07
 matlelerekeng,0,0,Siyabuswa Community Health Centre,14.7,2026-12-07
@@ -652,14 +652,14 @@ meloding,0,0,Welkom Clinic,22.3,2026-12-07
 memel,0,0,Durnacol Clinic,60.4,2026-12-07
 meyerton,0,0,Nevada Medical Center,14.5,2026-12-07
 mfuleni,2,7,Blue Downs Clinic,0.4,2026-12-07
-mhala,1,0,,11.9,2026-12-07
+mhala,1,0,Dwarsloop Community Clinic,13.7,2026-12-07
 mhluzi,0,0,Klarinet Clinic,26.2,2026-12-07
 mid-illovo,0,0,Hillcrest Medical Centre,31.8,2026-12-07
 middelburg-ec,0,0,uMasizakhe Clinic,94.0,2026-12-07
 middelburg-mpumalang,0,0,Klarinet Clinic,26.7,2026-12-07
 middelpos,0,0,Doringbaai Satellite Clinic,188.8,2026-12-07
 middledrift,1,1,Mgwalana Clinic,0.6,2026-12-07
-midrand,4,4,Health Emporium,1.0,2026-12-07
+midrand,3,3,Medicross Carlswald Medical Centre,1.3,2026-12-07
 milnerton,2,2,Dr. B.C. Setzer Family Practice,2.9,2026-12-07
 mitchells-plain,2,13,Westridge Clinic,1.8,2026-12-07
 mkhuze,1,0,Mehlakazi Clinic,14.7,2026-12-07
@@ -672,7 +672,7 @@ modimolle,0,0,Bela-Bela Clinic,22.1,2026-12-07
 modjadjiskloof,0,0,Maphalle clinic,30.5,2026-12-07
 moeka-vuma,0,0,New Boikhutsong Clinic,12.2,2026-12-07
 moffatview,1,3,Doctor/Travel Clinic,3.6,2026-12-07
-mogwadi,3,2,Dendron Clinic,0.1,2026-12-07
+mogwadi,2,1,Dendron Clinic,0.1,2026-12-07
 mogwase,8,2,Mogwase Health Center,1.3,2026-12-07
 mohlakeng,0,1,M.L. Pessen Clinic,4.0,2026-12-07
 mokopane,0,0,Mokamole Clinic,47.7,2026-12-07
@@ -700,7 +700,7 @@ mothotlung,0,0,Phedisong Clinic 1,10.2,2026-12-07
 motswedi,1,0,Serake Clinic,17.4,2026-12-07
 mount-road,2,7,Port Elizabeth Eye and Laser Institute,1.0,2026-12-07
 mountain-rise,0,0,Cramond Clinic,18.7,2026-12-07
-mowbray,0,15,Child Guidance Clinic,0.5,2026-12-07
+mowbray,0,14,Child Guidance Clinic,0.5,2026-12-07
 moyeni,0,0,Hamburg Clinic,38.2,2026-12-07
 mphephu,0,0,Mashau clinic,35.2,2026-12-07
 mpisi,0,0,Gamalakhe Health Center,53.6,2026-12-07
@@ -716,7 +716,7 @@ mtontsasa,0,0,Tombo Clinic,67.0,2026-12-07
 mtubatuba,6,3,Mtubatuba Clinic,0.9,2026-12-07
 mtunzini,1,1,Indawo Ka Dokotela Surgery,2.1,2026-12-07
 muden,0,0,Mbangweni Provincial Clinic,17.3,2026-12-07
-muizenberg,2,4,Muizenberg Medical Practice,0.6,2026-12-07
+muizenberg,1,3,Liberty Home Addiction Care,1.8,2026-12-07
 muldersdrift,0,0,Noordheuwel Clinic,7.1,2026-12-07
 murraysburg,0,0,Thembalesizwe Clinic,64.4,2026-12-07
 musina,0,0,Mukula Clinic,79.8,2026-12-07
@@ -727,7 +727,7 @@ mzamba,0,0,Gamalakhe Health Center,32.7,2026-12-07
 nababeep,0,0,Garies Clinic,110.5,2026-12-07
 naboomspruit,0,0,Marapyane Community Health Centre,56.2,2026-12-07
 naledi,0,2,Greenvillage Clinic,3.4,2026-12-07
-namahadi,0,0,,11.0,2026-12-07
+namahadi,0,0,Kopanong Clinic,30.8,2026-12-07
 namakgale,0,0,Ramotshinyadi Clinic,55.2,2026-12-07
 napier,1,1,Napier,0.1,2026-12-07
 navalsig,0,0,Fichardt Park Clinic,6.9,2026-12-07
@@ -762,7 +762,7 @@ norkempark,1,4,De Wiekus Medical Practice,3.2,2026-12-07
 normandien,0,0,Durnacol Clinic,24.6,2026-12-07
 northam,0,0,Mononono Clinic,12.2,2026-12-07
 norvalspont,0,0,Venterstad Medical Clinic,36.8,2026-12-07
-norwood,3,16,Orchards Clinic,1.0,2026-12-07
+norwood,3,15,Orchards Clinic,1.0,2026-12-07
 nottingham-road,1,0,Wembezi Provincial Clinic,38.8,2026-12-07
 noupoort,0,0,Venterstad Medical Clinic,91.9,2026-12-07
 nqanqarhu,0,0,Tlokoeng Health Centre,43.9,2026-12-07
@@ -779,10 +779,10 @@ nuwerus,0,0,Garies Clinic,73.8,2026-12-07
 nxuba,1,1,Philani Clinic,2.7,2026-12-07
 nyanga,0,6,Medipraxx Clinic,3.2,2026-12-07
 nyoni,0,0,Sundumbili Community Health Centre,8.7,2026-12-07
-ocean-view,1,2,Living Hope,3.7,2026-12-07
+ocean-view,1,1,Medicross Fish Hoek,7.5,2026-12-07
 odendaalsrus,0,0,Welkom Clinic,13.6,2026-12-07
-ogies,0,0,,25.1,2026-12-07
-ohrigstad,0,0,,36.5,2026-12-07
+ogies,0,0,Klarinet Clinic,28.5,2026-12-07
+ohrigstad,0,0,Lydenburg Mediese Sentrum,39.3,2026-12-07
 olievenhoutbosch,1,1,Intercare Mall@55,3.6,2026-12-07
 olifantsfontein,1,2,Zamokuhle Hospital,3.7,2026-12-07
 olifantshoek,0,0,Groblershoop Clinic,128.7,2026-12-07
@@ -804,7 +804,7 @@ paddock,0,0,Gamalakhe Health Center,9.9,2026-12-07
 palmietfontein,0,0,Nothanda Clinic,27.0,2026-12-07
 pampierstat,0,0,Ganspan Clinic,23.8,2026-12-07
 park-road,3,1,Fichardt Park Clinic,3.9,2026-12-07
-parkview,4,21,Genesis Clinic,0.7,2026-12-07
+parkview,4,20,Genesis Clinic,0.7,2026-12-07
 parow,9,16,Medicross Private Hospital,0.6,2026-12-07
 parys,0,0,Bophelong Clinic Nw2 - Vanderbijlpark,40.7,2026-12-07
 patensie,1,1,KwaNomzamo Clinic,31.2,2026-12-07
@@ -826,19 +826,19 @@ philippi-east,0,7,Medipraxx Clinic,2.5,2026-12-07
 philippolis,0,0,Lephoi Clinic,72.3,2026-12-07
 philipstown,1,1,Orania Kliniek,68.2,2026-12-07
 phoenix,2,2,Stonebridge Clinic,2.7,2026-12-07
-phokeng,3,1,Bafokeng Health Centre,1.6,2026-12-07
-phola,0,0,,23.1,2026-12-07
+phokeng,2,0,Phomolong Medical Centre,8.8,2026-12-07
+phola,0,0,Klarinet Clinic,26.0,2026-12-07
 pholile,0,0,Tlokoeng Health Centre,28.6,2026-12-07
 phumalanga,1,0,Nothanda Clinic,15.3,2026-12-07
-phuthaditjhaba,1,1,,3.4,2026-12-07
+phuthaditjhaba,1,1,Kopanong Clinic,24.0,2026-12-07
 pienaar,0,0,Salter Chiropractic & Pilates,20.2,2026-12-07
 pienaarsrivier,0,0,New Boikhutsong Clinic,32.6,2026-12-07
 piet-plessis,0,0,Lesogo Health Centre,81.7,2026-12-07
 piet-retief,1,0,Iswepe Clinic,33.7,2026-12-07
 pietermaritzburg,0,0,Cramond Clinic,21.6,2026-12-07
 piketberg,0,0,Wesfleur Private Clinic,77.2,2026-12-07
-pilgrim-s-rest,0,0,,9.8,2026-12-07
-pinelands,0,10,Maitland Clinic,1.2,2026-12-07
+pilgrim-s-rest,0,0,Dwarsloop Community Clinic,36.0,2026-12-07
+pinelands,0,9,Maitland Clinic,1.2,2026-12-07
 pinetown,2,1,Medicross Pinetown,0.8,2026-12-07
 plessislaer,1,1,Cramond Clinic,27.0,2026-12-07
 plettenberg-bay,0,1,Kwanokuthula Community Day Centre,4.9,2026-12-07
@@ -854,10 +854,10 @@ port-shepstone,0,0,Gamalakhe Health Center,13.9,2026-12-07
 port-st-johns,5,0,Tombo Clinic,21.1,2026-12-07
 porterville,0,0,Butterfly Centre,76.7,2026-12-07
 postmasburg,0,0,Breipaal Community Clinic,104.7,2026-12-07
-potchefstroom,2,4,Medicross Family Medical Centre,0.5,2026-12-07
+potchefstroom,0,2,Boiki Tlhapi Health Centre,3.8,2026-12-07
 prestbury,0,0,Cramond Clinic,23.0,2026-12-07
 pretoria-central,12,36,PEERMED HEALTH CENTRE,0.8,2026-12-07
-pretoria-moot,0,35,Med Step Clinic,2.2,2026-12-07
+pretoria-moot,0,34,Med Step Clinic,2.2,2026-12-07
 pretoria-north,6,9,Pretoria north medical centre,0.6,2026-12-07
 pretoria-west,3,25,medicross,0.9,2026-12-07
 prieska,1,1,Groblershoop Clinic,113.6,2026-12-07
@@ -872,7 +872,7 @@ qhasa,0,0,Gamalakhe Health Center,63.9,2026-12-07
 qonce,2,1,Ginsberg Clinic,2.4,2026-12-07
 qumbu,0,0,Tlokoeng Health Centre,63.5,2026-12-07
 qumrha,0,0,Philani Clinic,41.9,2026-12-07
-rabie-ridge,1,10,Rabie Rabie Community Clinic,0.2,2026-12-07
+rabie-ridge,1,9,Rabie Rabie Community Clinic,0.2,2026-12-07
 rakgoadi,0,0,Bophelo Medical Centre - Ga-Malekane,44.1,2026-12-07
 randburg,0,4,Opticross Optometrists,3.8,2026-12-07
 randfontein,2,2,M.L. Pessen Clinic,0.4,2026-12-07
@@ -903,12 +903,12 @@ roadside,0,0,Villiers Clinic,59.8,2026-12-07
 robert-sobukwe,3,2,Eastern Cape Emergency Service,0.0,2026-12-07
 robertson,0,0,McGregor Clinic,16.4,2026-12-07
 roedtan,0,0,Marapyane Community Health Centre,54.4,2026-12-07
-rondebosch,1,14,Child Guidance Clinic,1.0,2026-12-07
+rondebosch,1,13,Child Guidance Clinic,1.0,2026-12-07
 roodepan,1,2,Dr Winston Torres Clinic,1.8,2026-12-07
 roodepoort,1,5,Netcare Constantia Day Clinic,2.8,2026-12-07
 rooiberg,1,0,Kromdraai Clinic,25.0,2026-12-07
 roossenekal,0,0,Bophelo Medical Centre - Ga-Malekane,35.2,2026-12-07
-rosebank,6,15,Rosebank Medical and Dental Centre,0.1,2026-12-07
+rosebank,5,14,Rosebank Medical and Dental Centre,0.1,2026-12-07
 rosedale,0,0,Groblershoop Clinic,89.9,2026-12-07
 rosendal,0,0,Mamello (Marquard) Community Health Clinic,52.4,2026-12-07
 rossouw,0,0,Philani Clinic,59.4,2026-12-07
@@ -916,12 +916,12 @@ rouxville,0,0,Maletswai Clinic,33.2,2026-12-07
 rust-de-winter,0,0,Men's Clinic International,25.0,2026-12-07
 rustenburg,3,5,Maikane Medical Suites,1.0,2026-12-07
 saamboubrug,0,0,Schoongesicht Clinic,98.1,2026-12-07
-sabie,1,1,,2.1,2026-12-07
+sabie,1,1,Lydenburg Mediese Sentrum,32.8,2026-12-07
 sakhile,0,0,Villiers Clinic,62.2,2026-12-07
 saldanha,0,0,Wesfleur Private Clinic,80.5,2026-12-07
 samora-machel,1,2,Medipraxx Clinic,0.7,2026-12-07
 sandringham,0,11,COVID Testing - Drive Through,1.6,2026-12-07
-sandton,9,8,Summit Square Medical Centre,0.1,2026-12-07
+sandton,7,6,Lancet Labratories Covid-19 Testing Site,1.8,2026-12-07
 sannieshof,0,0,Boikhutso Clinic,51.4,2026-12-07
 saron,1,1,Butterfly Centre,57.5,2026-12-07
 saselamani,0,0,Mukula Clinic,28.1,2026-12-07
@@ -936,7 +936,7 @@ seafield,0,0,Hamburg Clinic,47.7,2026-12-07
 sebayeng,0,0,Rethabile Community Health Centre,26.4,2026-12-07
 sebenza,1,1,Dunvegan Medical Centre,4.2,2026-12-07
 sebokeng,0,0,Nevada Medical Center,7.2,2026-12-07
-secunda,0,0,,69.7,2026-12-07
+secunda,0,0,Klarinet Clinic,74.3,2026-12-07
 sekgosese,3,0,Middlewater clinic,5.7,2026-12-07
 sekhukhune,1,0,Bophelo Medical Centre - Ga-Malekane,15.5,2026-12-07
 selosesha,0,1,Drs Herbst and Mostert Incorporated,3.4,2026-12-07
@@ -955,7 +955,7 @@ simon-s-town,1,1,Harbour Bay Medical Centre,2.6,2026-12-07
 sinoville,1,2,Placecol,3.7,2026-12-07
 siyabuswa,2,1,Siyabuswa Community Health Centre,1.3,2026-12-07
 siyathemba,0,0,Deorham Clinic,111.7,2026-12-07
-skukuza,3,0,,32.6,2026-12-07
+skukuza,3,0,Dwarsloop Community Clinic,55.4,2026-12-07
 smithfield,0,0,Block H Clinic,55.5,2026-12-07
 somerset-west,4,6,The Neurodiversity Centre,0.6,2026-12-07
 sonskyn,0,0,Fauna Clinic,8.6,2026-12-07
@@ -971,7 +971,7 @@ st-francis-bay,0,0,KwaNomzamo Clinic,15.4,2026-12-07
 st-helena-bay,0,0,Wesfleur Private Clinic,99.8,2026-12-07
 standerton,0,0,Villiers Clinic,64.4,2026-12-07
 stanford,0,0,Gansbaai Clinic,19.5,2026-12-07
-steenberg,1,5,Lavender Hill Clinic,1.0,2026-12-07
+steenberg,1,4,Lavender Hill Clinic,1.0,2026-12-07
 steinkopf,0,0,Garies Clinic,146.6,2026-12-07
 stella,0,0,Lesogo Health Centre,33.6,2026-12-07
 stellenbosch,1,3,Cloetesville State Clinic,1.5,2026-12-07
@@ -994,7 +994,7 @@ sulenkama,0,0,Tlokoeng Health Centre,40.2,2026-12-07
 sun-city,0,0,Royal Bafokeng Platinum Clinic,11.4,2026-12-07
 sundra,0,0,Daveyton East Clinic,12.8,2026-12-07
 sundumbili,2,2,Sundumbili Community Health Centre,0.2,2026-12-07
-sunnyside,18,48,Hatfield Clinic,0.1,2026-12-07
+sunnyside,18,47,Hatfield Clinic,0.1,2026-12-07
 sunrise,0,0,Orania Kliniek,99.6,2026-12-07
 sunrise-view,0,0,The White House,5.6,2026-12-07
 sutherland,0,0,Clinic Van Wyksdorp,167.9,2026-12-07
@@ -1005,7 +1005,7 @@ swartruggens,0,0,Tlokweng Clinic,18.5,2026-12-07
 swellendam,1,1,Swellendam School Clinic,0.5,2026-12-07
 sydenham,0,3,Durban Eye & Laser Clinic,2.2,2026-12-07
 tabase,0,0,Tlokoeng Health Centre,25.2,2026-12-07
-table-bay-harbour,1,11,Medicape,0.3,2026-12-07
+table-bay-harbour,1,10,Medicape,0.3,2026-12-07
 table-view,0,0,Dr. B.C. Setzer Family Practice,8.1,2026-12-07
 tafalehashe,0,0,,,2026-12-07
 tamara,0,0,Ginsberg Clinic,13.5,2026-12-07
@@ -1039,11 +1039,11 @@ tonga,1,0,Kamaqhekeza (Naas) clinic,7.9,2026-12-07
 tongaat,0,0,Medigate Medical Centre 2,17.7,2026-12-07
 touws-river,1,1,McGregor Clinic,70.2,2026-12-07
 town-hill,0,0,Cramond Clinic,20.3,2026-12-07
-trichardt,0,0,,68.8,2026-12-07
+trichardt,0,0,Klarinet Clinic,73.4,2026-12-07
 trompsburg,0,0,Lephoi Clinic,55.6,2026-12-07
 tsakane,1,1,extension 10 clinic,3.7,2026-12-07
-tseki,0,0,,12.3,2026-12-07
-tseseng,0,0,,15.4,2026-12-07
+tseki,0,0,Kopanong Clinic,29.1,2026-12-07
+tseseng,0,0,Kopanong Clinic,35.6,2026-12-07
 tshamutumbu,0,0,Mukula Clinic,52.8,2026-12-07
 tshaulu,0,0,Mukula Clinic,17.8,2026-12-07
 tshidilamolomo,0,0,Lesogo Health Centre,83.5,2026-12-07
@@ -1074,7 +1074,7 @@ umzimkhulu,0,0,Qulashe Clinic,47.4,2026-12-07
 umzinto,0,0,Turton Community Health Centre,22.9,2026-12-07
 uniondale,1,0,Haarlem Clinic,21.1,2026-12-07
 upington,1,1,Groblershoop Clinic,86.0,2026-12-07
-upper-tugela,0,0,,48.3,2026-12-07
+upper-tugela,0,0,Madiba Provincial Clinic,55.7,2026-12-07
 utrecht,0,0,Lüneburg Clinic,47.5,2026-12-07
 vaal-marina,0,0,Ratanda Clinic,36.7,2026-12-07
 vaalbank,3,2,Vaal Bank Medical Centre,0.3,2026-12-07
@@ -1101,7 +1101,7 @@ vierfontein,0,0,Stilfontein Clinic,26.2,2026-12-07
 viljoensdrif,0,0,Sharpeville Community Health Centre,6.5,2026-12-07
 viljoenskroon,0,0,Kmaile Clinic,34.6,2026-12-07
 villa-nora,0,0,Mokamole Clinic,69.2,2026-12-07
-villieria,1,19,Engage Mens Health Clinic,2.7,2026-12-07
+villieria,1,18,Engage Mens Health Clinic,2.7,2026-12-07
 villiers,2,2,Villiers Clinic,0.3,2026-12-07
 villiersdorp,0,0,Optima Rustenvrede,32.8,2026-12-07
 vioolsdrif,0,0,Garies Clinic,202.9,2026-12-07
@@ -1110,9 +1110,9 @@ volksrust,0,0,Lüneburg Clinic,73.6,2026-12-07
 vorstershoop,0,0,Perth Clinic,69.7,2026-12-07
 vosburg,0,0,AFM Steynville Church,158.3,2026-12-07
 vosloorus,2,2,Jabulani Dumani Health,2.8,2026-12-07
-vosman,1,0,,8.3,2026-12-07
+vosman,1,0,Klarinet Clinic,8.5,2026-12-07
 vrede,0,0,Villiers Clinic,71.5,2026-12-07
-vredefort,0,0,Medicross Family Medical Centre,42.6,2026-12-07
+vredefort,0,0,Boiki Tlhapi Health Centre,44.6,2026-12-07
 vredenburg,0,0,Wesfleur Private Clinic,86.3,2026-12-07
 vredendal,0,0,Doringbaai Satellite Clinic,31.2,2026-12-07
 vryburg,0,1,Huhudi Community Health Center,2.1,2026-12-07
@@ -1120,7 +1120,7 @@ vryheid,0,0,Bhekumthetu Clinic,23.6,2026-12-07
 vulindlela,0,2,NU 16 Clinic,4.5,2026-12-07
 vuwani,2,0,Davhana clinic,9.6,2026-12-07
 wakkerstroom,0,0,Lüneburg Clinic,47.7,2026-12-07
-walmer,5,9,Endermologie Clinic,1.6,2026-12-07
+walmer,3,8,Endermologie Clinic,1.6,2026-12-07
 wanda,0,0,Orania Kliniek,24.8,2026-12-07
 warden,0,0,Intabazwe Clinic,46.2,2026-12-07
 warrenton,3,3,Pholong Clinic,1.5,2026-12-07
@@ -1150,7 +1150,7 @@ willowvale,1,0,Nqabara Health Care Centre,20.3,2026-12-07
 winburg,0,0,Mamello (Marquard) Community Health Clinic,43.8,2026-12-07
 windsorton,0,0,Pholong Hospital,26.1,2026-12-07
 winterton,0,0,Madiba Provincial Clinic,23.6,2026-12-07
-witbank,1,1,,2.6,2026-12-07
+witbank,1,1,Klarinet Clinic,6.6,2026-12-07
 witdraai,0,0,Madiba Satellite Clinic,45.0,2026-12-07
 witpoort,0,0,Mokamole Clinic,93.5,2026-12-07
 witrivier,2,2,Clínica Body & Face,0.5,2026-12-07
@@ -1158,7 +1158,7 @@ wolmaransstad,0,0,Kgotsong Clinic,68.9,2026-12-07
 wolseley,0,0,Butterfly Centre,36.7,2026-12-07
 wolwefontein,0,0,Rosedale Clinic,70.9,2026-12-07
 wonderboompoort,2,20,Med Step Clinic,1.2,2026-12-07
-woodstock,4,15,NOAH Clinic,0.4,2026-12-07
+woodstock,3,14,NOAH Clinic,0.4,2026-12-07
 worcester,0,0,Butterfly Centre,41.1,2026-12-07
 wrenchville,0,0,Deorham Clinic,62.1,2026-12-07
 wynberg,0,5,Crescent Clinic Psychiatric Hospital,1.7,2026-12-07
