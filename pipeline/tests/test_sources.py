@@ -108,6 +108,8 @@ def test_access_classify_and_table():
     assert access.classify({"railway": "station", "disused": "yes"}) is None
     assert access.classify({"aeroway": "aerodrome"}) is None
     assert access.classify({"aeroway": "aerodrome", "iata": "CPT"}) == "airport"
+    assert access.classify({"aeroway": "aerodrome", "iata": "GCJ"}) is None
+    assert access.classify({"railway": "station", "station": "tram", "operator": "PRASA"}) is None
     stations = pd.DataFrame({"id": ["a", "b"], "lat": [-33.92, None], "lon": [18.42, None]})
     dest = pd.DataFrame(
         {

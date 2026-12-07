@@ -7,7 +7,7 @@ it finds the nearest:
 - hospital (``amenity=hospital``)
 - shopping centre (``shop=mall``)
 - university or college (``amenity=university|college``)
-- airport with scheduled flights (``aeroway=aerodrome`` with an IATA code)
+- airport with scheduled flights (``aeroway=aerodrome`` with one of the IATA codes listed below)
 - beach (``natural=beach``) and the coastline (``natural=coastline``)
 
 Distances are straight lines from the area's main centre (the police station's
@@ -40,6 +40,29 @@ LABELS = {
 }
 
 
+# Airports with scheduled passenger flights (IATA codes); many private and military fields
+# also carry an IATA code in OpenStreetMap.
+SCHEDULED_AIRPORTS = {
+    "JNB",
+    "HLA",
+    "CPT",
+    "DUR",
+    "PLZ",
+    "ELS",
+    "BFN",
+    "GRJ",
+    "KIM",
+    "MQP",
+    "PTG",
+    "UTN",
+    "PZB",
+    "RCB",
+    "HDS",
+    "MBD",
+    "PHW",
+    "SZK",
+    "UTT",
+}
 PASSENGER = re.compile(r"metrorail|prasa|passenger rail|gautrain|shosholoza|premier classe|metro rail")
 
 
@@ -47,6 +70,11 @@ def classify(tags: dict[str, str]) -> str | None:
     """Which destination kind an OSM object is, if any."""
     if tags.get("railway") == "station" and tags.get("usage") != "tourism":
         if tags.get("disused") == "yes" or tags.get("railway:historic") or tags.get("heritage"):
+            return None
+        # Tram and funicular stops, and restaurants or attractions in old carriages, are not rail travel.
+        if tags.get("station") in ("tram", "funicular", "miniature") or any(
+            k in tags for k in ("amenity", "tourism", "shop", "historic")
+        ):
             return None
         # Many stations on freight-only or closed lines are still mapped; keep those with a
         # passenger operator (Metrorail/PRASA, Gautrain, Shosholoza Meyl) or tagged for passengers.
@@ -60,7 +88,7 @@ def classify(tags: dict[str, str]) -> str | None:
         return "mall"
     if tags.get("amenity") in ("university", "college"):
         return "university"
-    if tags.get("aeroway") == "aerodrome" and tags.get("iata"):
+    if tags.get("aeroway") == "aerodrome" and tags.get("iata", "").upper() in SCHEDULED_AIRPORTS:
         return "airport"
     if tags.get("natural") == "beach":
         return "beach"
