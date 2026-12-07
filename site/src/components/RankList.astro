@@ -1,0 +1,28 @@
+---
+import type { RankList } from "../lib/rankings";
+import { areaUrl } from "../lib/paths";
+
+interface Props {
+  list: RankList;
+  showWhere?: boolean;
+}
+const { list, showWhere = false } = Astro.props;
+---
+
+<section class="card rank-card" aria-labelledby={`rank-${list.key}`}>
+  <h3 id={`rank-${list.key}`}>{list.title}</h3>
+  <p class="small muted">{list.blurb}</p>
+  {list.rows.length ? (
+    <ol class="rank-list">
+      {list.rows.map((r) => (
+        <li>
+          <a href={areaUrl(r.s.id)}>{r.s.name}</a>
+          {showWhere && <span class="muted small"> {r.s.district.replace(/ District$/, "")}</span>}
+          <span class="rank-value small">{r.value}</span>
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <p class="muted small">No area here qualifies yet.</p>
+  )}
+</section>

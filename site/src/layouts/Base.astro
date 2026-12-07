@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import "../styles/product.css";
 import { url } from "../lib/paths";
 import { getMeta } from "../lib/data";
 
@@ -14,14 +15,16 @@ const { title, description, jsonLd } = Astro.props;
 const meta = getMeta();
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const fullTitle =
-  title === "za-stats" ? "za-stats: a profile of every area in South Africa" : `${title} | za-stats`;
+  title === "za-stats"
+    ? "za-stats: is it safe? Know any area in South Africa before you move"
+    : `${title} | za-stats`;
 const current = Astro.url.pathname;
 const nav = [
-  { href: url(""), label: "Explore" },
-  { href: url("analysis/"), label: "Analysis" },
+  { href: url(""), label: "Find an area" },
+  { href: url("rankings/"), label: "Rankings" },
   { href: url("compare/"), label: "Compare" },
-  { href: url("province/"), label: "Provinces" },
-  { href: url("about/"), label: "Sources and methods" },
+  { href: url("analysis/"), label: "Insights" },
+  { href: url("agents/"), label: "For agents" },
 ];
 ---
 
@@ -69,16 +72,32 @@ const nav = [
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="inner">
-        <span>
+      <div class="inner footer-grid">
+        <div>
+          <a class="brand footer-brand" href={url("")}>
+            <span>
+              za<span style="color:var(--accent)">-stats</span>
+            </span>
+          </a>
+          <p class="small">
+            Know the area before you sign. Free, honest profiles of every area in South Africa.
+          </p>
+        </div>
+        <nav aria-label="Footer" class="footer-links small">
+          <a href={url("rankings/")}>Rankings</a>
+          <a href={url("province/")}>Areas by province</a>
+          <a href={url("compare/")}>Compare areas</a>
+          <a href={url("analysis/")}>National insights</a>
+          <a href={url("agents/")}>For estate agents</a>
+          <a href={url("about/")}>Sources and methods</a>
+        </nav>
+        <p class="small footer-note">
           Sources: SAPS crime statistics {meta.years[0]} to{" "}
           {meta.partial ? `${meta.partial.year} (partial)` : meta.latest_year}, Stats SA, IEC, MindEarth
           SUPR-NTL, OpenStreetMap, Municipal Money. Data refreshed{" "}
-          {new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "medium" })}.
-        </span>
-        <span>
-          Informational only, not security advice. <a href={url("about/")}>How the numbers work</a>
-        </span>
+          {new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "medium" })}. Informational
+          only, not security advice. <a href={url("about/")}>How the numbers work</a>
+        </p>
       </div>
     </footer>
   </body>

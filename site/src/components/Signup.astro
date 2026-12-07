@@ -1,0 +1,54 @@
+---
+/**
+ * Email sign-up (area alerts, agent waitlist). Posts a plain HTML form to the endpoint in
+ * PUBLIC_SIGNUP_URL (any form service: Formspree, Buttondown, MailerLite...). With no endpoint
+ * configured, it says the list is coming instead of showing a form that goes nowhere.
+ */
+interface Props {
+  list: "alerts" | "agents";
+  area?: { id: string; name: string };
+  title: string;
+  blurb: string;
+  button: string;
+}
+const { list, area, title, blurb, button } = Astro.props;
+const endpoint = import.meta.env.PUBLIC_SIGNUP_URL as string | undefined;
+const fid = `signup-${list}${area ? `-${area.id}` : ""}`;
+---
+
+<section class="signup" aria-labelledby={`${fid}-h`}>
+  <div>
+    <h2 id={`${fid}-h`}>{title}</h2>
+    <p>{blurb}</p>
+  </div>
+  {endpoint ? (
+    <form method="post" action={endpoint} class="signup-form">
+      <label for={`${fid}-email`} class="visually-hidden">
+        Email address
+      </label>
+      <input
+        id={`${fid}-email`}
+        name="email"
+        type="email"
+        required
+        autocomplete="email"
+        placeholder="you@example.co.za"
+      />
+      <input type="hidden" name="list" value={list} />
+      {area && <input type="hidden" name="area" value={area.id} />}
+      <button class="btn primary" type="submit">
+        {button}
+      </button>
+      <p class="small muted">
+        One email when there's news. Unsubscribe any time. We never share your address.
+      </p>
+    </form>
+  ) : (
+    <p class="signup-soon">
+      <strong>Coming soon.</strong>{" "}
+      {list === "agents"
+        ? "The waitlist opens shortly."
+        : "Until then, save areas to keep them on your home page in this browser."}
+    </p>
+  )}
+</section>

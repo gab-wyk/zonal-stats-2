@@ -1,0 +1,200 @@
+---
+/** A one-page area report, laid out for A4: print it or save it as a PDF. Static, no data fetching. */
+import Base from "../../../layouts/Base.astro";
+import Scorecard from "../../../components/Scorecard.astro";
+import Delta from "../../../components/Delta.astro";
+import { categoryLabel, getIndex, getMeta, getStation } from "../../../lib/data";
+import { monthLabel, num } from "../../../lib/format";
+import { shortLabel } from "../../../lib/labels";
+import { getScorecard, verdict } from "../../../lib/scores";
+import { areaUrl } from "../../../lib/paths";
+
+export function getStaticPaths() {
+  return getIndex().map((row) => ({ params: { id: row.id } }));
+}
+
+const { id } = Astro.params as { id: string };
+const s = getStation(id);
+const meta = getMeta();
+const card = getScorecard(id);
+const latest = meta.latest_year;
+const prevLabel = meta.previous_year ?? "";
+const pageUrl = new URL(areaUrl(id), Astro.site).href;
+const generated = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "long" });
+
+const ownPlaces = s.places
+  .filter((p) => (p.how ?? "inside") === "inside")
+  .map((p) => p.name)
+  .filter((n) => n.toLowerCase() !== s.name.toLowerCase());
+const keyCrimes = [
+  "murder",
+  "robbery-aggravating",
+  "carjacking",
+  "assault-gbh",
+  "burglary-residential",
+  "theft-motor-vehicle",
+  "theft-from-motor-vehicle",
+]
+  .map((k) => s.categories.find((c) => c.key === k))
+  .filter((c): c is NonNullable<typeof c> => Boolean(c));
+
+// Ten-year line, drawn at build time.
+const years = meta.years.slice(-10);
+const series = s.series.slice(-10);
+const vals = series.filter((v): v is number => typeof v === "number");
+const max = Math.max(1, ...vals);
+const min = Math.min(...vals, max);
+const W = 300;
+const H = 70;
+const pts = series
+  .map((v, i) =>
+    v === null
+      ? null
+      : [(i / Math.max(1, series.length - 1)) * W, H - 6 - ((v - min) / Math.max(1, max - min)) * (H - 12)],
+  )
+  .filter((p): p is number[] => p !== null);
+const path = pts.map((p, i) => `${i ? "L" : "M"}${p[0]!.toFixed(1)},${p[1]!.toFixed(1)}`).join(" ");
+
+const amen = meta.area?.amenities?.categories ?? [];
+const audit = s.municipality?.audit.at(-1);
+const vote = s.electoral?.results.at(-1);
+---
+
+<Base
+  title={`${s.name} area report`}
+  description={`A one-page report on ${s.name}: ${verdict(s.name, card)}`}
+>
+  <div class="report-tools no-print">
+    <a href={areaUrl(id)}>← Back to {s.name}</a>
+    <button type="button" class="btn primary" id="print">
+      Print or save as PDF
+    </button>
+  </div>
+
+  <article class="report-sheet">
+    <header class="report-head">
+      <div class="report-brand">
+        za<span>-stats</span> <small>Area report</small>
+      </div>
+      <div class="small muted">
+        Data to {meta.partial ? monthLabel(meta.partial.last_month) : latest} · issued {generated}
+      </div>
+    </header>
+
+    <h1>{s.name}</h1>
+    <p class="small muted" style="margin:0">
+      {s.district}, {s.province}
+      {ownPlaces.length > 0 &&
+        ` · Takes in ${ownPlaces.slice(0, 8).join(", ")}${ownPlaces.length > 8 ? ` and ${ownPlaces.length - 8} more` : ""}`}
+    </p>
+    <p class="verdict-line">{verdict(s.name, card)}</p>
+
+    <Scorecard card={card} />
+
+    <div class="report-cols">
+      <section>
+        <h2>Crime, {latest}</h2>
+        <table class="compact">
+          <thead>
+            <tr>
+              <th>Crime</th>
+              <th class="r">Cases</th>
+              <th class="r">vs {prevLabel}</th>
+              <th class="r">vs SA avg</th>
+            </tr>
+          </thead>
+          <tbody>
+            {keyCrimes.map((c) => (
+              <tr>
+                <td>{shortLabel(c.key, categoryLabel(c.key))}</td>
+                <td class="r num">{num(c.count)}</td>
+                <td class="r">
+                  <Delta change={c.yoy} />
+                </td>
+                <td class="r num">{c.vs_nat !== null ? `${num(c.vs_nat, 1)}×` : "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {pts.length > 1 && (
+          <figure class="spark">
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              role="img"
+              aria-label={`Serious crime each year, ${years[0]} to ${years.at(-1)}`}
+            >
+              <path d={path} fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" />
+            </svg>
+            <figcaption class="small muted">
+              Serious crime, {years[0]} to {years.at(-1)}: from {num(series[0])} to {num(series.at(-1))} a
+              year.
+            </figcaption>
+          </figure>
+        )}
+      </section>
+
+      <section>
+        <h2>The area</h2>
+        <table class="compact report-facts">
+          <tbody>
+            <tr>
+              <th scope="row">Residents</th>
+              <td class="r num">
+                {s.area?.population ? num(Math.round(s.area.population / 100) * 100) : "–"}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">People per km²</th>
+              <td class="r num">{num(s.area?.density)}</td>
+            </tr>
+            <tr>
+              <th scope="row">Municipality</th>
+              <td class="r">{s.municipality?.name ?? "–"}</td>
+            </tr>
+            <tr>
+              <th scope="row">Audit {audit?.year}</th>
+              <td class="r">{audit?.label ?? "–"}</td>
+            </tr>
+            {vote && (
+              <tr>
+                <th scope="row">Ward vote, {vote.year}</th>
+                <td class="r">
+                  {vote.top_party} {num(vote.top_party_share_pct, 0)}%, turnout {num(vote.turnout_pct, 0)}%
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        {s.amenities && (
+          <>
+            <h3>Amenities in and around the area</h3>
+            <ul class="report-amen">
+              {amen.map((c) => {
+                const x = s.amenities?.counts.find((k) => k.key === c.key);
+                return (
+                  <li>
+                    <span>{c.label}</span> <b class="num">{num((x?.in_area ?? 0) + (x?.near ?? 0))}</b>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </section>
+    </div>
+
+    <footer class="report-foot small muted">
+      <p>
+        Crime: SAPS statistics for the {s.name} police precinct, per resident and against all{" "}
+        {num(meta.station_count)} South African areas. People: Census 2022 (Stats SA). Amenities: ©
+        OpenStreetMap contributors (ODbL). Night lights: MindEarth SUPR-NTL. Elections: IEC. Audits: Municipal
+        Money (National Treasury). Informational only, not security, financial or legal advice.
+      </p>
+      <p>Full profile and methods: {pageUrl}</p>
+    </footer>
+  </article>
+</Base>
+
+<script>
+  document.getElementById("print")?.addEventListener("click", () => window.print());
+</script>

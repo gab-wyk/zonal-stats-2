@@ -1,20 +1,38 @@
 ---
 import Base from "../layouts/Base.astro";
-import Delta from "../components/Delta.astro";
+import Scorecard from "../components/Scorecard.astro";
+import RankList from "../components/RankList.astro";
+import Signup from "../components/Signup.astro";
+import { getAnalysis, getIndex, getMeta } from "../lib/data";
+import { getScorecard, verdict } from "../lib/scores";
+import { METROS, rankLists } from "../lib/rankings";
+import { num } from "../lib/format";
 import ExploreMap from "../components/ExploreMap.astro";
-import { getAnalysis, getMeta } from "../lib/data";
-import { monthRange, num, pct } from "../lib/format";
 import { areaUrl, url } from "../lib/paths";
 
 const meta = getMeta();
-const h = meta.national.headline;
-const change = (k: { latest: number | null; previous: number | null } | undefined) =>
-  k && k.latest !== null && k.previous ? (k.latest - k.previous) / k.previous : null;
-const partial = meta.partial;
 const analysis = getAnalysis();
-const tw = analysis.trends.window;
 const beyond = analysis.expected["total"]?.above.slice(0, 8) ?? [];
-const description = `A profile of any place in South Africa: people, night-time activity, amenities, local government and crime, for ${num(meta.station_count)} areas covering the whole country, with maps.`;
+const sampleId = "sea-point";
+const sample = getIndex().find((r) => r.id === sampleId);
+const sampleCard = getScorecard(sampleId);
+const popular = [
+  "sea-point",
+  "sandton",
+  "stellenbosch",
+  "durbanville",
+  "randburg",
+  "westville",
+  "garsfontein",
+  "knysna",
+]
+  .map((id) => getIndex().find((r) => r.id === id))
+  .filter((r): r is NonNullable<typeof r> => Boolean(r));
+const national = rankLists(
+  getIndex().map((r) => r.id),
+  6,
+);
+const description = `Is it safe? What's nearby? Who runs it? A free, honest profile of every suburb and town in South Africa: crime per resident, trends, amenities and local government for ${num(meta.station_count)} areas.`;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -25,12 +43,12 @@ const jsonLd = {
 ---
 
 <Base title="za-stats" description={description} jsonLd={jsonLd}>
-  <section style="max-width:48rem">
-    <h1>Know any area in South Africa</h1>
+  <section class="hero">
+    <p class="eyebrow">Free for every suburb and town in South Africa</p>
+    <h1>Know the area before you sign</h1>
     <p class="lede">
-      Search any address, suburb or town to see the area around it: who lives there, how busy it is at night,
-      what's nearby, who runs it, and how its crime compares with what you'd expect for a place like it.{" "}
-      {num(meta.station_count)} areas cover the whole country.
+      Buying, renting or moving? See how safe an area really is, whether crime is rising or falling, what's
+      nearby and how well it's run, in plain language, from official data.
     </p>
 
     <form id="search-form" role="search" autocomplete="off" class="card" style="margin-top:1rem">
@@ -63,9 +81,62 @@ const jsonLd = {
       <div id="status" role="status" aria-live="polite" class="small" style="margin-top:.5rem"></div>
       <ul id="results" class="results" aria-label="Search results"></ul>
     </form>
+    <p class="popular small">
+      <span class="muted">Popular:</span>
+      {popular.map((r) => (
+        <a href={areaUrl(r.id)}>{r.name}</a>
+      ))}
+    </p>
   </section>
 
-  <h2>Explore the map</h2>
+  <section id="saved" class="saved" aria-labelledby="saved-h" hidden>
+    <h2 id="saved-h">Your saved areas</h2>
+    <ul id="saved-list" class="saved-list"></ul>
+  </section>
+
+  {sample && (
+    <section class="showcase" aria-labelledby="showcase-h">
+      <div class="showcase-copy">
+        <p class="eyebrow">What you get for every area</p>
+        <h2 id="showcase-h">The answer first, the detail when you want it</h2>
+        <p>
+          Each of the {num(meta.station_count)} areas opens with a verdict and six readings, each compared
+          with the whole country. Underneath: maps, ten-year trends, every SAPS crime category, amenities,
+          ward results and the municipality's audit.
+        </p>
+        <ul class="value-list">
+          <li>
+            <strong>Fair comparisons.</strong> Crime per resident, not raw counts that make big suburbs look
+            worse.
+          </li>
+          <li>
+            <strong>Honest trends.</strong> Ten-year tests that separate a real change from a bad year.
+          </li>
+          <li>
+            <strong>One-page reports.</strong> Print or save any area as a PDF to share.
+          </li>
+        </ul>
+        <p>
+          <a class="btn primary" href={areaUrl(sample.id)}>
+            See {sample.name}
+          </a>{" "}
+          <a class="btn" href={`${areaUrl(sample.id)}report/`}>
+            Sample report
+          </a>
+        </p>
+      </div>
+      <div class="card showcase-card">
+        <div class="showcase-head">
+          <strong>{sample.name}</strong>{" "}
+          <span class="small muted">{sample.district.replace(/ District$/, "")}</span>
+        </div>
+        <p class="small">{verdict(sample.name, sampleCard)}</p>
+        <Scorecard card={sampleCard} compact />
+      </div>
+    </section>
+  )}
+
+  <h2>See the whole country</h2>
   <div class="explore">
     <ExploreMap initial="rate" />
     <aside>
@@ -87,96 +158,63 @@ const jsonLd = {
     </aside>
   </div>
 
-  <h2>Safety across South Africa, {meta.latest_year}</h2>
-  <section class="grid grid-4">
-    <div class="card tile">
-      <div class="label">17 serious crimes</div>
-      <div class="value num">{num(h.total?.latest)}</div>
-      <div class="sub">
-        <Delta change={change(h.total)} against={meta.previous_year ?? ""} /> vs {meta.previous_year}
-      </div>
+  <h2>Rankings</h2>
+  <p class="muted">
+    Lowest crime per resident, biggest improvements and best-served areas, by city and province.
+  </p>
+  <ul class="tile-links">
+    {METROS.map((m) => (
+      <li>
+        <a href={url(`rankings/${m.slug}/`)}>
+          <strong>{m.name}</strong>
+          <span class="small muted">Best areas</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <div class="grid grid-2" style="margin-top:1rem">
+    {national.slice(0, 2).map((l) => (
+      <RankList list={l} showWhere />
+    ))}
+  </div>
+  <p>
+    <a href={url("rankings/")}>All rankings →</a>
+  </p>
+
+  <section class="band" aria-labelledby="agents-h">
+    <div>
+      <p class="eyebrow">For estate agents</p>
+      <h2 id="agents-h">Give buyers the answer before they ask</h2>
+      <p>
+        Branded one-page area reports, a scorecard widget for your listings and alerts for the suburbs you
+        sell in.
+      </p>
     </div>
-    <div class="card tile">
-      <div class="label">Murders</div>
-      <div class="value num">{num(h.murder?.latest)}</div>
-      <div class="sub">
-        <Delta change={change(h.murder)} against={meta.previous_year ?? ""} /> vs {meta.previous_year}
-      </div>
-    </div>
-    <div class="card tile">
-      <div class="label">Carjackings</div>
-      <div class="value num">{num(h.carjacking?.latest)}</div>
-      <div class="sub">
-        <Delta change={change(h.carjacking)} against={meta.previous_year ?? ""} /> vs {meta.previous_year}
-      </div>
-    </div>
-    {partial && h.partial_total && (
-      <div class="card tile">
-        <div class="label">Serious crimes, {monthRange(partial.first_month, partial.last_month)}</div>
-        <div class="value num">{num(h.partial_total.latest)}</div>
-        <div class="sub">
-          <Delta change={change(h.partial_total)} /> vs{" "}
-          {monthRange(partial.previous_first_month, partial.previous_last_month)}
-        </div>
-      </div>
-    )}
+    <a class="btn primary" href={url("agents/")}>
+      See Pro for agents
+    </a>
   </section>
 
-  <h2>What the data shows</h2>
+  <h2>What the national data shows</h2>
   <div class="card">
     <ul class="findings">
-      {analysis.findings.map((f) => (
+      {analysis.findings.slice(0, 3).map((f) => (
         <li>{f}</li>
       ))}
     </ul>
     <p style="margin:.75rem 0 0">
       <a class="btn" href={url("analysis/")}>
-        Read the national analysis
+        Read the national insights
       </a>
     </p>
   </div>
 
-  <div class="grid grid-2" style="margin-top:1rem">
-    <div class="card">
-      <h3>
-        Clearest rises, {tw[0]} to {tw[1]}
-      </h3>
-      <p class="small muted">
-        Serious crime per year (Theil–Sen slope), where the ten-year rise is statistically clear. National:{" "}
-        {pct((analysis.trends.national["total"]?.slope_pct ?? 0) / 100)} a year.
-      </p>
-      <table>
-        <tbody>
-          {analysis.trends.rising.slice(0, 6).map((r) => (
-            <tr>
-              <td>
-                <a href={areaUrl(r.id)}>{r.name}</a> <span class="muted small">{r.province}</span>
-              </td>
-              <td class="r num delta up">{pct((r.slope_pct ?? 0) / 100)} a year</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <div class="card">
-      <h3>
-        Clearest falls, {tw[0]} to {tw[1]}
-      </h3>
-      <p class="small muted">Same test. Areas with at least 100 serious crimes in {meta.latest_year}.</p>
-      <table>
-        <tbody>
-          {analysis.trends.falling.slice(0, 6).map((r) => (
-            <tr>
-              <td>
-                <a href={areaUrl(r.id)}>{r.name}</a> <span class="muted small">{r.province}</span>
-              </td>
-              <td class="r num delta down">{pct((r.slope_pct ?? 0) / 100)} a year</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <Signup
+    list="alerts"
+    title="Know when the numbers change"
+    blurb="SAPS publishes new crime figures every quarter. Get a short, plain-language email about what changed."
+    button="Email me"
+  />
 
   <style>
     .results {
@@ -216,5 +254,7 @@ const jsonLd = {
 
 <script>
   import { initSearch } from "../scripts/search";
+  import { renderSaved } from "../scripts/saved";
+  renderSaved(document.getElementById("saved"), document.getElementById("saved-list"));
   initSearch();
 </script>

@@ -430,63 +430,6 @@ details > summary {
 .crumbs {
   margin: 0 0 0.35rem;
 }
-.map-card {
-  padding: 0;
-  overflow: hidden;
-}
-.map-card .map {
-  border-radius: 0;
-}
-.map-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border);
-}
-.map-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.65rem 1rem;
-  font-size: 0.82rem;
-  color: var(--ink-2);
-}
-.toggle {
-  border: 1px solid var(--axis);
-  background: var(--surface);
-  color: var(--ink);
-  border-radius: 999px;
-  padding: 0.55rem 0.95rem;
-  min-height: 44px;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-.toggle[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-.scale {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.scale .steps {
-  display: inline-flex;
-  gap: 2px;
-}
-.scale .steps i {
-  width: 22px;
-  height: 10px;
-  border-radius: 2px;
-  display: inline-block;
-}
 .pill {
   display: inline-block;
   background: var(--surface-2);
@@ -585,10 +528,6 @@ details > summary {
   gap: 1rem;
   align-items: stretch;
 }
-.explore > .map-card {
-  flex: 999 1 34rem;
-  min-width: 0;
-}
 .explore > aside {
   flex: 1 1 17rem;
   display: flex;
@@ -596,15 +535,6 @@ details > summary {
   gap: 1rem;
 }
 
-.map.tall {
-  height: min(70vh, 560px);
-}
-.map {
-  height: 420px;
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--surface-2);
-}
 
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -759,17 +689,6 @@ tr.this td {
 .cluster.cold {
   background: #1b64be;
 }
-.scale .key {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-.scale .key i {
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
-  display: inline-block;
-}
 .heat td {
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -780,9 +699,6 @@ tr.this td {
 }
 .heat td {
   font-weight: 600;
-}
-.scale {
-  flex-wrap: wrap;
 }
 .methods dt {
   font-weight: 600;
