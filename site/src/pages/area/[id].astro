@@ -3,6 +3,11 @@ import Base from "../../layouts/Base.astro";
 import TierBadge from "../../components/TierBadge.astro";
 import Delta from "../../components/Delta.astro";
 import AreaAnalysis from "../../components/AreaAnalysis.astro";
+import Scorecard from "../../components/Scorecard.astro";
+import Signup from "../../components/Signup.astro";
+import { getScorecard, verdict } from "../../lib/scores";
+import { shortLabel } from "../../lib/labels";
+import { areaFaq, faqJsonLd } from "../../lib/faq";
 import { categoryLabel, getIndex, getMeta, getStation, inlineJson, tierOf } from "../../lib/data";
 import { monthLabel, monthRange, num, ordinal, pct, slug, titleCase } from "../../lib/format";
 import { nearest } from "../../lib/geo";
@@ -56,23 +61,7 @@ const below = comparable
   )
   .sort((a, b) => (a.vs_nat ?? 0) - (b.vs_nat ?? 0))
   .slice(0, 3);
-const plainLabel: Record<string, string> = {
-  "theft-from-motor-vehicle": "Theft from cars",
-  "theft-motor-vehicle": "Car theft",
-  "other-theft": "Other theft",
-  "commercial-crime": "Commercial crime",
-  "common-robbery": "Common robbery",
-  "robbery-aggravating": "Armed robbery",
-  "assault-gbh": "Serious assault",
-  "common-assault": "Common assault",
-  "burglary-residential": "Home burglary",
-  "burglary-non-residential": "Business burglary",
-  "malicious-damage": "Malicious damage",
-  "attempted-murder": "Attempted murder",
-  "stock-theft": "Stock theft",
-  shoplifting: "Shoplifting",
-};
-const short = (key: string) => plainLabel[key] ?? categoryLabel(key);
+const short = (key: string) => shortLabel(key, categoryLabel(key));
 
 const near =
   s.lat !== null && s.lon !== null
@@ -92,7 +81,6 @@ const chartData = {
   monthly: s.monthly,
 };
 
-const lastVote = s.electoral?.results.at(-1) ?? null;
 const lights = s.lights;
 const amenityLabels = areaMeta?.amenities?.categories ?? [];
 const amenityRows = s.amenities
@@ -106,35 +94,6 @@ const amenityTotal = s.amenities ? s.amenities.counts.reduce((a, c) => a + c.in_
 const audit = s.municipality?.audit ?? [];
 const lastAudit = audit.at(-1) ?? null;
 
-// One-paragraph portrait, built only from figures we have.
-const portrait: string[] = [];
-if (lights)
-  portrait.push(
-    lights.percentile_5km !== null && lights.percentile_5km >= 70
-      ? `${s.name} is one of the brighter, busier areas at night: brighter than ${lights.percentile_5km}% of South Africa's areas.`
-      : lights.percentile_5km !== null && lights.percentile_5km <= 30
-        ? `${s.name} is a quiet, mostly dark area at night: dimmer than ${100 - lights.percentile_5km}% of South Africa's areas.`
-        : `At night ${s.name} is brighter than ${lights.percentile_5km}% of South Africa's areas.`,
-  );
-if (s.area?.population)
-  portrait.push(
-    `About ${num(Math.round(s.area.population / 100) * 100)} people live here${s.area.density ? `, ${num(s.area.density)} per km²` : ""}.`,
-  );
-const lead = s.analysis?.findings.find(
-  (f) => f.kind === "expected" || f.kind === "peers" || f.kind === "trend",
-);
-if (lead) portrait.push(lead.text);
-else if (above.length)
-  portrait.push(
-    `${above
-      .slice(0, 2)
-      .map((c) => short(c.key))
-      .join(
-        " and ",
-      )} ${above.length > 1 ? "are" : "is"} well above the average area${below.length ? `, while ${short(below[0]!.key).toLowerCase()} is well below it` : ""}.`,
-  );
-else if (s.total !== null) portrait.push(`SAPS recorded ${num(s.total)} serious crimes here in ${latest}.`);
-
 const ownPlaces = s.places.filter((p) => (p.how ?? "inside") === "inside");
 // No named place inside the area (or no outline): the closest ones to its main centre instead.
 const placesNear = ownPlaces.length === 0 && s.places.length > 0;
@@ -144,16 +103,40 @@ const placeNames = (placesNear ? s.places : ownPlaces)
 const listed = (xs: string[]) =>
   xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
-const description = `${s.name} area profile (${s.district}, ${s.province})${placeNames.length && !placesNear ? `, taking in ${placeNames.slice(0, 4).join(", ")}` : ""}: people, night-time activity, amenities, local government and crime ${meta.years[0]}–${latest}, with maps.`;
+const card = getScorecard(s.id);
+const verdictText = verdict(s.name, card);
+const faq = areaFaq(s, card, placesNear ? [] : placeNames, latest, meta.station_count);
+const description =
+  `Is ${s.name} safe? ${verdictText} ${placeNames.length && !placesNear ? `Covers ${placeNames.slice(0, 4).join(", ")}. ` : ""}Crime, amenities, people and local government, free.`.slice(
+    0,
+    300,
+  );
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "Dataset",
-  name: `${s.name} area profile`,
-  description,
-  temporalCoverage: `${(meta.years[0] ?? "").slice(0, 4)}/${partial ? partial.last_month : latest.slice(0, 4)}`,
-  spatialCoverage: { "@type": "Place", name: `${s.name}, ${s.province}, South Africa` },
-  creator: { "@type": "Organization", name: "za-stats" },
-  isAccessibleForFree: true,
+  "@graph": [
+    {
+      "@type": "Dataset",
+      name: `${s.name} area profile`,
+      description,
+      temporalCoverage: `${(meta.years[0] ?? "").slice(0, 4)}/${partial ? partial.last_month : latest.slice(0, 4)}`,
+      spatialCoverage: { "@type": "Place", name: `${s.name}, ${s.province}, South Africa` },
+      creator: { "@type": "Organization", name: "za-stats" },
+      isAccessibleForFree: true,
+    },
+    ...(faq.length ? [faqJsonLd(faq)] : []),
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: s.province,
+          item: new URL(provinceUrl(slug(s.province)), Astro.site).href,
+        },
+        { "@type": "ListItem", position: 2, name: s.name, item: new URL(areaUrl(s.id), Astro.site).href },
+      ],
+    },
+  ],
 };
 const mapOpts = {
   id: s.id,
@@ -164,26 +147,91 @@ const mapOpts = {
 };
 ---
 
-<Base title={`${s.name} area profile`} description={description} jsonLd={jsonLd}>
-  <nav aria-label="Breadcrumb" class="small muted crumbs">
-    <a href={url("province/")}>Provinces</a> › <a href={provinceUrl(slug(s.province))}>{s.province}</a> ›{" "}
-    {s.district}
-  </nav>
-  <h1>{s.name}</h1>
-  <p class="small muted" style="margin-bottom:.25rem">
-    {s.district}, {s.province}
-    {s.aliases.length > 0 && <>. Formerly {s.aliases.map(titleCase).join(", ")}</>}
-  </p>
-  {placeNames.length > 0 && (
-    <p class="places">
-      {`${placesNear ? "Around" : "Takes in"} ${
-        placeNames.length > 6
-          ? `${placeNames.slice(0, 6).join(", ")} and ${placeNames.length - 6} more places`
-          : listed(placeNames)
-      }.`}
+<Base
+  title={`${s.name}: is it safe, and what is it like to live there?`}
+  description={description}
+  jsonLd={jsonLd}
+>
+  <header class="area-hero">
+    <nav aria-label="Breadcrumb" class="small muted crumbs">
+      <a href={url("province/")}>Provinces</a> › <a href={provinceUrl(slug(s.province))}>{s.province}</a> ›{" "}
+      {s.district}
+    </nav>
+    <h1>{s.name}</h1>
+    <p class="small muted area-where">
+      {s.district}, {s.province}
+      {s.aliases.length > 0 && <>. Formerly {s.aliases.map(titleCase).join(", ")}</>}
+    </p>
+    {placeNames.length > 0 && (
+      <p class="places">
+        {`${placesNear ? "Around" : "Takes in"} ${
+          placeNames.length > 6
+            ? `${placeNames.slice(0, 6).join(", ")} and ${placeNames.length - 6} more places`
+            : listed(placeNames)
+        }.`}
+      </p>
+    )}
+    <p class="verdict-line">{verdictText}</p>
+    <div class="actions no-print" role="group" aria-label="Area actions">
+      <button
+        type="button"
+        class="btn"
+        data-save={s.id}
+        data-name={s.name}
+        data-where={`${s.district}, ${s.province}`}
+        aria-pressed="false"
+        hidden
+      >
+        <span aria-hidden="true">☆</span> <span class="label">Save area</span>
+      </button>
+      <a class="btn primary" href={`${areaUrl(s.id)}report/`}>
+        Area report (PDF)
+      </a>
+      <a class="btn" href={`${url("compare/")}?ids=${encodeURIComponent(s.id)}`}>
+        Compare
+      </a>
+      <button type="button" class="btn" data-share hidden>
+        <span class="label">Share</span>
+      </button>
+    </div>
+  </header>
+
+  <Scorecard card={card} />
+  {(above.length > 0 || below.length > 0) && (
+    <div class="standouts">
+      {above.length > 0 && (
+        <div>
+          <h2 class="standouts-h">Higher than usual here</h2>
+          <ul class="chips">
+            {above.map((c) => (
+              <li class="chip chip-up">
+                {short(c.key)} <b class="num">{num(c.vs_nat, 1)}×</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {below.length > 0 && (
+        <div>
+          <h2 class="standouts-h">Lower than usual here</h2>
+          <ul class="chips">
+            {below.map((c) => (
+              <li class="chip chip-down">
+                {short(c.key)} <b class="num">{num(c.vs_nat, 2)}×</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p class="small muted">Recorded crimes against the average South African area, {latest}.</p>
+    </div>
+  )}
+  {card.visitorCaveat && (
+    <p class="small muted caveat">
+      {s.name} draws many visitors, workers and shoppers. Crime is counted per resident, so it reads higher
+      than the risk to people who live here.
     </p>
   )}
-  {portrait.length > 0 && <p class="lede">{portrait.join(" ")}</p>}
 
   <section class="card map-card" aria-label="Area map">
     <div class="map-bar" role="group" aria-label="Colour the map by">
@@ -233,63 +281,13 @@ const mapOpts = {
     </div>
   </section>
 
-  <section class="grid grid-4" aria-label="At a glance" style="margin-top:1rem">
-    <div class="card tile">
-      <div class="label">People</div>
-      <div class="value num">{s.area?.population ? num(Math.round(s.area.population / 100) * 100) : "–"}</div>
-      <div class="sub">
-        {s.area?.population
-          ? `Residents (Census ${s.area.population_year})${s.area.density_pct !== null ? `, denser than ${s.area.density_pct}% of areas` : ""}`
-          : "Population estimate not available yet"}
-      </div>
-    </div>
-    <div class="card tile">
-      <div class="label">Night-time activity</div>
-      <div class="value num">
-        {lights?.percentile_5km !== null && lights?.percentile_5km !== undefined
-          ? `Top ${100 - lights.percentile_5km}%`
-          : "–"}
-      </div>
-      <div class="sub">
-        {lights
-          ? `Brighter than ${lights.percentile_5km}% of areas, ${lights.year}`
-          : "No night-light figure for this area"}
-      </div>
-    </div>
-    <div class="card tile">
-      <div class="label">Safety tier</div>
-      <div class="value">
-        <TierBadge tier={s.tier} />
-      </div>
-      <div class="sub">
-        {s.total !== null ? (
-          <>
-            {num(s.total)} serious crimes in {latest}, <Delta change={s.yoy} against={prevLabel} />
-          </>
-        ) : (
-          "Needs a full year of data"
-        )}
-      </div>
-    </div>
-    <div class="card tile">
-      <div class="label">
-        {lastVote
-          ? `${lastVote.election === "local" ? "Local" : "National"} election, ${lastVote.year}`
-          : "Ward vote"}
-      </div>
-      <div class="value num" style="font-size:1.5rem">
-        {lastVote ? `${num(lastVote.turnout_pct, 0)}% turnout` : "–"}
-      </div>
-      <div class="sub">
-        {lastVote
-          ? `${lastVote.top_party} led with ${num(lastVote.top_party_share_pct, 1)}%` +
-            (lastVote.ward_winner && lastVote.ward_winner !== lastVote.top_party
-              ? `; ward seat won by ${lastVote.ward_winner}`
-              : "")
-          : "No ward linked to this area"}
-      </div>
-    </div>
-  </section>
+  <nav class="section-nav no-print" aria-label="On this page">
+    <a href="#h-analysis">Safety</a>
+    <a href="#profile">Living here</a>
+    <a href="#h-gov">Local government</a>
+    <a href="#crime-detail">Crime detail</a>
+    {faq.length > 0 && <a href="#questions">Questions</a>}
+  </nav>
 
   <AreaAnalysis station={s} />
 
@@ -740,6 +738,26 @@ const mapOpts = {
     )}
   </div>
 
+  {faq.length > 0 && (
+    <section aria-labelledby="questions" class="faq">
+      <h2 id="questions">Questions about {s.name}</h2>
+      {faq.map((x) => (
+        <details>
+          <summary>{x.q}</summary>
+          <p>{x.a}</p>
+        </details>
+      ))}
+    </section>
+  )}
+
+  <Signup
+    list="alerts"
+    area={{ id: s.id, name: s.name }}
+    title={`Get the next ${s.name} update`}
+    blurb="SAPS releases new crime figures every quarter. We'll email you what changed here, in plain language."
+    button="Email me updates"
+  />
+
   <p class="small muted" style="margin-top:2rem">
     {meta.basis.yoy === "quarterly"
       ? `${latest} crime figures are preliminary sums of SAPS quarterly releases; the change is measured against ${prevLabel}'s quarterly figures so both years are counted the same way.`
@@ -754,6 +772,9 @@ const mapOpts = {
 <script>
   import { barChart, lineChart } from "../../scripts/charts";
   import { lazyProfile, type ProfileOptions } from "../../scripts/areamap";
+  import { initSaveButtons, initShareButtons } from "../../scripts/saved";
+  initSaveButtons();
+  initShareButtons();
 
   const raw = document.getElementById("chart-data")?.textContent;
   if (raw) {

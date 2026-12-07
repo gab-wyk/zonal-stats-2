@@ -1,0 +1,50 @@
+---
+import Base from "../../layouts/Base.astro";
+import RankList from "../../components/RankList.astro";
+import { getMeta } from "../../lib/data";
+import { num } from "../../lib/format";
+import { groups, MIN_RESIDENTS, rankLists } from "../../lib/rankings";
+import { url } from "../../lib/paths";
+
+export function getStaticPaths() {
+  return groups().map((g) => ({ params: { slug: g.slug } }));
+}
+
+const { slug } = Astro.params as { slug: string };
+const g = groups().find((x) => x.slug === slug)!;
+const lists = rankLists(g.ids);
+const meta = getMeta();
+const title = `Safest and best-served areas in ${g.name}, ${meta.latest_year}`;
+const description = `Ranked: the ${g.name} areas with the lowest violent crime, lowest burglary and car crime, most improved and best served, from SAPS ${meta.latest_year} figures per resident.`;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: lists[0]?.title + ` in ${g.name}`,
+  itemListElement: (lists[0]?.rows ?? []).map((r, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: r.s.name,
+  })),
+};
+---
+
+<Base title={title} description={description} jsonLd={jsonLd}>
+  <nav aria-label="Breadcrumb" class="small muted crumbs">
+    <a href={url("rankings/")}>Rankings</a> › {g.name}
+  </nav>
+  <h1>Best areas in {g.name}</h1>
+  <p class="lede">
+    {num(g.ids.length)} areas, ranked on crime per resident ({meta.latest_year}), ten-year trend and everyday
+    amenities. Areas with fewer than {num(MIN_RESIDENTS)} residents, such as business districts, are left out:
+    visitors would skew their figures.
+  </p>
+  <div class="grid grid-2">
+    {lists.map((l) => (
+      <RankList list={l} />
+    ))}
+  </div>
+  <p class="small muted" style="margin-top:2rem">
+    "Lower than X% of SA" compares the area with all {num(meta.station_count)} areas in South Africa.{" "}
+    <a href={url("about/")}>How the numbers work</a>.
+  </p>
+</Base>
