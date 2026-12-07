@@ -28,14 +28,18 @@ MAX_ZOOM = 11
 LOW = 10.0  # people per km2: below this a pixel is transparent
 HIGH = 20_000.0  # dense townships and inner-city flats and above saturate
 
-# Pale yellow-green through teal to deep blue (YlGnBu), fading in from transparent.
+# YlGnBu from pale yellow-green to deep navy, fading in from transparent; the
+# top half is spread out so suburbs (1,000-5,000 per km2) differ from dense
+# townships and flats (10,000+).
 STOPS = [
     (0.00, 237, 248, 177, 0),
-    (0.12, 199, 233, 180, 130),
-    (0.35, 127, 205, 187, 175),
-    (0.60, 29, 145, 192, 205),
-    (0.82, 34, 94, 168, 230),
-    (1.00, 12, 44, 132, 245),
+    (0.10, 199, 233, 180, 120),
+    (0.25, 127, 205, 187, 160),
+    (0.40, 65, 182, 196, 185),
+    (0.55, 29, 145, 192, 205),
+    (0.70, 34, 94, 168, 220),
+    (0.85, 37, 52, 148, 235),
+    (1.00, 8, 29, 88, 245),
 ]
 
 
