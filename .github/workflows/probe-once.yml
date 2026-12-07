@@ -2,7 +2,7 @@ name: Probe data sources (temporary)
 on:
   push:
     branches: [claude/data-sources-esk3qh]
-    paths: [.github/workflows/probe-once.yml]
+    paths: [.github/workflows/probe-once.yml, pipeline/scripts/probe_sources.py]
 permissions:
   contents: read
 jobs:
@@ -27,8 +27,11 @@ jobs:
           get mm_uifw_cpt.json 'https://municipaldata.treasury.gov.za/api/cubes/uifwexp/aggregate?cut=demarcation.code:"CPT"|financial_year_end.year:2024&drilldown=item.code|item.label&aggregates=amount.sum'
           get rppi_page.html "https://www.statssa.gov.za/?page_id=1847"
           ls -la
-      - uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: probe
-          path: probe/
-          retention-days: 3
+          path: repo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pandas openpyxl pdfplumber
+      - run: python repo/pipeline/scripts/probe_sources.py probe
