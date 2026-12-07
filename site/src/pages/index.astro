@@ -7,6 +7,7 @@ import { getAnalysis, getIndex, getMeta } from "../lib/data";
 import { getScorecard, verdict } from "../lib/scores";
 import { METROS, rankLists } from "../lib/rankings";
 import { num } from "../lib/format";
+import ExploreMap from "../components/ExploreMap.astro";
 import { areaUrl, url } from "../lib/paths";
 
 const meta = getMeta();
@@ -137,58 +138,8 @@ const jsonLd = {
 
   <h2>See the whole country</h2>
   <div class="explore">
-    <section class="card map-card" aria-label="Map of South Africa's areas">
-      <div class="map-bar" role="group" aria-label="Colour the map by">
-        <span class="small muted">Colour areas by</span>
-        <button type="button" class="toggle" data-metric="rate" aria-pressed="true">
-          Crime per resident
-        </button>
-        <button type="button" class="toggle" data-metric="excess" aria-pressed="false">
-          Crime vs expected
-        </button>
-        <button type="button" class="toggle" data-metric="cluster" aria-pressed="false">
-          Hotspots
-        </button>
-        <button type="button" class="toggle" data-metric="lights" aria-pressed="false">
-          Night-time activity
-        </button>
-        <button type="button" class="toggle" data-metric="density" aria-pressed="false">
-          Population density
-        </button>
-        <button type="button" class="toggle" data-metric="amenities" aria-pressed="false">
-          Amenities
-        </button>
-        <button type="button" class="toggle" data-metric="tier" aria-pressed="false">
-          Safety tier
-        </button>
-        <button type="button" class="toggle" data-metric="turnout" aria-pressed="false">
-          Voter turnout
-        </button>
-      </div>
-      <div
-        id="explore-map"
-        class="map tall"
-        role="region"
-        aria-label="Map of South Africa's areas, coloured by the measure chosen above. Every area is also listed on the province pages."
-      >
-        <p class="muted small" style="padding:1rem">
-          The map loads when you scroll to it.
-        </p>
-      </div>
-      <div class="map-foot">
-        <span class="scale" id="legend"></span>
-        <span>
-          {meta.area?.method === "approximate" ? "Area outlines are approximate. " : ""}Map data ©{" "}
-          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by{" "}
-          <a href="https://openfreemap.org">OpenFreeMap</a>.
-        </span>
-      </div>
-    </section>
+    <ExploreMap initial="rate" />
     <aside>
-      <div class="card" id="hover-panel" aria-live="polite">
-        <h3>Point at an area</h3>
-        <p class="small muted">Its figures show here. Click it to open the full area profile.</p>
-      </div>
       <div class="card">
         <h3>Furthest above expected</h3>
         <p class="small muted" style="margin-top:0">
@@ -305,12 +256,5 @@ const jsonLd = {
   import { initSearch } from "../scripts/search";
   import { renderSaved } from "../scripts/saved";
   renderSaved(document.getElementById("saved"), document.getElementById("saved-list"));
-  import { lazyExplore } from "../scripts/areamap";
   initSearch();
-  lazyExplore(document.getElementById("explore-map"), {
-    buttons: [...document.querySelectorAll<HTMLButtonElement>(".map-bar [data-metric]")],
-    legend: document.getElementById("legend"),
-    panel: document.getElementById("hover-panel"),
-    initial: "rate",
-  });
 </script>
