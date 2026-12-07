@@ -1000,7 +1000,7 @@ async function addPins(
       id: "pins",
       type: "circle",
       source: "pins",
-      maxzoom: 12.5,
+      maxzoom: 11.5,
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2, 12, 3.6],
         "circle-color": color as ExpressionSpecification,
@@ -1015,10 +1015,10 @@ async function addPins(
     id: "pins-icon",
     type: "symbol",
     source: "pins",
-    minzoom: 12.5,
+    minzoom: 11.5,
     layout: {
       "icon-image": ["concat", "poi-", ["to-string", ["get", "c"]]],
-      "icon-size": ["interpolate", ["linear"], ["zoom"], 12.5, 0.7, 15, 0.95, 17, 1.1],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 11.5, 0.65, 15, 0.95, 17, 1.1],
       "icon-allow-overlap": true,
       "icon-padding": 0,
       "text-field": ["step", ["zoom"], "", 15, ["coalesce", ["get", "name"], ""]],
