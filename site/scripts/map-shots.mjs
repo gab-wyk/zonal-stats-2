@@ -40,8 +40,9 @@ for (const [name, path, sel, o] of SHOTS) {
   const map = page.locator(sel);
   await map.scrollIntoViewIfNeeded();
   await page.waitForSelector(`${sel} canvas.maplibregl-canvas`, { timeout: 30_000 });
+  await page.waitForTimeout(6_000); // map style and layers
   if (o.measure) await map.locator("select[data-measure]").selectOption(o.measure);
-  await page.waitForTimeout(12_000); // tiles, relief, fonts
+  await page.waitForTimeout(8_000); // tiles, relief, fonts
   if (o.hover) {
     const box = await map.locator(".zmap-canvas").boundingBox();
     await page.mouse.move(box.x + box.width * o.hover[0], box.y + box.height * o.hover[1]);

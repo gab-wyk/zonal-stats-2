@@ -212,7 +212,7 @@ export function buildStyle(p: Palette): StyleSpecification {
         "hillshade-highlight-color": p.highlight,
         "hillshade-accent-color": p.shadow,
         "hillshade-illumination-direction": 315,
-        "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 4, 0.42, 9, 0.3, 14, 0.18],
+        "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 4, 0.42, 8, 0.32, 11, 0.2, 14, 0.12],
       },
     },
     {
@@ -506,7 +506,7 @@ export function buildStyle(p: Palette): StyleSpecification {
         tileSize: 256,
         maxzoom: 12,
         attribution:
-          'Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen terrain tiles, AWS Open Data</a>',
+          'Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen, AWS</a>',
       },
     },
     layers,

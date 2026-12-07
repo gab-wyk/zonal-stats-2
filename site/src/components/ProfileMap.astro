@@ -33,6 +33,7 @@ const opts = JSON.stringify({ id, lat, lon, pinColors, pinLabels, initial });
     </div>
     <div class="zmap-panel">
       <MeasurePicker initial={initial} uid="profile" />
+      <p class="zmap-self" data-self aria-live="polite"></p>
       {pinLabels.length > 0 && (
         <div class="zmap-pins" data-pinbox hidden>
           <label class="zmap-check">
@@ -67,6 +68,7 @@ const opts = JSON.stringify({ id, lat, lon, pinColors, pinLabels, initial });
       blurb: root.querySelector("[data-blurb]"),
       legend: root.querySelector("[data-legend]"),
       tip: root.querySelector("[data-tip]"),
+      self: root.querySelector("[data-self]"),
       pins: root.querySelector("input[data-pins]"),
     });
   }

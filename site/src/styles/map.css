@@ -190,6 +190,17 @@
     color-mix(in srgb, var(--ink-2) 45%, transparent) 3px 4.5px
   ) !important;
 }
+.zmap-self {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.6rem 0 0;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.zmap-self:empty {
+  display: none;
+}
 .zmap-pins {
   margin-top: 0.8rem;
   padding-top: 0.7rem;
@@ -306,9 +317,13 @@
   margin: 0.45rem 0 0;
   font-size: 0.8rem;
 }
+.zc-lead {
+  margin: 0.6rem 0 0;
+  font-weight: 600;
+}
 .zc-figs {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 1fr auto;
   gap: 0.25rem 0.75rem;
   margin: 0.7rem 0 0.8rem;
   font-size: 0.78rem;
@@ -319,6 +334,8 @@
 }
 .zc-figs dd {
   margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .zc-figs .on {
   font-weight: 700;

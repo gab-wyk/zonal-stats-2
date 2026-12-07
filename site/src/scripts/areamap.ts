@@ -572,7 +572,7 @@ function baseMap(ml: typeof import("maplibre-gl"), container: HTMLElement, p: Pa
     cooperativeGestures: true,
     attributionControl: {
       compact: true,
-      customAttribution: "Areas: SAPS precincts as Stats SA police districts (Census 2022)",
+      customAttribution: "Outlines: Stats SA police districts, Census 2022",
     },
     ...extra,
   });
@@ -584,6 +584,10 @@ function baseMap(ml: typeof import("maplibre-gl"), container: HTMLElement, p: Pa
     "top-right",
   );
   map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-left");
+  // Credits start folded behind the (i) button so they never cover the map.
+  map.once("load", () =>
+    container.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"),
+  );
   return map;
 }
 
@@ -651,11 +655,12 @@ function fillCard(
     const more = row.places.length > 5 ? ` and ${row.places.length - 5} more` : "";
     parts.push(el("p", "zc-places", `Takes in ${row.places.slice(0, 5).join(", ")}${more}`));
   }
+  parts.push(el("p", "zc-lead", describe(p, key)));
   const dl = el("dl", "zc-figs");
   const keys = METRIC_LIST.map((m) => m.key).filter((k) => hasValue(p, k) || k === key);
   for (const k of keys) {
     const dt = el("dt", undefined, METRICS[k].label);
-    const dd = el("dd", undefined, describe(p, k));
+    const dd = el("dd", undefined, shortValue(p, k));
     if (k === key) {
       dt.className = "on";
       dd.className = "on";
@@ -713,7 +718,8 @@ async function renderExplore(container: HTMLElement, opts: ExploreOptions) {
       }
     };
 
-    const wanted = METRIC_LIST.some((m) => m.key === hash.by) ? (hash.by as MetricKey) : opts.initial;
+    const picked = (opts.select?.value as MetricKey | undefined) ?? opts.initial;
+    const wanted = METRIC_LIST.some((m) => m.key === hash.by) ? (hash.by as MetricKey) : picked;
     key = wireMeasures(map, fc, opts, wanted, noData, (k, c) => {
       key = k;
       cls = c;
@@ -764,6 +770,8 @@ export interface ProfileOptions extends MeasureUi {
   lon: number | null;
   initial: MetricKey;
   tip: HTMLElement | null;
+  /** Line in the key that states this area's own value. */
+  self: HTMLElement | null;
   /** The amenities checkbox; its box is hidden until there are points. */
   pins: HTMLInputElement | null;
   /** Category colours and names, in the pipeline's category order. */
@@ -870,10 +878,30 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
 
     let key: MetricKey = opts.initial;
     let cls: Classified | undefined;
-    key = wireMeasures(map, fc, opts, opts.initial, noData, (k, c) => {
-      key = k;
-      cls = c;
-    });
+    const selfProps = self?.properties;
+    // At rest the key points at this area's own class and says its value.
+    const rest = () => {
+      if (!cls || !selfProps) return;
+      markLegend(opts.legend, cls.classOf(selfProps));
+      if (opts.self) {
+        const sw = el("i", "zl-sw");
+        if (hasValue(selfProps, key)) sw.style.background = cls.colorOf(selfProps);
+        else sw.classList.add("zl-hatch");
+        opts.self.replaceChildren(sw, el("span", undefined, `This area: ${shortValue(selfProps, key)}`));
+      }
+    };
+    key = wireMeasures(
+      map,
+      fc,
+      opts,
+      (opts.select?.value as MetricKey | undefined) ?? opts.initial,
+      noData,
+      (k, c) => {
+        key = k;
+        cls = c;
+        rest();
+      },
+    );
 
     const hover = new FeatureState(map, "hover");
     map.on("mousemove", "areas-fill", (e: MapLayerMouseEvent) => {
@@ -894,7 +922,7 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
       map.getCanvas().style.cursor = "";
       hover.set(undefined);
       tip.hide();
-      markLegend(opts.legend, -1);
+      rest();
     });
     map.on("click", "areas-fill", (e: MapLayerMouseEvent) => {
       if (onPin(map, e.point)) return;
@@ -921,17 +949,20 @@ function addPins(map: MlMap, points: Pin[], opts: ProfileOptions, p: Palette, ti
   const color = ["match", ["get", "c"]] as unknown[];
   opts.pinColors.forEach((col, i) => color.push(i, col));
   color.push("#666666");
-  map.addLayer({
-    id: "pins",
-    type: "circle",
-    source: "pins",
-    paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2.2, 12, 4, 16, 7],
-      "circle-color": color as ExpressionSpecification,
-      "circle-stroke-color": p.dark ? "#0e1318" : "#ffffff",
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 14, 1.5],
+  map.addLayer(
+    {
+      id: "pins",
+      type: "circle",
+      source: "pins",
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2, 12, 3.4, 16, 6.5],
+        "circle-color": color as ExpressionSpecification,
+        "circle-stroke-color": p.dark ? "#0e1318" : "#ffffff",
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 14, 1.5],
+      },
     },
-  });
+    "label-waterway",
+  );
   const box = input.closest<HTMLElement>("[data-pinbox]");
   if (box) box.hidden = false;
   input.checked = true;
