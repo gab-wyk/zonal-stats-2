@@ -26,7 +26,7 @@ export function protestLine(name: string, l: Living | null | undefined, meta: Ar
         : p.days < p.days_prev * 0.8 - 1
           ? `, down from ${n0(p.days_prev)} the year before`
           : "";
-  const violent = p.violent ? ` ${n0(p.violent)} turned violent.` : "";
+  const violent = p.violent ? ` Of those, ${n0(p.violent)} ${plural(p.violent, "was", "were")} violent.` : "";
   return `The news reported protests on ${n0(p.days)} ${plural(p.days, "day", "days")} within ${pm.near_km} km${where} in the last 12 months${trend}.${violent}`;
 }
 
@@ -34,9 +34,17 @@ export function blueWord(s: number): string {
   return s >= 95 ? "excellent" : s >= 80 ? "good" : s >= 50 ? "middling" : s >= 31 ? "poor" : "critical";
 }
 
+/** "City of Johannesburg" for the metro, "Bushbuckridge municipality", "Alfred Nzo district". */
+export function wsaShort(name: string): string {
+  return name
+    .replace(/\s+Metropolitan Municipality$/i, "")
+    .replace(/\s+Local Municipality$/i, " municipality")
+    .replace(/\s+District Municipality$/i, " district");
+}
+
 export function waterLine(wq: WaterQuality | null | undefined): string {
   if (!wq || wq.blue === null) return "";
-  return `${wq.wsa}, which runs the tap water, scored ${n0(wq.blue)}% on the government's Blue Drop audit (${blueWord(wq.blue)}).`;
+  return `${wsaShort(wq.wsa)}, which runs the tap water, scored ${n0(wq.blue)}% on the government's Blue Drop audit (${blueWord(wq.blue)}).`;
 }
 
 export function serviceLede(s: Station, meta: AreaMeta | null): string {
@@ -129,10 +137,18 @@ export function environmentNums(s: Station): KeyNum[] {
   return out.slice(0, 3);
 }
 
+/** "25 min", "1 h 40 min". */
+export function driveTime(min: number): string {
+  if (min < 60) return `${n0(min)} min`;
+  const h = Math.floor(min / 60);
+  const m = Math.round((min - h * 60) / 5) * 5;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
 export function commuteLine(l: Living | null | undefined): string {
   const c = l?.commute;
   if (!c?.hub) return "";
-  return `${c.hub} is about ${n0(c.min)} minutes' drive away on an empty road.`;
+  return `${c.hub} is about ${driveTime(c.min)} away by car on an empty road.`;
 }
 
 export function internetLine(l: Living | null | undefined, meta: AreaMeta | null): string {

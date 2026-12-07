@@ -5,7 +5,7 @@
  */
 import type { AreaMeta, ResidentFigures, Station } from "../lib/types";
 import { num } from "../lib/format";
-import { airWord, residentsWhere } from "../lib/living";
+import { airWord, driveTime, residentsWhere, wsaShort } from "../lib/living";
 
 interface Props {
   station: Station;
@@ -83,11 +83,13 @@ const riskWord = (v: number | null) =>
         </dl>
         <p class="small muted">
           Days with a protest reported at a place within {lm.protests.near_km} km of the area's main centre,{" "}
-          {lm.protests.from} to {lm.protests.to}. More than {num(l.protests.pct ?? 0)}% of areas had fewer;
-          the middle area had {num(lm.protests.median ?? 0)}. From {lm.protests.source}, which codes events
-          from news reports worldwide: big-city protests are better covered than rural ones, and protests
-          reported only as "in Johannesburg" or "in Durban", without a suburb, are not counted for any area.
-          The topic flag reads the article's web address, so it misses some.
+          {lm.protests.from} to {lm.protests.to}.
+          {l.protests.days > 0 &&
+            `More than ${num(l.protests.pct ?? 0)}% of areas had fewer; most had none. `}
+          From {lm.protests.source}, which codes events from news reports worldwide: big-city protests are
+          better covered than rural ones, and protests reported only as "in Johannesburg" or "in Durban",
+          without a suburb, are not counted for any area. The topic flag reads the article's web address, so
+          it misses some.
         </p>
       </section>
     )}
@@ -95,7 +97,7 @@ const riskWord = (v: number | null) =>
     {wq && (
       <section class="card" aria-labelledby="h-wq">
         <h3 id="h-wq">Tap water</h3>
-        <p class="small muted">Run by {wq.wsa}.</p>
+        <p class="small muted">Run by {wsaShort(wq.wsa)}.</p>
         <dl class="facts">
           <div>
             <dt>Blue Drop score{wqm?.blue_year ? `, ${wqm.blue_year}` : ""}</dt>
@@ -120,9 +122,9 @@ const riskWord = (v: number | null) =>
           <details>
             <summary class="small">
               {wq.systems.length} water supply {wq.systems.length === 1 ? "system" : "systems"} run by{" "}
-              {wq.wsa}
+              {wsaShort(wq.wsa)}
             </summary>
-            <ul class="small school-more">
+            <ul class="small wq-systems">
               {wq.systems.map((x) => (
                 <li>
                   {x.name}: {pct(x.score)}
@@ -201,7 +203,7 @@ const riskWord = (v: number | null) =>
               </div>
               {l.clinics.nearest && (
                 <div class="wide">
-                  <dt>Nearest mapped clinic</dt>
+                  <dt>Nearest named clinic</dt>
                   <dd>
                     {l.clinics.nearest} <span class="num muted">{km(l.clinics.nearest_km)}</span>
                   </dd>
@@ -306,7 +308,8 @@ const riskWord = (v: number | null) =>
           <dd>
             {l.commute.hub}{" "}
             <span class="num muted">
-              {num(l.commute.min)} min{l.commute.km !== null ? `, ${num(l.commute.km, 0)} km` : ""}
+              {driveTime(l.commute.min)}
+              {l.commute.km !== null ? `, ${num(l.commute.km, 0)} km` : ""}
             </span>
           </dd>
         </div>

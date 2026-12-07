@@ -741,3 +741,10 @@ tr.this td {
     columns: 3;
   }
 }
+.wq-systems {
+  padding-left: 1rem;
+  margin: 0.5rem 0;
+}
+.wq-systems li {
+  margin: 0.15rem 0;
+}

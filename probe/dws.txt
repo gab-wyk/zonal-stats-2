@@ -1,8 +1,0 @@
-https://ws.dws.gov.za/iris/releases/BDN_2023_Report.pdf 000 
-https://web.archive.org/web/2025id_/https://ws.dws.gov.za/iris/releases/BDN_2023_Report.pdf 200 18256298
-https://ws.dws.gov.za/iris/releases/BD_2023_GP_Report.pdf 000 
-https://web.archive.org/web/2025id_/https://ws.dws.gov.za/iris/releases/BD_2023_GP_Report.pdf 404 4644
-https://ugu.gov.za/wp-content/uploads/2024/09/BD_2023_GP_Report.pdf 404 440299
-https://ws.dws.gov.za/iris/releases/GDN_2022_Report.pdf 000 
-https://web.archive.org/web/2025id_/https://ws.dws.gov.za/iris/releases/GDN_2022_Report.pdf 404 4642
-https://ugu.gov.za/wp-content/uploads/2024/09/GDN_2022_Report.pdf 404 440297
