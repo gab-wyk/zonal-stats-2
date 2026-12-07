@@ -5,7 +5,8 @@ import Delta from "../../components/Delta.astro";
 import AreaAnalysis from "../../components/AreaAnalysis.astro";
 import AreaExtras from "../../components/AreaExtras.astro";
 import ProfileMap from "../../components/ProfileMap.astro";
-import Scorecard from "../../components/Scorecard.astro";
+import Glance from "../../components/Glance.astro";
+import { aroundText, schoolSummary } from "../../lib/extras";
 import Signup from "../../components/Signup.astro";
 import { getScorecard, getScorecards, verdict } from "../../lib/scores";
 import { shortLabel } from "../../lib/labels";
@@ -125,6 +126,112 @@ const alt = (ids: string[]) =>
 const saferPeers = alt((s.analysis?.peers?.areas ?? []).map((p) => p.id));
 const saferNear = alt(s.neighbours.map((n) => n.id)).filter((x) => !saferPeers.some((y) => y.id === x.id));
 const dataTo = partial ? monthLabel(partial.last_month) : latest;
+// Plain-language summaries and three key numbers per topic.
+type KeyNum = { value: string; label: string };
+const change = (c: { yoy: number | null }) =>
+  c.yoy === null
+    ? ""
+    : Math.round(c.yoy * 100) === 0
+      ? ", no change"
+      : `, ${c.yoy > 0 ? "up" : "down"} ${num(Math.abs(c.yoy * 100), 0)}%`;
+const cat = (key: string) => s.categories.find((c) => c.key === key);
+const trendWord: Record<string, string> = {
+  Steady: "Overall crime has held steady for ten years.",
+  Improving: "Overall crime has been falling.",
+  Worsening: "Overall crime has been rising.",
+  Mixed: "Overall crime is mixed: the long trend and the last year point different ways.",
+  "Rising lately": "Crime has risen over the last twelve months.",
+  "Easing lately": "Crime has eased over the last twelve months.",
+};
+const safetyLede =
+  [
+    above[0]
+      ? `The biggest problem is ${short(above[0].key).toLowerCase()}: ${num(above[0].vs_nat, 0)} times the average area, ${num(above[0].count)} cases in ${latest}.`
+      : "",
+    below.length
+      ? `${listed(below.map((c, i) => (i === 0 ? short(c.key) : short(c.key).toLowerCase())))} ${below.length > 1 ? "are" : "is"} well below the national average.`
+      : "",
+    card.direction ? (trendWord[card.direction.word] ?? "") : "",
+  ]
+    .filter(Boolean)
+    .join(" ") || verdict(s.name, card);
+const safetyNums: KeyNum[] = [
+  ...(cat("murder") ? [{ value: num(cat("murder")!.count), label: `Murders in ${latest}` }] : []),
+  ...(cat("burglary-residential")
+    ? [
+        {
+          value: num(cat("burglary-residential")!.count),
+          label: `Home burglaries${change(cat("burglary-residential")!)}`,
+        },
+      ]
+    : []),
+  ...(above[0] && above[0].key !== "burglary-residential"
+    ? [{ value: num(above[0].count), label: `${short(above[0].key)}${change(above[0])}` }]
+    : cat("carjacking")
+      ? [{ value: num(cat("carjacking")!.count), label: `Carjackings${change(cat("carjacking")!)}` }]
+      : []),
+];
+const people = s.area?.population ? num(Math.round(s.area.population / 100) * 100) : null;
+const livingLede = [
+  people ? `About ${people} people live here.` : "",
+  s.access?.length ? aroundText(s.name, s.access) : "",
+]
+  .filter(Boolean)
+  .join(" ");
+const near1 = (key: string) => s.access?.find((a) => a.key === key);
+const km = (k: number) => `${num(k, k < 10 ? 1 : 0)} km`;
+const livingNums: KeyNum[] = [
+  ...(people ? [{ value: people, label: "Residents" }] : []),
+  ...(near1("hospital")
+    ? [{ value: km(near1("hospital")!.km), label: near1("hospital")!.name || "Nearest hospital" }]
+    : []),
+  ...(near1("rail") && near1("rail")!.km <= 30
+    ? [
+        {
+          value: km(near1("rail")!.km),
+          label: /station/i.test(near1("rail")!.name)
+            ? near1("rail")!.name
+            : `${near1("rail")!.name || "Nearest"} station`,
+        },
+      ]
+    : near1("mall")
+      ? [{ value: km(near1("mall")!.km), label: near1("mall")!.name || "Nearest shopping centre" }]
+      : []),
+];
+const fin = s.municipality?.finance ?? null;
+const water = s.municipality?.services?.find((v) => v.key === "piped_water");
+const cleanRun = audit.length
+  ? audit
+      .slice()
+      .reverse()
+      .findIndex((a) => a.code !== "unqualified")
+  : -1;
+const muniName = s.municipality?.name ?? "The municipality";
+const councilLede = s.municipality
+  ? [
+      lastAudit
+        ? `${muniName}: ${
+            lastAudit.code === "unqualified" && (cleanRun === -1 || cleanRun > 1)
+              ? `${cleanRun === -1 ? audit.length : cleanRun} clean audits in a row`
+              : `${lastAudit.label.toLowerCase()} in ${lastAudit.year}`
+          }.`
+        : `${muniName}.`,
+      fin?.collection_rate !== null && fin?.collection_rate !== undefined
+        ? `It collects ${num(Math.min(fin.collection_rate, 100), 0)}% of what it bills${fin.cash_months !== null ? ` and holds ${num(fin.cash_months, 1)} months of cash` : ""}.`
+        : "",
+      water ? `${num(water.pct, 0)}% of its households have piped water.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ")
+  : "No municipality is linked to this area yet.";
+const councilNums: KeyNum[] = [
+  ...(water ? [{ value: `${num(water.pct, 0)}%`, label: "Homes with piped water" }] : []),
+  ...(fin?.collection_rate !== null && fin?.collection_rate !== undefined
+    ? [{ value: `${num(Math.min(fin.collection_rate, 100), 0)}%`, label: `Of bills collected, ${fin.year}` }]
+    : []),
+  ...(lastAudit ? [{ value: lastAudit.label, label: `Audit, ${lastAudit.year}` }] : []),
+];
+
 const embedCode = `<iframe src="${new URL(`${areaUrl(s.id)}embed/`, Astro.site).href}" title="${s.name} area scorecard by za-stats" width="100%" height="460" style="border:0;max-width:640px" loading="lazy"></iframe>`;
 const verdictText = verdict(s.name, card);
 const faq = areaFaq(s, card, placesNear ? [] : placeNames, latest, meta.station_count, areaMeta);
@@ -167,42 +274,36 @@ const jsonLd = {
   description={description}
   jsonLd={jsonLd}
 >
-  <header class="area-hero">
+  <header class="area-top">
     <nav aria-label="Breadcrumb" class="small muted crumbs">
       <a href={url("province/")}>Provinces</a> › <a href={provinceUrl(slug(s.province))}>{s.province}</a> ›{" "}
       {s.district}
     </nav>
     <h1>{s.name}</h1>
-    <p class="small muted area-where">
-      {s.district}, {s.province}
-      {s.aliases.length > 0 && <>. Formerly {s.aliases.map(titleCase).join(", ")}</>}
-    </p>
     {placeNames.length > 0 && (
-      <p class="places">
-        {`${placesNear ? "Around" : "Takes in"} ${
+      <p class="muted area-places">
+        {`${placesNear ? "Around" : "Includes"} ${
           placeNames.length > 6
             ? `${placeNames.slice(0, 6).join(", ")} and ${placeNames.length - 6} more places`
             : listed(placeNames)
-        }.`}
+        }`}
+        {s.aliases.length > 0 && <>. Formerly {s.aliases.map(titleCase).join(", ")}</>}
       </p>
     )}
-    <p class="verdict-line">{verdictText}</p>
-    <p class="small muted freshness">
-      Crime data to {dataTo} · SAPS releases new figures every quarter · free, no sign-up
-    </p>
+    <p class="area-verdict">{verdictText}</p>
     <div class="actions no-print" role="group" aria-label="Area actions">
       <button
         type="button"
-        class="btn"
+        class="btn primary"
         data-save={s.id}
         data-name={s.name}
         data-where={`${s.district}, ${s.province}`}
         aria-pressed="false"
         hidden
       >
-        <span aria-hidden="true">☆</span> <span class="label">Save area</span>
+        <span class="label">Save area</span>
       </button>
-      <a class="btn primary" href={`${areaUrl(s.id)}report/`}>
+      <a class="btn" href={`${areaUrl(s.id)}report/`}>
         Area report (PDF)
       </a>
       <a class="btn" href={`${url("compare/")}?ids=${encodeURIComponent(s.id)}`}>
@@ -212,38 +313,10 @@ const jsonLd = {
         <span class="label">Share</span>
       </button>
     </div>
+    <p class="small muted">Crime data to {dataTo}. Free, no sign-up.</p>
   </header>
 
-  <Scorecard card={card} explain />
-  {(above.length > 0 || below.length > 0) && (
-    <div class="standouts">
-      {above.length > 0 && (
-        <div>
-          <h2 class="standouts-h">Higher than usual here</h2>
-          <ul class="chips">
-            {above.map((c) => (
-              <li class="chip chip-up">
-                {short(c.key)} <b class="num">{num(c.vs_nat, 1)}×</b>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {below.length > 0 && (
-        <div>
-          <h2 class="standouts-h">Lower than usual here</h2>
-          <ul class="chips">
-            {below.map((c) => (
-              <li class="chip chip-down">
-                {short(c.key)} <b class="num">{num(c.vs_nat, 2)}×</b>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <p class="small muted">Recorded crimes against the average South African area, {latest}.</p>
-    </div>
-  )}
+  <Glance station={s} card={card} />
   {card.visitorCaveat && (
     <p class="small muted caveat">
       {s.name} draws many visitors, workers and shoppers. Crime is counted per resident, so it reads higher
@@ -260,463 +333,534 @@ const jsonLd = {
     pinLabels={s.amenities ? amenityLabels.map((c) => c.label) : []}
   />
 
-  <nav class="section-nav no-print" aria-label="On this page">
-    <a href="#h-analysis">Safety</a>
-    <a href="#profile">Living here</a>
-    <a href="#h-gov">Local government</a>
-    <a href="#crime-detail">Crime detail</a>
-    {faq.length > 0 && <a href="#questions">Questions</a>}
-  </nav>
+  <section class="topic" aria-labelledby="h-safety">
+    <h2 id="h-safety">Safety</h2>
+    <p class="topic-lede">{safetyLede}</p>
+    {safetyNums.length > 0 && (
+      <ul class="key-nums">
+        {safetyNums.map((k) => (
+          <li>
+            <b class="num">{k.value}</b>
+            <span>{k.label}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+    <details class="more" data-charts>
+      <summary>Every crime, the ten-year trend and how {s.name} compares</summary>
+      <div class="more-body">
+        <AreaAnalysis station={s} />
+        <section class="card" aria-label="Safety tier" style="margin-top:1rem">
+          <h3 style="margin-top:0">Safety tier</h3>
+          <p>
+            {tier ? (
+              <>
+                Safety tier <TierBadge tier={s.tier} score={s.score} />: more violent and serious crime per
+                resident than {s.score}% of areas
+                {s.score_rate !== null && ` (a severity-weighted ${num(s.score_rate)} per 100,000 residents)`}
+                . {s.nat_rank !== null && `#${num(s.nat_rank)} of ${num(s.nat_total)} by raw volume.`}
+              </>
+            ) : (
+              "This area is too new to be scored."
+            )}
+            {partial && s.partial && (
+              <>
+                {" "}
+                So far in {partial.year} ({partialRange}): {num(s.partial.total)},{" "}
+                <Delta change={s.partial.change} against={partialPrevRange} /> on {partialPrevRange}.
+              </>
+            )}
+          </p>
+          <p class="small muted">
+            The tier weights murder ×5, attempted murder and rape ×3, armed robbery ×2 and serious assault and
+            burglary ×1, per resident, smoothed for small populations. Busy centres that draw many visitors
+            score higher than their residents alone would suggest.
+          </p>
+        </section>
 
-  <AreaAnalysis station={s} />
+        <h3 id="crime-detail">Crime in detail</h3>
+        <div class="card">
+          <h3>Trend since {meta.years[0]}</h3>
+          <div class="legend" aria-hidden="true">
+            <span style="--swatch: var(--series-1)">{s.name}</span>
+            <span style="--swatch: var(--series-muted)">{s.province} average per area</span>
+          </div>
+          <div class="chart-box">
+            <canvas
+              id="trend"
+              role="img"
+              aria-label={`Line chart of yearly serious crimes in ${s.name}, ${meta.years[0]} to ${latest}, with the ${s.province} average per area. The same figures are in the table below.`}
+            ></canvas>
+          </div>
+          {s.peak && (
+            <p class="small muted" style="margin-top:.75rem">
+              Peak: {num(s.peak.total)} in {s.peak.year}. {latest} is {pct(s.change_window)} on{" "}
+              {meta.trend_window[0]}.
+            </p>
+          )}
+          <details>
+            <summary>Show the figures as a table</summary>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Year</th>
+                    <th class="r">{s.name}</th>
+                    <th class="r">{s.province} average</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {meta.years.map((y, i) => (
+                    <tr>
+                      <td>{y}</td>
+                      <td class="r num">{num(s.series[i])}</td>
+                      <td class="r num">{num(provAvg[i])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
 
-  <h2 id="profile">The area</h2>
-  <div class="profile-grid">
-    <section class="card" aria-labelledby="h-people">
-      <h2 id="h-people">People and place</h2>
-      <dl class="facts">
-        <div>
-          <dt>Residents</dt>
-          <dd class="num">{s.area?.population ? num(Math.round(s.area.population / 100) * 100) : "–"}</dd>
-        </div>
-        <div>
-          <dt>Area{approximate ? " (approx.)" : ""}</dt>
-          <dd class="num">
-            {s.area?.area_km2 !== null && s.area?.area_km2 !== undefined
-              ? `${num(s.area.area_km2, s.area.area_km2 < 100 ? 1 : 0)} km²`
-              : "–"}
-          </dd>
-        </div>
-        <div>
-          <dt>People per km²</dt>
-          <dd class="num">
-            {s.area?.density !== null && s.area?.density !== undefined ? num(s.area.density) : "–"}
-          </dd>
-        </div>
-        {placeNames.length > 0 && (
-          <div class="wide">
-            <dt>{placesNear ? "Nearest towns and villages" : "Towns and suburbs"}</dt>
-            <dd>{placeNames.join(", ")}</dd>
+        {s.monthly && (
+          <div class="card" style="margin-top:1rem">
+            <h3>Month by month</h3>
+            <p class="small muted">
+              Serious crimes recorded each month (quarterly SAPS releases, preliminary).
+            </p>
+            <div class="chart-box">
+              <canvas
+                id="monthly"
+                role="img"
+                aria-label={`Bar chart of monthly serious crimes in ${s.name} over the last two years.`}
+              />
+            </div>
           </div>
         )}
-        <div>
-          <dt>{s.district} population</dt>
-          <dd class="num">{s.rates ? num(s.rates.district_population) : "–"}</dd>
-        </div>
-      </dl>
-      <p class="small muted">
-        {areaMeta?.population
-          ? `Residents and area: Census ${areaMeta.population.year} (Stats SA).`
-          : "No population figure for this area yet."}
-      </p>
-    </section>
 
-    <section class="card" aria-labelledby="h-amenities">
-      <h2 id="h-amenities">Everyday amenities</h2>
-      {s.amenities ? (
-        <>
+        <div class="card" style="margin-top:1rem">
+          <h3>Crime by category, {latest}</h3>
           <p class="small muted">
-            Mapped in OpenStreetMap: inside the area, and within {areaMeta?.amenities?.near_km} km of its main
-            centre.
+            Compared with the average area in South Africa. The line marks the national average (1×).
           </p>
-          <ul class="amen-list">
-            {amenityRows.map((r) => (
-              <li>
-                <span class="dot" style={`background:${r.color}`} aria-hidden="true" />
-                {r.label}
-                <b class="num">{num(r.counts?.in_area ?? 0)}</b>
-                <span class="small muted num" style="min-width:4.5rem;text-align:right">
-                  {num(r.counts?.near ?? 0)} nearby
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p class="small muted">
-            {num(amenityTotal)} places in all. OpenStreetMap is volunteer-made: coverage is good in cities and
-            thin in some rural areas, so a low count can mean "not mapped yet". © OpenStreetMap contributors (
-            {areaMeta?.amenities?.license}).
-          </p>
-        </>
-      ) : (
-        <p class="muted">
-          Schools, clinics, food shops, transport stops and parks from OpenStreetMap arrive with the next
-          area-data refresh.
-        </p>
-      )}
-    </section>
-
-    <section class="card" aria-labelledby="h-lights">
-      <h2 id="h-lights">Night-time activity</h2>
-      {lights && meta.nightlights ? (
-        <>
-          <p class="small muted">
-            Satellite-measured light at night, a good proxy for how built-up, busy and lit an area is.
-          </p>
-          <dl class="facts">
-            <div>
-              <dt>Brighter than</dt>
-              <dd class="num">{lights.percentile_5km}% of areas</dd>
-            </div>
-            <div>
-              <dt>Lit land within 1 km</dt>
-              <dd class="num">{pct(lights.lit_share_1km, 0).replace("+", "")}</dd>
-            </div>
-            <div>
-              <dt>Lit land within 5 km</dt>
-              <dd class="num">{pct(lights.lit_share_5km, 0).replace("+", "")}</dd>
-            </div>
-          </dl>
-          <p class="small muted">
-            {lights.year} composite, MindEarth SUPR-NTL ({meta.nightlights.license}). Measured around the
-            area's main centre.
-          </p>
-        </>
-      ) : (
-        <p class="muted">No night-light figure for this area.</p>
-      )}
-    </section>
-
-    <section class="card" aria-labelledby="h-gov">
-      <h2 id="h-gov">Local government</h2>
-      {s.municipality && (
-        <p>
-          Municipality: <strong>{s.municipality.name ?? `code ${s.municipality.code}`}</strong>
-          {s.municipality.name && <span class="muted small"> ({s.municipality.code})</span>}
-        </p>
-      )}
-      {lastAudit && (
-        <p>
-          Auditor-General, {lastAudit.year}: <strong>{lastAudit.label}</strong>
-          {audit.length > 1 && (
-            <span class="small muted">
-              {" "}
-              (earlier:{" "}
-              {audit
-                .slice(0, -1)
-                .reverse()
-                .map((a) => `${a.year} ${a.label.toLowerCase()}`)
-                .join("; ")}
-              )
-            </span>
-          )}
-        </p>
-      )}
-      {s.electoral ? (
-        <table>
-          <thead>
-            <tr>
-              <th>Ward election</th>
-              <th class="r">Turnout</th>
-              <th>Leading party</th>
-              <th>Ward seat</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...s.electoral.results].reverse().map((r) => (
-              <tr>
-                <td>
-                  {r.year} {r.election === "local" ? "local" : "national"}
-                </td>
-                <td class="r num">{num(r.turnout_pct, 1)}%</td>
-                <td>
-                  {r.top_party} ({num(r.top_party_share_pct, 1)}%)
-                </td>
-                <td>{r.ward_winner ?? "–"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p class="muted">No ward is linked to this area yet.</p>
-      )}
-      <p class="small muted" style="margin-top:.5rem">
-        {s.electoral
-          ? `IEC results for the ward at the area's main centre (ward ${s.electoral.ward_id} since the ${s.electoral.results.at(-1)?.year} election; wards are redrawn before each local election). Local elections: leading party on the party (PR) ballot; national elections: national ballot. `
-          : ""}
-        {areaMeta?.municipal
-          ? `Audit outcomes: ${areaMeta.municipal.source}.`
-          : "Audit outcomes (Municipal Money) arrive with the next area-data refresh."}
-      </p>
-    </section>
-    <AreaExtras station={s} areaMeta={areaMeta} />
-  </div>
-
-  <section class="card" aria-labelledby="h-safety" style="margin-top:1rem">
-    <h2 id="h-safety" style="margin-top:0">
-      Safety
-    </h2>
-    <p>
-      {tier ? (
-        <>
-          Safety tier <TierBadge tier={s.tier} score={s.score} />: more violent and serious crime per resident
-          than {s.score}% of areas
-          {s.score_rate !== null && ` (a severity-weighted ${num(s.score_rate)} per 100,000 residents)`}.{" "}
-          {s.nat_rank !== null && `#${num(s.nat_rank)} of ${num(s.nat_total)} by raw volume.`}
-        </>
-      ) : (
-        "This area is too new to be scored."
-      )}
-      {partial && s.partial && (
-        <>
-          {" "}
-          So far in {partial.year} ({partialRange}): {num(s.partial.total)},{" "}
-          <Delta change={s.partial.change} against={partialPrevRange} /> on {partialPrevRange}.
-        </>
-      )}
-    </p>
-    <p class="small muted">
-      The tier weights murder ×5, attempted murder and rape ×3, armed robbery ×2 and serious assault and
-      burglary ×1, per resident, smoothed for small populations. Busy centres that draw many visitors score
-      higher than their residents alone would suggest.
-    </p>
-    <div class="no-print">
-      <a class="btn" href={`${url("compare/")}?ids=${encodeURIComponent(s.id)}`}>
-        Compare with other areas
-      </a>
-    </div>
-  </section>
-
-  {s.neighbours.length > 0 && (
-    <section class="card" aria-labelledby="h-neighbours" style="margin-top:1rem">
-      <h2 id="h-neighbours" style="margin-top:0">
-        Neighbouring areas
-      </h2>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
-        <table>
-          <thead>
-            <tr>
-              <th>Area</th>
-              <th class="r">Night-time activity</th>
-              <th>Safety tier</th>
-              <th class="r">People per km²</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row" style="color:var(--ink)">
-                {s.name} (this area)
-              </th>
-              <td class="r num">
-                {lights?.percentile_5km !== undefined && lights?.percentile_5km !== null
-                  ? `Top ${100 - lights.percentile_5km}%`
-                  : "–"}
-              </td>
-              <td>
-                <TierBadge tier={s.tier} />
-              </td>
-              <td class="r num">{num(s.area?.density)}</td>
-            </tr>
-            {s.neighbours.map((n) => (
-              <tr>
-                <td>
-                  <a href={areaUrl(n.id)}>{n.name}</a>
-                </td>
-                <td class="r num">{n.lights_pct !== null ? `Top ${100 - n.lights_pct}%` : "–"}</td>
-                <td>
-                  <TierBadge tier={n.tier} />
-                </td>
-                <td class="r num">{num(n.density)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )}
-
-  <h2 id="crime-detail">Crime in detail</h2>
-  <div class="card">
-    <h3>Trend since {meta.years[0]}</h3>
-    <div class="legend" aria-hidden="true">
-      <span style="--swatch: var(--series-1)">{s.name}</span>
-      <span style="--swatch: var(--series-muted)">{s.province} average per area</span>
-    </div>
-    <div class="chart-box">
-      <canvas
-        id="trend"
-        role="img"
-        aria-label={`Line chart of yearly serious crimes in ${s.name}, ${meta.years[0]} to ${latest}, with the ${s.province} average per area. The same figures are in the table below.`}
-      ></canvas>
-    </div>
-    {s.peak && (
-      <p class="small muted" style="margin-top:.75rem">
-        Peak: {num(s.peak.total)} in {s.peak.year}. {latest} is {pct(s.change_window)} on{" "}
-        {meta.trend_window[0]}.
-      </p>
-    )}
-    <details>
-      <summary>Show the figures as a table</summary>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
-        <table>
-          <thead>
-            <tr>
-              <th>Year</th>
-              <th class="r">{s.name}</th>
-              <th class="r">{s.province} average</th>
-            </tr>
-          </thead>
-          <tbody>
-            {meta.years.map((y, i) => (
-              <tr>
-                <td>{y}</td>
-                <td class="r num">{num(s.series[i])}</td>
-                <td class="r num">{num(provAvg[i])}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  </div>
-
-  {s.monthly && (
-    <div class="card" style="margin-top:1rem">
-      <h3>Month by month</h3>
-      <p class="small muted">Serious crimes recorded each month (quarterly SAPS releases, preliminary).</p>
-      <div class="chart-box">
-        <canvas
-          id="monthly"
-          role="img"
-          aria-label={`Bar chart of monthly serious crimes in ${s.name} over the last two years.`}
-        />
-      </div>
-    </div>
-  )}
-
-  <div class="card" style="margin-top:1rem">
-    <h3>Crime by category, {latest}</h3>
-    <p class="small muted">
-      Compared with the average area in South Africa. The line marks the national average (1×).
-    </p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
-      <table>
-        <thead>
-          <tr>
-            <th>Category</th>
-            <th class="r">{latest}</th>
-            <th class="r">Change</th>
-            <th>vs national average</th>
-            <th class="r">Rank</th>
-            {partial && <th class="r">{partialRange}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {headline.map((c) => (
-            <tr>
-              <th scope="row" style="color:var(--ink);font-weight:500">
-                {categoryLabel(c.key)}
-              </th>
-              <td class="r num">{num(c.count)}</td>
-              <td class="r">
-                <Delta change={c.yoy} against={prevLabel} />
-              </td>
-              <td>
-                <div style="display:flex;gap:.5rem;align-items:center">
-                  <div class="bar-track" style="flex:1">
-                    <div
-                      class="bar-fill"
-                      style={`width:${Math.min(100, ((c.vs_nat ?? 0) / maxRatio) * 100)}%`}
-                    />
-                    <div class="bar-ref" style={`left:${(1 / maxRatio) * 100}%`} />
-                  </div>
-                  <span class="num small" style="min-width:3.2rem;text-align:right">
-                    {c.vs_nat !== null ? `${num(c.vs_nat, 1)}×` : "–"}
-                  </span>
-                </div>
-              </td>
-              <td class="r num small">{c.nat_rank !== null ? `#${num(c.nat_rank)}` : "–"}</td>
-              {partial && <td class="r num">{num(c.partial)}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    <details style="margin-top:1rem">
-      <summary>All {s.categories.length} SAPS categories</summary>
-      {groups.map((g) => (
-        <>
-          <h3 style="margin-top:1rem">{g.label}</h3>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
             <table>
               <thead>
                 <tr>
                   <th>Category</th>
-                  <th class="r">{prevLabel}</th>
                   <th class="r">{latest}</th>
                   <th class="r">Change</th>
-                  <th class="r">Area avg (SA)</th>
+                  <th>vs national average</th>
+                  <th class="r">Rank</th>
+                  {partial && <th class="r">{partialRange}</th>}
                 </tr>
               </thead>
               <tbody>
-                {g.rows.map((c) => (
+                {headline.map((c) => (
                   <tr>
-                    <td>{categoryLabel(c.key)}</td>
-                    <td class="r num">{num(c.prev)}</td>
+                    <th scope="row" style="color:var(--ink);font-weight:500">
+                      {categoryLabel(c.key)}
+                    </th>
                     <td class="r num">{num(c.count)}</td>
                     <td class="r">
-                      <Delta change={c.yoy} />
+                      <Delta change={c.yoy} against={prevLabel} />
                     </td>
-                    <td class="r num">{num(c.nat_avg, 1)}</td>
+                    <td>
+                      <div style="display:flex;gap:.5rem;align-items:center">
+                        <div class="bar-track" style="flex:1">
+                          <div
+                            class="bar-fill"
+                            style={`width:${Math.min(100, ((c.vs_nat ?? 0) / maxRatio) * 100)}%`}
+                          />
+                          <div class="bar-ref" style={`left:${(1 / maxRatio) * 100}%`} />
+                        </div>
+                        <span class="num small" style="min-width:3.2rem;text-align:right">
+                          {c.vs_nat !== null ? `${num(c.vs_nat, 1)}×` : "–"}
+                        </span>
+                      </div>
+                    </td>
+                    <td class="r num small">{c.nat_rank !== null ? `#${num(c.nat_rank)}` : "–"}</td>
+                    {partial && <td class="r num">{num(c.partial)}</td>}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </>
-      ))}
-    </details>
-  </div>
-
-  <div class="grid grid-2" style="margin-top:1rem">
-    {s.rates && (
-      <div class="card">
-        <h3>Crime per 100,000 people</h3>
-        <p class="small muted">
-          For the wider {s.district} ({num(s.rates.district_population)} people), its province and the
-          country.
-        </p>
-        <table>
-          <tbody>
-            <tr>
-              <td>{s.district}</td>
-              <td class="r num">{num(s.rates.district_rate)}</td>
-            </tr>
-            <tr>
-              <td>{s.province}</td>
-              <td class="r num">{num(s.rates.province_rate)}</td>
-            </tr>
-            <tr>
-              <td>South Africa</td>
-              <td class="r num">{num(s.rates.national_rate)}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="small muted" style="margin-top:.5rem">
-          {ordinal(s.rates.district_rank)} highest of {s.rates.district_count} districts. Source:{" "}
-          {s.rates.population_source}.
-        </p>
-      </div>
-    )}
-    {s.neighbours.length === 0 && near.length > 0 && (
-      <div class="card">
-        <h3>Nearby areas</h3>
-        <table>
-          <tbody>
-            {near.map((n) => (
-              <tr>
-                <td>
-                  <a href={areaUrl(n.item.id)}>{n.item.name}</a>
-                </td>
-                <td>
-                  <TierBadge tier={n.item.tier} />
-                </td>
-              </tr>
+          <details style="margin-top:1rem">
+            <summary>All {s.categories.length} SAPS categories</summary>
+            {groups.map((g) => (
+              <>
+                <h3 style="margin-top:1rem">{g.label}</h3>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Category</th>
+                        <th class="r">{prevLabel}</th>
+                        <th class="r">{latest}</th>
+                        <th class="r">Change</th>
+                        <th class="r">Area avg (SA)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {g.rows.map((c) => (
+                        <tr>
+                          <td>{categoryLabel(c.key)}</td>
+                          <td class="r num">{num(c.prev)}</td>
+                          <td class="r num">{num(c.count)}</td>
+                          <td class="r">
+                            <Delta change={c.yoy} />
+                          </td>
+                          <td class="r num">{num(c.nat_avg, 1)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ))}
-          </tbody>
-        </table>
+          </details>
+        </div>
+
+        <div class="grid grid-2" style="margin-top:1rem">
+          {s.rates && (
+            <div class="card">
+              <h3>Crime per 100,000 people</h3>
+              <p class="small muted">
+                For the wider {s.district} ({num(s.rates.district_population)} people), its province and the
+                country.
+              </p>
+              <table>
+                <tbody>
+                  <tr>
+                    <td>{s.district}</td>
+                    <td class="r num">{num(s.rates.district_rate)}</td>
+                  </tr>
+                  <tr>
+                    <td>{s.province}</td>
+                    <td class="r num">{num(s.rates.province_rate)}</td>
+                  </tr>
+                  <tr>
+                    <td>South Africa</td>
+                    <td class="r num">{num(s.rates.national_rate)}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="small muted" style="margin-top:.5rem">
+                {ordinal(s.rates.district_rank)} highest of {s.rates.district_count} districts. Source:{" "}
+                {s.rates.population_source}.
+              </p>
+            </div>
+          )}
+          {s.neighbours.length === 0 && near.length > 0 && (
+            <div class="card">
+              <h3>Nearby areas</h3>
+              <table>
+                <tbody>
+                  {near.map((n) => (
+                    <tr>
+                      <td>
+                        <a href={areaUrl(n.item.id)}>{n.item.name}</a>
+                      </td>
+                      <td>
+                        <TierBadge tier={n.item.tier} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {s.neighbours.length > 0 && (
+          <section class="card" aria-label="Neighbouring areas" style="margin-top:1rem">
+            <h3 style="margin-top:0">Neighbouring areas</h3>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Area</th>
+                    <th class="r">Night-time activity</th>
+                    <th>Safety tier</th>
+                    <th class="r">People per km²</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row" style="color:var(--ink)">
+                      {s.name} (this area)
+                    </th>
+                    <td class="r num">
+                      {lights?.percentile_5km !== undefined && lights?.percentile_5km !== null
+                        ? `Top ${100 - lights.percentile_5km}%`
+                        : "–"}
+                    </td>
+                    <td>
+                      <TierBadge tier={s.tier} />
+                    </td>
+                    <td class="r num">{num(s.area?.density)}</td>
+                  </tr>
+                  {s.neighbours.map((n) => (
+                    <tr>
+                      <td>
+                        <a href={areaUrl(n.id)}>{n.name}</a>
+                      </td>
+                      <td class="r num">{n.lights_pct !== null ? `Top ${100 - n.lights_pct}%` : "–"}</td>
+                      <td>
+                        <TierBadge tier={n.tier} />
+                      </td>
+                      <td class="r num">{num(n.density)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </div>
+    </details>
+  </section>
+
+  {s.schools && (
+    <section class="topic" aria-labelledby="h-schools">
+      <h2 id="h-schools">Schools</h2>
+      <p class="topic-lede">{schoolSummary(s.name, s.schools, areaMeta?.schools)}</p>
+      <ul class="key-nums">
+        <li>
+          <b class="num">{num(s.schools.count)}</b>
+          <span>Schools in the area</span>
+        </li>
+        <li>
+          <b class="num">
+            {s.schools.matric?.pct !== null && s.schools.matric?.pct !== undefined
+              ? `${num(s.schools.matric.pct, 0)}%`
+              : "–"}
+          </b>
+          <span>Matric pass, {areaMeta?.schools?.nsc_year ?? ""}</span>
+        </li>
+        <li>
+          <b class="num">{num(s.schools.learners)}</b>
+          <span>Learners</span>
+        </li>
+      </ul>
+      <details class="more">
+        <summary>All {num(s.schools.count)} schools</summary>
+        <div class="more-body">
+          <AreaExtras station={s} areaMeta={areaMeta} part="schools" />
+        </div>
+      </details>
+    </section>
+  )}
+
+  <section class="topic" aria-labelledby="h-living">
+    <h2 id="h-living">Living here</h2>
+    <p class="topic-lede">{livingLede}</p>
+    {livingNums.length > 0 && (
+      <ul class="key-nums">
+        {livingNums.map((k) => (
+          <li>
+            <b class="num">{k.value}</b>
+            <span>{k.label}</span>
+          </li>
+        ))}
+      </ul>
     )}
-  </div>
+    <details class="more">
+      <summary>Shops, clinics, transport, people and night-time activity</summary>
+      <div class="more-body profile-grid">
+        <section class="card" aria-label="People and place">
+          <h3>People and place</h3>
+          <dl class="facts">
+            <div>
+              <dt>Residents</dt>
+              <dd class="num">{s.area?.population ? num(Math.round(s.area.population / 100) * 100) : "–"}</dd>
+            </div>
+            <div>
+              <dt>Area{approximate ? " (approx.)" : ""}</dt>
+              <dd class="num">
+                {s.area?.area_km2 !== null && s.area?.area_km2 !== undefined
+                  ? `${num(s.area.area_km2, s.area.area_km2 < 100 ? 1 : 0)} km²`
+                  : "–"}
+              </dd>
+            </div>
+            <div>
+              <dt>People per km²</dt>
+              <dd class="num">
+                {s.area?.density !== null && s.area?.density !== undefined ? num(s.area.density) : "–"}
+              </dd>
+            </div>
+            {placeNames.length > 0 && (
+              <div class="wide">
+                <dt>{placesNear ? "Nearest towns and villages" : "Towns and suburbs"}</dt>
+                <dd>{placeNames.join(", ")}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{s.district} population</dt>
+              <dd class="num">{s.rates ? num(s.rates.district_population) : "–"}</dd>
+            </div>
+          </dl>
+          <p class="small muted">
+            {areaMeta?.population
+              ? `Residents and area: Census ${areaMeta.population.year} (Stats SA).`
+              : "No population figure for this area yet."}
+          </p>
+        </section>
+
+        <section class="card" aria-label="Everyday amenities">
+          <h3>Everyday amenities</h3>
+          {s.amenities ? (
+            <>
+              <p class="small muted">
+                Mapped in OpenStreetMap: inside the area, and within {areaMeta?.amenities?.near_km} km of its
+                main centre.
+              </p>
+              <ul class="amen-list">
+                {amenityRows.map((r) => (
+                  <li>
+                    <span class="dot" style={`background:${r.color}`} aria-hidden="true" />
+                    {r.label}
+                    <b class="num">{num(r.counts?.in_area ?? 0)}</b>
+                    <span class="small muted num" style="min-width:4.5rem;text-align:right">
+                      {num(r.counts?.near ?? 0)} nearby
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p class="small muted">
+                {num(amenityTotal)} places in all. OpenStreetMap is volunteer-made: coverage is good in cities
+                and thin in some rural areas, so a low count can mean "not mapped yet". © OpenStreetMap
+                contributors ({areaMeta?.amenities?.license}).
+              </p>
+            </>
+          ) : (
+            <p class="muted">
+              Schools, clinics, food shops, transport stops and parks from OpenStreetMap arrive with the next
+              area-data refresh.
+            </p>
+          )}
+        </section>
+
+        <section class="card" aria-label="Night-time activity">
+          <h3>Night-time activity</h3>
+          {lights && meta.nightlights ? (
+            <>
+              <p class="small muted">
+                Satellite-measured light at night, a good proxy for how built-up, busy and lit an area is.
+              </p>
+              <dl class="facts">
+                <div>
+                  <dt>Brighter than</dt>
+                  <dd class="num">{lights.percentile_5km}% of areas</dd>
+                </div>
+                <div>
+                  <dt>Lit land within 1 km</dt>
+                  <dd class="num">{pct(lights.lit_share_1km, 0).replace("+", "")}</dd>
+                </div>
+                <div>
+                  <dt>Lit land within 5 km</dt>
+                  <dd class="num">{pct(lights.lit_share_5km, 0).replace("+", "")}</dd>
+                </div>
+              </dl>
+              <p class="small muted">
+                {lights.year} composite, MindEarth SUPR-NTL ({meta.nightlights.license}). Measured around the
+                area's main centre.
+              </p>
+            </>
+          ) : (
+            <p class="muted">No night-light figure for this area.</p>
+          )}
+        </section>
+
+        <AreaExtras station={s} areaMeta={areaMeta} part="access" />
+      </div>
+    </details>
+  </section>
+
+  <section class="topic" aria-labelledby="h-council">
+    <h2 id="h-council">Council and services</h2>
+    <p class="topic-lede">{councilLede}</p>
+    {councilNums.length > 0 && (
+      <ul class="key-nums">
+        {councilNums.map((k) => (
+          <li>
+            <b class="num">{k.value}</b>
+            <span>{k.label}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+    <details class="more">
+      <summary>Water, power, finances and election results</summary>
+      <div class="more-body profile-grid">
+        <AreaExtras station={s} areaMeta={areaMeta} part="services" />
+        <section class="card" aria-label="Local government">
+          <h3>Local government</h3>
+          {s.municipality && (
+            <p>
+              Municipality: <strong>{s.municipality.name ?? `code ${s.municipality.code}`}</strong>
+              {s.municipality.name && <span class="muted small"> ({s.municipality.code})</span>}
+            </p>
+          )}
+          {lastAudit && (
+            <p>
+              Auditor-General, {lastAudit.year}: <strong>{lastAudit.label}</strong>
+              {audit.length > 1 && (
+                <span class="small muted">
+                  {" "}
+                  (earlier:{" "}
+                  {audit
+                    .slice(0, -1)
+                    .reverse()
+                    .map((a) => `${a.year} ${a.label.toLowerCase()}`)
+                    .join("; ")}
+                  )
+                </span>
+              )}
+            </p>
+          )}
+          {s.electoral ? (
+            <table>
+              <thead>
+                <tr>
+                  <th>Ward election</th>
+                  <th class="r">Turnout</th>
+                  <th>Leading party</th>
+                  <th>Ward seat</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...s.electoral.results].reverse().map((r) => (
+                  <tr>
+                    <td>
+                      {r.year} {r.election === "local" ? "local" : "national"}
+                    </td>
+                    <td class="r num">{num(r.turnout_pct, 1)}%</td>
+                    <td>
+                      {r.top_party} ({num(r.top_party_share_pct, 1)}%)
+                    </td>
+                    <td>{r.ward_winner ?? "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p class="muted">No ward is linked to this area yet.</p>
+          )}
+          <p class="small muted" style="margin-top:.5rem">
+            {s.electoral
+              ? `IEC results for the ward at the area's main centre (ward ${s.electoral.ward_id} since the ${s.electoral.results.at(-1)?.year} election; wards are redrawn before each local election). Local elections: leading party on the party (PR) ballot; national elections: national ballot. `
+              : ""}
+            {areaMeta?.municipal
+              ? `Audit outcomes: ${areaMeta.municipal.source}.`
+              : "Audit outcomes (Municipal Money) arrive with the next area-data refresh."}
+          </p>
+        </section>
+      </div>
+    </details>
+  </section>
 
   {(saferPeers.length > 0 || saferNear.length > 0) && (
     <section aria-labelledby="h-alts" class="alts">

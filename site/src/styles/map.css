@@ -406,20 +406,6 @@
   font-size: 0.68rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  .zmap .maplibregl-ctrl-group button .maplibregl-ctrl-icon,
-  .zmap-home {
-    filter: invert(1);
-  }
-  .zmap .maplibregl-ctrl-attrib {
-    background: rgba(20, 26, 32, 0.75);
-    color: #ccc;
-  }
-  .zmap .maplibregl-ctrl-attrib a {
-    color: #ddd;
-  }
-}
-
 /* Phones: the key and card move under the map instead of covering it. */
 @media (max-width: 640px) {
   .zmap {
