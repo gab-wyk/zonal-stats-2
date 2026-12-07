@@ -10,6 +10,10 @@ amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses 
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)
 municipal  Auditor-General outcomes per municipality (Municipal Money)
 elections  local election results per station ward (IEC)
+schools    schools per area and their matric results (Department of Basic Education; needs areas)
+access     distance to the nearest train station, hospital, mall, university, airport and beach (OSM)
+census-muni  Census 2022 services, housing and education per municipality (Stats SA factsheet)
+munifinance  collection rate, cash coverage and wasteful spending per municipality (Municipal Money)
 check      run sanity checks on the canonical tables
 """
 
@@ -114,6 +118,34 @@ def cmd_elections(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schools(args: argparse.Namespace) -> int:
+    from . import schools
+
+    print(json.dumps(schools.run(args.out, args.raw), indent=2))
+    return 0
+
+
+def cmd_access(args: argparse.Namespace) -> int:
+    from . import access
+
+    print(json.dumps(access.run(args.out, args.raw), indent=2, default=str))
+    return 0
+
+
+def cmd_census_muni(args: argparse.Namespace) -> int:
+    from . import census_muni
+
+    print(json.dumps(census_muni.run(args.out, args.raw), indent=2))
+    return 0
+
+
+def cmd_munifinance(args: argparse.Namespace) -> int:
+    from . import munifinance
+
+    print(json.dumps(munifinance.run(args.out), indent=2, default=str))
+    return 0
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     problems = checks.run(ingest.Canonical.load(args.out))
     for p in problems:
@@ -167,6 +199,14 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("elections")
     p.add_argument("--years", type=int, nargs="*", help="local election years (default: all known)")
     p.set_defaults(func=cmd_elections)
+
+    for name, func in (("schools", cmd_schools), ("access", cmd_access), ("census-muni", cmd_census_muni)):
+        p = sub.add_parser(name)
+        p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+        p.set_defaults(func=func)
+
+    p = sub.add_parser("munifinance")
+    p.set_defaults(func=cmd_munifinance)
 
     p = sub.add_parser("check")
     p.set_defaults(func=cmd_check)

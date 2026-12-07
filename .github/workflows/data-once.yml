@@ -1,0 +1,74 @@
+name: New data sources (temporary, remove before merge)
+on:
+  push:
+    branches: [claude/data-sources-esk3qh]
+    paths:
+      - .github/workflows/data-once.yml
+      - pipeline/zastats/schools.py
+      - pipeline/zastats/census_muni.py
+      - pipeline/zastats/munifinance.py
+      - pipeline/zastats/access.py
+permissions:
+  contents: write
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[areas]"
+      - name: Municipal finances
+        continue-on-error: true
+        run: python -m zastats munifinance
+      - name: Census 2022 municipal services
+        continue-on-error: true
+        run: python -m zastats census-muni
+      - name: Census diagnostics
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import pdfplumber, pandas as pd
+          from zastats import census_muni as c
+          with pdfplumber.open("../data/raw/census_2022_municipal_factsheet.pdf") as pdf:
+              pages = [p.extract_text() or "" for p in pdf.pages]
+          for i in (12, 13, 20, 21, 28, 29):
+              print(f"--- page {i}")
+              print("\n".join(pages[i].splitlines()[:25]))
+          df = pd.read_csv("../data/canonical/census_muni.csv")
+          print(df.notna().sum().to_string())
+          print(df.head(12).to_string())
+          PY
+      - name: Schools and matric results
+        continue-on-error: true
+        run: python -m zastats schools
+      - name: Schools diagnostics
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          d = pd.read_csv("../data/canonical/schools.csv")
+          print(d.head(10).to_string())
+          print(d["phase"].value_counts(), d["sector"].value_counts(), d["quintile"].value_counts(dropna=False))
+          print(d[["learners", "nsc_wrote", "nsc_pct"]].describe())
+          PY
+      - name: Distances to key places
+        continue-on-error: true
+        run: python -m zastats access
+      - name: Show results
+        run: |
+          ls -la ../data/canonical
+          for f in muni_finance census_muni access; do echo "== $f"; head -5 ../data/canonical/$f.csv 2>/dev/null; done
+      - name: Commit outputs back to the branch
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in muni_finance census_muni schools access; do [ -f data/canonical/$f.csv ] && git add -f data/canonical/$f.csv; done
+          git commit -m "data: schools, matric, municipal finances, Census services, distances" || exit 0
+          git push
