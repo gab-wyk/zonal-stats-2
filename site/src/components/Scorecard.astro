@@ -1,12 +1,15 @@
 ---
 /** Six plain readings that answer "what's it like here?" at a glance. Static HTML, no JS. */
 import type { Reading, Scorecard } from "../lib/scores";
+import { url } from "../lib/paths";
 
 interface Props {
   card: Scorecard;
   compact?: boolean;
+  /** Show the "how these work" link under the card. */
+  explain?: boolean;
 }
-const { card, compact = false } = Astro.props;
+const { card, compact = false, explain = false } = Astro.props;
 
 const rows: { key: string; label: string; r: Reading | null; scale: [string, string] }[] = [
   { key: "violent", label: "Violent crime", r: card.violent, scale: ["Lower", "Higher"] },
@@ -34,7 +37,14 @@ const rows: { key: string; label: string; r: Reading | null; scale: [string, str
           <span>{x.scale[1]}</span>
         </div>
       )}
+      {!compact && x.r?.local && <p class="score-local">{x.r.local}</p>}
       {!compact && <p class="score-detail">{x.r ? x.r.detail : "Not enough data for this area yet."}</p>}
     </li>
   ))}
 </ul>
+{explain && (
+  <p class="small muted scorecard-note">
+    Each reading compares this area with all of South Africa's areas, using official figures per resident.{" "}
+    <a href={url("about/#scorecard")}>How the scorecard works</a>
+  </p>
+)}

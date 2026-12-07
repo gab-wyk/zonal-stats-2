@@ -75,6 +75,76 @@ const jsonLd = {
       </p>
     )}
 
+    <h2 id="scorecard">How the scorecard works</h2>
+    <p>
+      Every area page opens with six readings. Each one is a <strong>percentile</strong>: where the area sits
+      among all {num(meta.station_count)} areas, so "Low" always means "lower than most of South Africa",
+      never a judgement that an area is safe or unsafe. There is deliberately no single overall score: what
+      matters differs from person to person, so the <a href={url("finder/")}>area finder</a> lets you weigh
+      the readings yourself.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Reading</th>
+          <th>What goes in</th>
+          <th>Words</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Violent crime</td>
+          <td>
+            Murder, rape, serious assault, armed robbery and carjacking per resident, each smoothed for small
+            populations (empirical Bayes), averaged and ranked against every area
+          </td>
+          <td>Very low (best fifth) · Low · Average · High · Very high (worst fifth)</td>
+        </tr>
+        <tr>
+          <td>Burglary and car crime</td>
+          <td>Home burglary and theft from cars per resident, same method</td>
+          <td>Same fifths</td>
+        </tr>
+        <tr>
+          <td>Crime trend</td>
+          <td>
+            The tested ten-year trend in serious crime (Theil–Sen slope, Mann–Kendall test) and whether the
+            last 12 months moved more than normal ups and downs
+          </td>
+          <td>Improving · Steady · Worsening; "lately" when only the last year moved</td>
+        </tr>
+        <tr>
+          <td>Everyday amenities</td>
+          <td>
+            Schools, clinics, pharmacies, food shops, transport stops, parks and libraries mapped in
+            OpenStreetMap in and around the area, on a log scale so a hundred bus stops can't outweigh having
+            no clinic
+          </td>
+          <td>Sparse · Limited · Fair · Good · Excellent</td>
+        </tr>
+        <tr>
+          <td>Night-time activity</td>
+          <td>Satellite night-light within 5 km of the area's main centre (MindEarth SUPR-NTL)</td>
+          <td>Very quiet to Very busy; neither is good or bad</td>
+        </tr>
+        <tr>
+          <td>Municipal finances</td>
+          <td>The municipality's latest Auditor-General outcome</td>
+          <td>Clean audit · Sound, with findings · Qualified · Failed · Accounts late</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Under each reading, the same figure is also given within the area's own city (for the eight metros) or
+      province, so an area can be "average" nationally but among the better ones locally. Busy centres with
+      many visitors and few residents carry a note: per-resident figures overstate the risk to the people who
+      live there.
+    </p>
+    <div class="callout">
+      <strong>Free, and nothing sold.</strong> za-stats needs no account, shows no data behind a paywall, and
+      never sells or shares anything about its visitors. Saved areas stay in your own browser.
+    </div>
+
     <h2>Risk score and tiers</h2>
     <p>Each area gets a severity-weighted count of crimes recorded in {meta.latest_year}:</p>
     <div class="card num" style="font-family:ui-monospace,monospace;font-size:.9rem">

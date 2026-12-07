@@ -1,0 +1,86 @@
+---
+import Base from "../layouts/Base.astro";
+import { getIndex, getMeta } from "../lib/data";
+import { FACTORS, METROS, MIN_RESIDENTS, PRESETS } from "../lib/finder";
+import { num } from "../lib/format";
+import { url } from "../lib/paths";
+
+const meta = getMeta();
+const provinces = [...new Set(getIndex().map((r) => r.province))].sort();
+const description =
+  "Find the South African areas that suit you: pick what matters (low crime, amenities, quiet or lively, a well-run council) and a city, and get a ranked list. Free.";
+---
+
+<Base title="Area finder: where should I live?" description={description}>
+  <h1>Find areas that suit you</h1>
+  <p class="lede">
+    Tell us what matters and where you're looking. We rank all {num(meta.station_count)} areas on official
+    figures, and show you how each one scores. Areas with fewer than {num(MIN_RESIDENTS)} residents are left
+    out.
+  </p>
+
+  <form id="finder" class="finder card">
+    <div class="finder-presets" role="group" aria-label="Start from">
+      <span class="small muted">Start from:</span>
+      {PRESETS.map((p) => (
+        <button type="button" class="toggle" data-preset={p.key} aria-pressed="false" title={p.blurb}>
+          {p.label}
+        </button>
+      ))}
+    </div>
+
+    <label for="region" class="finder-region">
+      <span>Where</span>
+      <select id="region" name="in">
+        <option value="all">All of South Africa</option>
+        <optgroup label="Cities">
+          {METROS.map((m) => (
+            <option value={`metro:${m.district}`}>{m.name}</option>
+          ))}
+        </optgroup>
+        <optgroup label="Provinces">
+          {provinces.map((p) => (
+            <option value={`prov:${p}`}>{p}</option>
+          ))}
+        </optgroup>
+      </select>
+    </label>
+
+    <fieldset class="finder-factors">
+      <legend>What matters to you</legend>
+      {FACTORS.map((f) => (
+        <div class="factor">
+          <label for={`w-${f.key}`}>
+            <strong>{f.label}</strong>
+            <span class="small muted">{f.help}</span>
+          </label>
+          <input
+            id={`w-${f.key}`}
+            name={f.key}
+            type="range"
+            min="0"
+            max="3"
+            step="1"
+            value={f.key === "violent" ? "3" : f.key === "property" ? "2" : f.key === "amenities" ? "1" : "0"}
+          />
+          <span class="small factor-level" data-level={f.key} aria-hidden="true" />
+        </div>
+      ))}
+    </fieldset>
+  </form>
+
+  <p id="finder-status" role="status" aria-live="polite" class="small muted">
+    Loading areas…
+  </p>
+  <ol id="finder-results" class="finder-results" aria-label="Matching areas"></ol>
+
+  <p class="small muted">
+    A match of 100% would mean the best area in the country on everything you picked. Each reading is
+    explained in <a href={url("about/#scorecard")}>how the scorecard works</a>.
+  </p>
+</Base>
+
+<script>
+  import { initFinder } from "../scripts/finder";
+  initFinder();
+</script>

@@ -1,21 +1,10 @@
 /** Ranked lists of areas per metro and province, from the scorecard. Build-time only. */
 import { slug } from "./format";
-import { allStations, getScorecards, type Scorecard } from "./scores";
+import { allStations, finderRows, getScorecards, type Scorecard } from "./scores";
+import { METROS, MIN_RESIDENTS, PRESETS, rank } from "./finder";
+
+export { METROS, MIN_RESIDENTS };
 import type { Station } from "./types";
-
-export const METROS: { district: string; name: string; slug: string }[] = [
-  { district: "City of Cape Town District", name: "Cape Town", slug: "cape-town" },
-  { district: "Johannesburg District", name: "Johannesburg", slug: "johannesburg" },
-  { district: "eThekwini District", name: "Durban (eThekwini)", slug: "durban" },
-  { district: "Tshwane District", name: "Pretoria (Tshwane)", slug: "pretoria" },
-  { district: "Ekurhuleni District", name: "Ekurhuleni (East Rand)", slug: "ekurhuleni" },
-  { district: "Nelson Mandela District", name: "Gqeberha (Nelson Mandela Bay)", slug: "gqeberha" },
-  { district: "Buffalo City District", name: "East London (Buffalo City)", slug: "east-london" },
-  { district: "Mangaung District", name: "Bloemfontein (Mangaung)", slug: "bloemfontein" },
-];
-
-/** Fewer residents than this and per-resident rates are mostly visitors and noise. */
-export const MIN_RESIDENTS = 5000;
 
 export interface Group {
   slug: string;
@@ -74,7 +63,19 @@ export function rankLists(ids: string[], n = 10): RankList[] {
       .map((x) => ({ ...x, value: value(x) }));
   const trend = (s: Station) => s.analysis?.trends.find((t) => t.key === "total");
 
+  const rowsById = new Map(finderRows().map((r) => [r.id, r]));
+  const poolRows = pool.map((x) => rowsById.get(x.s.id)!).filter(Boolean);
+  const persona = PRESETS.filter((p) => p.key !== "safety").map((p) => ({
+    key: p.key,
+    title: `Best for ${p.label.toLowerCase()}`,
+    blurb: `${p.blurb} Ranked by the area finder's ${p.label.toLowerCase()} preset.`,
+    rows: rank(poolRows, p.weights)
+      .slice(0, n)
+      .map((x) => ({ s: stations.get(x.r.id)!, c: cards.get(x.r.id)!, value: `${x.m}% match` })),
+  }));
+
   return [
+    ...persona,
     {
       key: "violent",
       title: "Lowest violent crime",

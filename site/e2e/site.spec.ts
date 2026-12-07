@@ -91,6 +91,8 @@ for (const path of [
   "./area/sea-point/report/",
   "./rankings/cape-town/",
   "./agents/",
+  "./finder/",
+  "./area/sea-point/embed/",
 ]) {
   test(`no serious accessibility issues on ${path}`, async ({ page }) => {
     await page.goto(path);
@@ -128,4 +130,21 @@ test("rankings and agents pages render", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Lowest violent crime" })).toBeVisible();
   await page.goto("./agents/");
   await expect(page.getByRole("heading", { name: "Pricing" })).toBeVisible();
+});
+
+test("area finder ranks areas for a preset and keeps it in the URL", async ({ page }) => {
+  await page.goto("./finder/");
+  await page.getByRole("button", { name: "Families" }).click();
+  await page.getByLabel("Where").selectOption({ label: "Cape Town" });
+  await expect(page).toHaveURL(/for=families/);
+  await expect(page.getByRole("status")).toContainText("out of 64 areas");
+  await expect(page.locator("#finder-results li").first()).toContainText("% match");
+});
+
+test("area page shows local context, safer alternatives and an embeddable scorecard", async ({ page }) => {
+  await page.goto("./area/sea-point/");
+  await expect(page.getByText(/In Cape Town: lower than/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Like Sea Point, with less crime" })).toBeVisible();
+  await page.goto("./area/sea-point/embed/");
+  await expect(page.getByRole("link", { name: /Full profile on za-stats/ })).toBeVisible();
 });

@@ -7,6 +7,7 @@
  */
 import { getIndex, getStation } from "./data";
 import type { Station } from "./types";
+import { METROS, type FinderRow } from "./finder";
 
 export type Tone = "good" | "fair" | "poor" | "neutral";
 
@@ -16,6 +17,8 @@ export interface Reading {
   word: string;
   tone: Tone;
   detail: string;
+  /** The same reading within the area's own metro or province, e.g. "Lower than 70% of Cape Town's areas". */
+  local?: string;
 }
 
 export interface Scorecard {
@@ -163,7 +166,72 @@ export function getScorecards(): Map<string, Scorecard> {
       visitorCaveat: (lights ?? 0) >= 80 && (s.area?.density_pct ?? 100) < 60,
     });
   }
+  addLocalContext(stations, cache, violentRaw, propertyRaw, amenRaw);
   return cache;
+}
+
+/** The region an area is read against locally: its metro, else its province. */
+export function regionOf(s: Station): { key: string; name: string } {
+  const metro = METROS.find((m) => m.district === s.district);
+  return metro
+    ? { key: metro.district, name: metro.name.replace(/ \(.*\)$/, "") }
+    : { key: s.province, name: s.province };
+}
+
+function addLocalContext(
+  stations: Map<string, Station>,
+  cards: Map<string, Scorecard>,
+  violentRaw: Map<string, number>,
+  propertyRaw: Map<string, number>,
+  amenRaw: Map<string, number>,
+): void {
+  const byRegion = new Map<string, string[]>();
+  for (const [id, s] of stations) {
+    const k = regionOf(s).key;
+    byRegion.set(k, [...(byRegion.get(k) ?? []), id]);
+  }
+  for (const ids of byRegion.values()) {
+    const sub = (m: Map<string, number>) =>
+      percentiles(new Map(ids.filter((i) => m.has(i)).map((i) => [i, m.get(i)!])));
+    const v = sub(violentRaw);
+    const p = sub(propertyRaw);
+    const a = sub(amenRaw);
+    for (const id of ids) {
+      const c = cards.get(id)!;
+      const region = regionOf(stations.get(id)!).name;
+      const n = ids.length;
+      if (n < 5) continue;
+      if (c.violent && v.has(id))
+        c.violent.local = `In ${region}: lower than ${Math.min(99, 100 - v.get(id)!)}% of its ${n} areas`;
+      if (c.property && p.has(id))
+        c.property.local = `In ${region}: lower than ${Math.min(99, 100 - p.get(id)!)}% of its ${n} areas`;
+      if (c.convenience && a.has(id))
+        c.convenience.local = `In ${region}: better served than ${Math.min(99, a.get(id)!)}% of its ${n} areas`;
+    }
+  }
+}
+
+/** Every area's readings in the compact shape the finder uses. */
+let rowsCache: FinderRow[] | undefined;
+export function finderRows(): FinderRow[] {
+  if (rowsCache) return rowsCache;
+  const cards = getScorecards();
+  return (rowsCache = [...allStations().values()].map((s) => {
+    const c = cards.get(s.id)!;
+    return {
+      id: s.id,
+      name: s.name,
+      district: s.district,
+      province: s.province,
+      population: s.area?.population ?? null,
+      violent: c.violent?.pct ?? null,
+      property: c.property?.pct ?? null,
+      trend: c.direction?.pct ?? null,
+      amenities: c.convenience?.pct ?? null,
+      lively: c.lively?.pct ?? null,
+      gov: c.gov?.pct ?? null,
+    };
+  }));
 }
 
 export function getScorecard(id: string): Scorecard {

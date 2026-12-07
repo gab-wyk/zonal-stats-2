@@ -5,7 +5,7 @@ import Delta from "../../components/Delta.astro";
 import AreaAnalysis from "../../components/AreaAnalysis.astro";
 import Scorecard from "../../components/Scorecard.astro";
 import Signup from "../../components/Signup.astro";
-import { getScorecard, verdict } from "../../lib/scores";
+import { getScorecard, getScorecards, verdict } from "../../lib/scores";
 import { shortLabel } from "../../lib/labels";
 import { areaFaq, faqJsonLd } from "../../lib/faq";
 import { categoryLabel, getIndex, getMeta, getStation, inlineJson, tierOf } from "../../lib/data";
@@ -104,6 +104,26 @@ const listed = (xs: string[]) =>
   xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
 const card = getScorecard(s.id);
+const cards = getScorecards();
+const indexById = new Map(index.map((r) => [r.id, r]));
+// Alternatives: areas most like this one (pipeline peers) and neighbours, with less crime.
+const safety = (id: string) => {
+  const c = cards.get(id);
+  return c?.violent && c.property ? (c.violent.pct + c.property.pct) / 2 : null;
+};
+const mine = safety(s.id);
+const alt = (ids: string[]) =>
+  mine === null
+    ? []
+    : ids
+        .map((id) => ({ id, v: safety(id), row: indexById.get(id), c: cards.get(id) }))
+        .filter((x) => x.v !== null && x.row && x.c && x.v < mine - 5)
+        .sort((a, b) => a.v! - b.v!)
+        .slice(0, 4);
+const saferPeers = alt((s.analysis?.peers?.areas ?? []).map((p) => p.id));
+const saferNear = alt(s.neighbours.map((n) => n.id)).filter((x) => !saferPeers.some((y) => y.id === x.id));
+const dataTo = partial ? monthLabel(partial.last_month) : latest;
+const embedCode = `<iframe src="${new URL(`${areaUrl(s.id)}embed/`, Astro.site).href}" title="${s.name} area scorecard by za-stats" width="100%" height="460" style="border:0;max-width:640px" loading="lazy"></iframe>`;
 const verdictText = verdict(s.name, card);
 const faq = areaFaq(s, card, placesNear ? [] : placeNames, latest, meta.station_count);
 const description =
@@ -172,6 +192,9 @@ const mapOpts = {
       </p>
     )}
     <p class="verdict-line">{verdictText}</p>
+    <p class="small muted freshness">
+      Crime data to {dataTo} · SAPS releases new figures every quarter · free, no sign-up
+    </p>
     <div class="actions no-print" role="group" aria-label="Area actions">
       <button
         type="button"
@@ -196,7 +219,7 @@ const mapOpts = {
     </div>
   </header>
 
-  <Scorecard card={card} />
+  <Scorecard card={card} explain />
   {(above.length > 0 || below.length > 0) && (
     <div class="standouts">
       {above.length > 0 && (
@@ -738,6 +761,54 @@ const mapOpts = {
     )}
   </div>
 
+  {(saferPeers.length > 0 || saferNear.length > 0) && (
+    <section aria-labelledby="h-alts" class="alts">
+      <h2 id="h-alts">Like {s.name}, with less crime</h2>
+      <div class="grid grid-2">
+        {saferPeers.length > 0 && (
+          <div class="card">
+            <h3>Similar areas elsewhere</h3>
+            <p class="small muted">
+              Most alike in residents, density, night-time activity and amenities, with lower violent and
+              property crime.
+            </p>
+            <ul class="alt-list">
+              {saferPeers.map((x) => (
+                <li>
+                  <a href={areaUrl(x.id)}>{x.row!.name}</a> <span class="small muted">{x.row!.province}</span>
+                  <span class="small">
+                    Violent crime {x.c!.violent!.word.toLowerCase()}, burglary{" "}
+                    {x.c!.property!.word.toLowerCase()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {saferNear.length > 0 && (
+          <div class="card">
+            <h3>Next door</h3>
+            <p class="small muted">Neighbouring areas with lower violent and property crime.</p>
+            <ul class="alt-list">
+              {saferNear.map((x) => (
+                <li>
+                  <a href={areaUrl(x.id)}>{x.row!.name}</a>
+                  <span class="small">
+                    Violent crime {x.c!.violent!.word.toLowerCase()}, burglary{" "}
+                    {x.c!.property!.word.toLowerCase()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      <p class="small">
+        <a href={url("finder/")}>Find areas that suit you →</a>
+      </p>
+    </section>
+  )}
+
   {faq.length > 0 && (
     <section aria-labelledby="questions" class="faq">
       <h2 id="questions">Questions about {s.name}</h2>
@@ -757,6 +828,20 @@ const mapOpts = {
     blurb="SAPS releases new crime figures every quarter. We'll email you what changed here, in plain language."
     button="Email me updates"
   />
+
+  <details class="embed no-print">
+    <summary>Put this scorecard on your website</summary>
+    <p class="small">
+      Free for estate agents, community groups and news sites. It updates itself when new figures come out.
+    </p>
+    <label for="embed-code" class="small muted">
+      Copy this code
+    </label>
+    <textarea id="embed-code" readonly rows="3">{embedCode}</textarea>
+    <p class="small">
+      <a href={`${areaUrl(s.id)}embed/`}>Preview the widget</a>
+    </p>
+  </details>
 
   <p class="small muted" style="margin-top:2rem">
     {meta.basis.yoy === "quarterly"
