@@ -1,0 +1,1482 @@
+Private Bag X44, Pretoria, 0001, South Africa, ISIbalo House, Koch Street, Salvokop, Pretoria, 0002
+www.statssa.gov.za, info@statssa.gov.za, Tel +27 12 310 8911
+
+
+
+
+STATISTICAL RELEASE
+P0318.3
+
+
+
+
+        General Household Survey,
+  Selected development indicators, Metros
+                                                    2025
+
+
+
+
+                                            Embargoed until:
+                                             26 May 2026
+                                                11:00
+
+
+
+
+ ENQUIRIES:                              FORTHCOMING ISSUE:                   EXPECTED RELEASE DATE
+ User Information Services               GHS 2026                             May 2027
+ Tel.: (012) 310 8600
+STATISTICS SOUTH AFRICA                                                         1                                                               P0318.3
+
+
+
+
+Contents
+List of Abbreviations .................................................................................................................................. 2
+
+1        Introduction and methodology........................................................................................................ 3
+1.1     Background ....................................................................................................................... 3
+1.2     Methodology and fieldwork ................................................................................................ 3
+1.3     Data revisions .................................................................................................................... 3
+
+2        Indicator tables ................................................................................................................................. 4
+2.1     Agriculture ......................................................................................................................... 4
+2.2     Education........................................................................................................................... 6
+2.3     Environmental indicators.................................................................................................... 8
+2.4     Health ................................................................................................................................ 9
+2.5     Human settlement............................................................................................................ 10
+2.6     Social development ......................................................................................................... 11
+2.7     Transport ......................................................................................................................... 12
+2.8     Water and sanitation ........................................................................................................ 13
+
+3        Indicator tables ............................................................................................................................... 15
+3.1     MFMA Circular No. 88 metro indicator data elements, 2025 ............................................ 15
+
+4        Technical notes .............................................................................................................................. 18
+4.1     Target population ............................................................................................................. 18
+4.2     Sample design ................................................................................................................. 18
+4.3     Allocating sample sizes to strata ...................................................................................... 18
+4.4     Weighting ........................................................................................................................ 21
+4.5     Sampling and the interpretation of the data...................................................................... 21
+4.6     Definitions of terms .......................................................................................................... 21
+
+5        Specific departmental indicators and question linkages ........................................................... 23
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                        2            P0318.3
+
+
+
+
+List of Abbreviations
+
+ASER                        Age-specific Enrolment Ratio
+CVs                         Coefficient of Variations
+DOA                         Department of Agriculture
+DUs                         Dwelling Units
+EAs                         Enumeration Areas
+GHS                         General Household Survey
+PSUs                        Primary Sampling Units
+RDP                         Reconstruction and Development Programme
+UN                          United Nations
+VIP                         Pit Toilet with ventilation
+WSA                         Water Services Authorities
+MAFA                        Municipal Finance Management Act
+MTREF                       Medium Term Revenue and Expenditure Framework
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                        3                                      P0318.3
+
+
+
+
+1     Introduction and methodology
+
+1.1    Background
+       The execution of the General Household Survey (GHS) in 2009 was preceded by extensive stakeholder
+       consultation. The main objective of the consultation was to align the questionnaire and survey process
+       with user needs and to adjust the questionnaire accordingly. The process yielded the following results:
+
+             Specific linkages were established between the monitoring and evaluation indicators of each
+              government department and the GHS questionnaire.
+             It was found that in some instances the GHS was the only or main source of this information, but
+              in other cases the various departments use the GHS information to verify their information from
+              administrative records and/or other sources.
+             Questions were modified and/or added where necessary.
+             The users expressed a need for an earlier release of the indicator information to enable them to
+              more effectively report on their activities.
+             Several departments indicated that they did not have staff capable of analysing the GHS data
+              and engaging consultants for this purpose was not always possible as a result of funding
+              constraints.
+             The initial reports only provided data at national and provincial level.
+
+       Metro level reporting became possible with the introduction of a new master sample for the GHS 2015
+       collection, and it was therefore decided to develop a new GHS release specifically aimed at reporting
+       on the various development indicators as measured for metros. The first report was released in May
+       2016 as a discussion document. The current report is the ninth in the series and summarises the data
+       for each metro and metros as a whole as measured by GHS 2025.
+
+1.2    Methodology and fieldwork
+       A multi-stage design was used in this survey, which is based on a stratified design with probability
+       proportional to size selection of primary sampling units (PSUs) at the first stage and sampling of dwelling
+       units (DUs) with systematic sampling at the second stage. After allocating the sample to the provinces,
+       the sample was further stratified by geography (primary stratification), and by population attributes using
+       Census 2011 data (secondary stratification). Survey officers employed and trained by Stats SA visited
+       all the sampled dwelling units in each of the nine provinces. During the first phase of the survey, sampled
+       dwelling units were visited and informed about the coming survey as part of the publicity campaign. The
+       actual interviews took place four weeks later. A total of 20 095 households (including multiple
+       households) were successfully interviewed during face-to-face interviews.
+
+       Approximately two hundred and thirty-three enumerators (233) and 62 provincial and district
+       coordinators participated in the survey across all nine provinces. An additional 27 quality assurors were
+       responsible for monitoring and ensuring questionnaire quality. National refresher training took place
+       over a period of two days. The national trainers then trained provincial trainers for two days at provincial
+       level. For a more detailed discussion on sampling and fieldwork please refer to the Technical notes as
+       described in Section 3.
+
+1.3    Data revisions
+       The questionnaires were scanned and processed. Editing and imputation was done using a combination
+       of manual and automated editing procedures. Details about this process can be found in the GHS 2025
+       report (P0318). Section 4 describes the methods used to calculate each indicator value. When
+       calculating percentages, missing and do not know values were discarded from the denominator unless
+       otherwise stated.
+
+
+
+
+                                                    Risenga Maluleke
+                                                    Statistician-General
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                      4                                                                     P0318.3
+
+
+
+
+2     Indicator tables
+
+2.1    Agriculture
+
+Table 2.1: Agriculture indicators by metro
+
+                                                                                                                         Metro
+ Indicators
+                                                              City of Cape    Buffalo City       Nelson     Mangaung    eThekwini      Ekurhuleni      City of        City of
+                                                                 Town                            Mandela                                            Johannesburg     Tshwane       All Metros
+                                                                                                  Bay
+
+ % of households who engaged in agricultural
+ activities during the past 12 months                                   4,4          18,9             4,1        16,9            6,2          8,2            2,5             6,1          5,9
+
+ Livestock production                                                   0,1           5,2             0,6         1,5            1,6          0,3            0,0             0,4          0,6
+
+ Poultry production                                                     0,1           7,0             0,4         1,6            2,2          0,4            0,0             0,5          0,8
+ Grains and food crops                                                  0,1           0,5             0,0         2,1            1,9          0,9            0,2             0,2          0,6
+ Industrial crops                                                       0,0           0,0             0,0         0,2            0,0          0,0            0,0             0,0          0,0
+ Fruit and vegetable production                                         4,3          13,0             3,6        15,6            2,9          7,3            2,4             5,5          4,9
+ Fodder, grazing/pasture or grass for animals                           0,1           0,0             0,0         0,0            0,1          0,0            0,0             0,1          0,0
+ Fish farming/aquaculture
+ Forestry                                                               0,1           0,0             0,0         0,0            0,0          0,0            0,0             0,0          0,0
+ Game Farming                                                                                                                                                                             0,0
+                                                                        0,0           0,0             0,0         0,3            0,0          0,0            0,0             0,0
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                  5                                                                 P0318.3
+
+
+
+
+Table 2.1: Agriculture indicators by metro (concluded)
+
+                                                                                                                Metro
+ Indicators
+                                             City of Cape       Buffalo        Nelson Mandela      Mangaung   eThekwini   Ekurhuleni      City of        City of
+                                                                                                                                                                     All Metros
+                                                Town             City               Bay                                                Johannesburg     Tshwane
+ % of households involved in different crop planting activities:
+ Farmland (communal or private)                         0,1              0,0                 0,0        0,0         0,1         0,2               0,1          0,1            0,1
+ Backyard garden                                        4,0             12,7                 3,6       15,6         4,2         7,2               2,3          5,4            5,0
+ School garden                                          0,1              0,3                 0,0        0,0         0,0         0,1               0,0          0,0            0,0
+ Communal garden                                        0,0              0,0                 0,0        0,0         0,1         0,3               0,2          0,2            0,1
+ Verges of the road and unused
+ land                                                   0,0              0,0                 0,0        0,0         0,0         0,1               0,0          0,1            0,0
+ Other                                                  0,1              0,0                 0,0        0,0         0,0         0,0               0,0          0,0            0,0
+ % of households classified as:
+
+
+ Food access adequate
+                                                       79,5             81,8              73,6         71,2       78,1         84,3              80,8         85,4           80,9
+ Food access inadequate                                12,5             11,8              16,9         16,1         9,4        10,6              14,3          8,9           11,9
+ Food access severely inadequate                        8,0              6,4                 9,5       12,7       12,6          5,1               5,0          5,7            7,2
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                 6                                                                             P0318.3
+
+
+
+
+2.2      Education
+
+Table 2.2: Education indicators by metro
+
+                                                                                                                         Metro
+ Indicators
+                                                         City of Cape    Buffalo City   Nelson        Mangaung        eThekwini         Ekurhuleni         City of         City of
+                                                         Town                           Mandela Bay                                                        Johannesburg    Tshwane     All Metros
+
+
+ Age-specific Enrolment Ratio (ASER) expressed as a percentage
+
+ Primary School
+                                                                  99,5           96,8          98,9         98,1             99,1               98,6                99,5        99,3           99,1
+
+ All
+                                                                  94,3           93,7          94,6         94,8             95,9               94,2                96,1        95,6           95,2
+
+
+ % of 16-18-year-olds who attend any institution
+                                                                  82,0           86,1          78,3         79,3             84,4               83,8                86,0        85,7           84,1
+ % of children with special needs aged 7–15 NOT
+ enrolled in educational institutions
+                                                                   4,2           56,8          51,6         64,0                  8,9                0,0             9,5         6,3           11,1
+ % of learners in public schools that do not pay
+ school fees
+                                                                  44,9           73,4          48,0         75,0             46,6               54,2                68,0        56,6           56,1
+ % of learners in schools receiving social grants
+                                                                  42,7           68,4          59,4         65,4             59,4               50,3                46,2        45,5           50,1
+ Numbers of learners enrolled (16–18) in any
+ institution N ('000)                                              211             37            43              28           138                173                256         206           1 090
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                     7                                                                           P0318.3
+
+
+
+Table 2.2: Education indicators by metro (concluded)
+                                                                                                                 Metro
+ Indicators
+                                City of Cape         Buffalo City         Nelson Mandela   Mangaung          eThekwini          Ekurhuleni          City of         City of          All metros
+                                Town                                      Bay                                                                       Johannesburg    Tshwane
+ % of learners in public
+ schools benefiting from
+ free scholar transport                        2,1                  5,7              2,1               0,9                2,3                 4,0             3,8             10,0                 4,3
+ % of learners in public
+ schools benefiting from
+ the nutrition programme                    54,6                78,0               61,7               78,6               74,7                61,7            58,6             61,1                62,9
+ Adult literacy rates
+ (persons 20 years and
+ older with less than
+ Grade 7 as highest level
+ of education)                                 3,5                  9,7              4,1               9,3                6,1                 4,8             3,0              4,5                 4,5
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                      8                                                                              P0318.3
+
+
+
+2.3    Environmental indicators
+
+Table 2.3: Environmental related indicators by metro
+
+                                                                                                                           Metro
+ Indicators
+                                                 City of Cape       Buffalo City       Nelson            Mangaung       eThekwini         Ekurhuleni        City of         City of
+                                                                                                                                                                                           All Metros
+                                                 Town                                  Mandela Bay                                                          Johannesburg    Tshwane
+ Number of households using borehole water
+                                                                                                                    7                3                  6                                               45
+ N ('000)                                                       2                  4                 4                                                                 9              9
+
+
+ Number of households using wood/coal for
+                                                                2                  2                 1              3               11                 24              7              11                61
+ cooking N ('000)
+
+
+ % of households whose refuse is removed
+ by a local authority or private company or                90,1               70,3               83,0           69,3               80,9            89,7              85,2         78,3              84,0
+ municipality
+
+ % of households who feel that they are experiencing problem with:
+
+                Irregular or no waste removal              11,0               16,5               27,0           51,5               29,5            14,2              17,5         15,5              18,9
+
+                                     Littering             35,1               22,5               29,6           48,0               41,6            28,7              38,2         25,7              34,1
+
+                              Water pollution              16,5               26,2                5,2           27,1               16,2            17,1              26,9         14,4              19,0
+
+                                 Air pollution             15,3               24,4                5,9           26,7                7,8            20,4              23,0         11,9              16,7
+
+                            Land degradation               24,9               42,9                5,6           51,7               16,5            28,5              41,5         28,4              29,7
+
+                    Excessive noise pollution              18,3               19,7                0,9           24,1               19,8            21,5              24,5         17,1              20,0
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                   9                                                                                P0318.3
+
+
+
+2.4    Health
+
+Table 2.4: Health Indicators by metro
+
+                                                                                                                         Metro
+ Indicators                                       City of Cape     Buffalo City     Nelson           Mangaung         eThekwini         Ekurhuleni         City of         City of
+                                                  Town                              Mandela Bay                                                            Johannesburg    Tshwane     All Metros
+
+ % of orphans aged 7–18 years attending
+ educational institutions                                   91,6            92,8              94,1          91,2              92,9              88,3                92,4        89,9            91,3
+ % of people 20 years and older with no
+ schooling                                                   0,7              2,6              0,4              1,5               1,8                1,1             0,8         1,2                1,1
+
+ % of persons with medical aid coverage
+                                                            28,2            18,9              22,9          17,5              17,7              22,4                20,7        26,8            22,8
+ % of households for which the usual place of
+ consultation is a public facility                          54,9            77,6              59,9          68,4              70,1              67,2                66,9        58,4            64,2
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                  10                                                                              P0318.3
+
+
+
+
+2.5    Human settlement
+
+Table 2.5: Human settlement indicators by metro
+
+                                                                                                                  Metro
+ Indicators
+                                            City of Cape     Buffalo City      Nelson         Mangaung         eThekwini         Ekurhuleni         City of         City of
+                                            Town                               Mandela Bay                                                          Johannesburg    Tshwane         All Metros
+
+ % of households who live in an RDP or
+ state-subsidised house
+                                                      18,3              27,4           38,4          19,1                 17,0            13,5                7,9         14,9               15,2
+ % of households receiving a housing
+ subsidy from the state
+                                                      13,3              14,5           18,1          16,0                 12,8                5,8             4,1         12,4                   9,8
+ % of households living in informal
+ dwellings/tents/caravans
+                                                      16,2              17,2            5,2          12,9                  9,7            19,7               19,1         16,2               16,0
+ % of households who state that the
+ condition of the walls of their state
+ provided/subsidised housing is
+ weak/very weak                                        8,2               5,5            9,8              8,6              21,6                5,5             3,7             9,3                9,6
+ % of households who state that the
+ condition of the roof of their state
+ provided/subsidised housing is
+ weak/very weak                                        9,7               7,6            4,0              4,9              21,2                8,1             3,0             5,5                8,9
+ % of households who pay rent for a
+ state provided/RDP house
+                                                      15,1               8,8            8,1              8,5               3,7            11,3                4,2         13,9                   9,6
+ % of households who fully own their
+ dwellings
+                                                      48,2              70,0           66,9          54,3                 28,8            34,5               29,2         33,1               37,3
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                     11                                                                       P0318.3
+
+
+
+2.6    Social development
+
+Table 2.6: Social development indicators by metro
+                                                                                                                     Metro
+                                                   City of Cape    Buffalo City   Nelson          Mangaung     eThekwini     Ekurhuleni        City of         City of
+ Indicators
+                                                   Town                           Mandela                                                      Johannesburg    Tshwane         All Metros
+                                                                                  Bay
+
+ Number of persons 60 years and older N('000)
+                                                            561             93              174          88           434             375                554             362           2 641
+ Number of households with at least one person
+ 60 years and older N ('000)                                376             74              128          73           342             296                415             257           1 962
+ % of persons 60 years and older who are
+ disabled (UN definition)                                   19,2           19,5         13,3            34,0          28,7            23,4              19,3         21,7                   21,8
+ % of persons 60 years and older who are
+ severely disabled                                          12,8           13,1             7,9          8,2          14,3            10,5               8,5             9,7                10,9
+ % of people 60 years and older who received
+ old-age grant                                          100,0            100,0         100,0           100,0         100,0          100,0              100,0        100,0              100,0
+ % of people 60 years and older who received
+ social grants                                           50,8              76,6         58,0            76,8          68,1            64,0              60,5         51,8                   59,9
+ % of households with persons 60 years and older and classified as:
+ Food access adequate                                       79,5           81,8         73,6            71,2          78,1            84,3              80,8         85,4                   80,9
+ Food access inadequate                                     12,5           11,8         16,9            16,1           9,4            10,6              14,3          8,9                   11,9
+ Food access severely inadequate                             8,0            6,4          9,5            12,7          12,6             5,1               5,0          5,7                    7,2
+ Number of households classified as N ('000)
+
+ Food access adequate                                     1 168            216              291         215          1 072          1 295              1 920        1 260              7 437
+ Food access inadequate
+                                                            184             31              67           49           129             162                340             131           1 093
+ Food access severely inadequate
+                                                            117             17              38           38           172                 78             118             85                 663
+ % of poor households with children aged 7–18
+ who do not spend money on school fees                      59,1           87,0         58,9            75,5          60,9            67,6              80,1         67,9                   69,3
+ Number of households classified as poor
+ using household monthly expenditure of below
+ R2 500 as the cut-off N ('000)                             244             78              75           99           369             328                546             385           2 124
+ Number of households classified as poor
+ using household monthly expenditure of below
+ R2 500 as the cut-off and who have children
+ aged 7–18 N ('000)                                          88             22              27           34            97                 66             152             96                 583
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                   12                                                                        P0318.3
+
+
+
+
+2.7      Transport
+
+Table 2.7: Transport indicators by metro
+
+                                                                                                                Metro
+ Indicators
+                                            City of Cape     Buffalo City       Nelson         Mangaung      eThekwini         Ekurhuleni      City       of   City    of
+                                                                                                                                                                              All Metros
+                                            Town                                Mandela Bay                                                    Johannesburg    Tshwane
+ # of passenger trips made per month with each public transport mode N ('000):
+
+
+      Minibus/taxi                                   5 190              726            1 123          963           6 045             6 983           10 281        3 662          34 972
+
+      Bus                                            1 309                  9           145           189                571            113              571          369           3 275
+
+      Train                                            368                  9            12                              116            121              162          407           1 194
+
+ % of the household's income spent on transport per month
+
+
+
+      1–10%                                           50,1              59,5            50,4          45,7           42,1               47,8            50,9         54,4            49,5
+
+      11–20%                                          28,8              19,4            29,7          31,5           21,9               28,5            26,2         21,6            25,8
+
+      21–30%                                          10,3               4,4             9,6          12,8           13,2               11,3            11,4         11,1            11,2
+
+      30% or more                                     10,8              16,8            10,3          10,0           22,9               12,4            11,6         12,8            13,6
+
+ % of learners travelling for longer than
+ 30 minutes to an education institution               20,2              11,3            10,9          13,1               9,5            13,8             8,8         14,1            12,9
+
+ % of workers travelling for longer than
+ 30 minutes to their place of work                    48,8              19,2            11,7          25,3           27,5               39,4            38,3         40,2            37,3
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                 13                                                                          P0318.3
+
+
+
+
+2.8    Water and sanitation
+
+Table 2.8: Water and sanitation variables by metro
+
+                                                                                                                Metro
+ Indicators
+                                              City of Cape     Buffalo City    Nelson        Mangaung        eThekwini         Ekurhuleni        City       of   City    of
+                                              Town                             Mandela Bay                                                       Johannesburg    Tshwane      All Metros
+
+ Number of households with water supply
+ infrastructure of RDP standard or higher
+                                                       1 464             245           392          286             1 238             1 524              2 362        1 439         8 950
+ N ('000)
+
+ Number of households with water supply
+ infrastructure less than RDP standard N
+                                                           5              18             4              17               135                12              15           37           243
+ ('000)
+
+ Number of households with no water
+ supply infrastructure N ('000)                                                                         22               106                18                                        218
+                                                           5              11             8                                                                  15           34
+
+ Consumer perception index of water quality N ('000)
+
+ Number of consumers who experienced
+ interruptions of 48 hours or more at a
+                                                          95              79           106              63               512            316                829          385          2385
+ time N ('000)
+
+ Number of WSAs whose consumers have
+ experienced a cumulative interruption of
+ more than 15 days for the financial year N               38              37            30              36               482            118                471          208          1421
+ ('000)
+
+ Number of households with access to a
+ functioning basic sanitation facility
+                                                       1407              245           378          258              1222              1400               2269         1255          8435
+ (strategic framework) N ('000)
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                       14                                                                              P0318.3
+
+
+
+
+Table 2.8: Water and sanitation variables by metro (concluded)
+
+                                                                                                                      Metro
+ Indicators
+                                          City of Cape      Buffalo City        Nelson             Mangaung        eThekwini          Ekurhuleni         City       of   City    of
+                                          Town                                  Mandela Bay                                                              Johannesburg    Tshwane        All Metros
+
+ Number of households using bucket
+                                                       0                   6                  1               23                33                 26               24           69             181
+ toilets N ('000)
+
+
+ Number of households with
+                                                      24                   17                 8               41               124             100                  87          203             604
+ substandard toilet facility N ('000)
+
+
+ % of households with substandard
+                                                      1,7                6,4             1,9              13,6                  9,1                6,5             3,7          13,8             6,6
+ toilet facility
+
+
+ Number of households with no
+                                                       0                   1                  2               0                 16                  5                0            1              25
+ sanitation facility N ('000)
+
+
+ % households with access to
+                                                    95,9                93,3            95,7              86,3                 89,2            91,4               95,5          85,1           91,9
+ improved sanitation facilities
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                15                                                             P0318.3
+
+
+
+3     Indicator tables
+
+3.1    MFMA Circular No. 88 metro indicator data elements, 2025
+
+Table 3.7: MFMA Circular No. 88 metro indicator data elements, 2025
+
+                                                                                                                                                                   Metro
+                               Indicators
+                                                                                        Nelson
+                                                                                                                                            City of
+                                                  City of Cape Town     Buffalo City   Mandela   Mangaung    eThekwini   Ekurhuleni                     City of Tshwane
+                                                                                                                                      Johannesburg
+                                                                                           Bay
+ EE1.1 (1) Number of households with
+                                                           1 437 367        216 272    373 317     292 005   1 238 272    1 377 704       1 940 196             1 250 806
+ access to electricity
+
+ EE1.1 (2) Total number of households in
+                                                           1 469 484        263 502    395 545     302 435   1 369 880    1 535 395       2 375 941             1 475 670
+ the municipality
+
+ ENV1.3 (1) Number of households
+                                                             268 904         51 836      3 466      72 791     272 045      329 389         583 107              252 363
+ experiencing noise pollution
+
+ ENV1.3 (2) Total number of households
+                                                           1 469 484        263 502    395 545     302 435   1 373 130    1 535 395       2 377 079             1 473 510
+ in the municipality
+ ENV3.1 (1) Number of households who
+ have their refuse removed at least once a                 1 304 861        182 227    325 151     187 983   1 071 973    1 372 964       1 884 020             1 135 177
+ week.
+ ENV3.1 (2) Total number of households
+                                                           1 469 484        263 502    395 545     302 435   1 373 130    1 535 395       2 377 079             1 475 670
+ in the municipality
+
+ HS1.1 (1) Number of households residing
+                                                           1 229 763        209 229    373 655     260 326   1 206 279    1 206 897       1 918 882             1 236 791
+ in formal dwellings in the municipality
+
+ HS1.1 (2) Total number of households in
+                                                                            263 502    395 545     302 435   1 373 130    1 535 395       2 377 079             1 476 159
+ the municipality                                          1 469 484
+
+ HS2.3 (1) Number of households in
+                                                             399 965         25 692     69 536      71 040     289 494      419 661         842 239              404 574
+ formal dwellings 'renting'
+
+ HS2.3 (2) Number of households residing
+                                                           1 229 763        209 229    373 655     260 326   1 206 279    1 206 897       1 918 882             1 236 791
+ in formal dwellings in the municipality
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                                        16                                                                         P0318.3
+
+
+
+Table 9.7: MFMA Circular No. 88 metro indicator data elements, 2025 (Concluded)
+                                                                                                                           Metro
+ Indicators
+                                                          City of Cape         Buffalo City   Nelson         Mangaung      eThekwini        Ekurhuleni     City of Johannesburg     City of
+                                                          Town                                Mandela                                                                               Tshwane
+                                                                                              Bay
+ WS2.1 (1) Number of households with the main
+ source of drinking water piped (tap) water inside               1 164 345        156 602       328 967          116 384       808 852          875 971              1 278 077           935 757
+ dwelling/institution
+ WS2.1 (2) Number of households with the main
+ source of drinking water piped (tap) water inside yard            179 969         34 523           45 479       149 535       349 768          547 157                928 949           444 042
+ WS2.1 (3) Number of households with the main
+ source of drinking water piped (tap) water on
+ community stand: distance less than 200m from
+                                                                                   49 330           12 298         7 730           42 279         75 492               137 396            34 936
+                                                                   113 991
+ dwelling/institution
+ WS2.1 (4) Total number of households in the
+ municipality                                                    1 469 484        263 502       395 545          302 435     1 373 130         1 535 395             2 377 079          1 476 159
+
+ WS1.1 (1) Number of households using a flush toilet
+ (connected to sewerage system)
+                                                                 1 403 793        185 889       373 397          210 701     1 013 879         1 354 284             2 135 485          1 190 057
+ WS1.1 (2) Number of households using a flush toilet
+ (with septic tank)
+                                                                         804       15 834            2 443         7 273           73 122          5 119                 9 465            25 622
+ WS1.1 (3) Number of households using a pit toilet
+ with ventilation (VIP)
+                                                                         996       42 859                -        32 236       123 591            31 963               121 398            33 714
+ WS1.1 (4) Total number of households in the
+ municipality
+                                                                 1 469 484        263 502       395 545          302 435     1 373 130         1 535 395             2 377 079          1 475 670
+ IC11a. (1) Number of learners travelling longer than
+ 30 minutes to an educational institution
+                                                                   222 873         22 098           33 346        30 611           86 100       123 983                130 592           152 251
+ IC11a. (2) Total number of learners travelling to an
+ educational institution
+                                                                 1 196 890        205 717       316 040          243 829       958 620         1 020 743             1 642 920          1 251 913
+ IC11b. (1) Number of workers travelling longer than
+ 30 minutes to a place of work
+                                                                   791 627         43 004           40 720        50 852       332 866          556 719                906 340           496 263
+ IC11b. (2) Total number of workers travelling to a
+ place of work
+                                                                 1 633 565        226 613       342 263          208 693     1 254 438         1 419 066             2 383 385          1 228 887
+ Total number of households in the municipality
+ (estimate), 2025*
+                                                                 1 469 484        263 502       395 545          302 435     1 373 130         1 535 395             2 377 079          1 476 159
+ Total population of the municipality (estimates),
+ 2025**                                                          4 838 248        795 115     1 301 512          856 653     4 097 508         4 227 393             6 730 889          4 300 026
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                                              17                                                                  P0318.3
+
+
+
+Table 3.6: Basic household and population data used for benchmarking the GHS 2025
+
+                                                                                                     Metro
+ Indicators
+                                  City of Cape     Buffalo City     Nelson        Mangaung      eThekwini     Ekurhuleni     City of        City of
+                                  Town                              Mandela Bay                                              Johannesburg   Tshwane      All Metros
+
+
+ # of persons N ('000)                    4 838              795          1 302           857         4 098          4 227         6 731         4 300                27 147
+
+ # of households N ('000)                 1 469              264            396           302         1 373          1 535         2 377         1 476                 9 193
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                          18                                                        P0318.3
+
+
+
+
+4       Technical notes
+
+4.1       Target population
+          The target population of the survey consists of all private households in all nine provinces of South Africa
+          and residents in workers' hostels. The survey does not cover other collective living quarters such as
+          students' hostels, old-age homes, hospitals, prisons and military barracks, and is therefore only
+          representative of non-institutionalised and non-military persons or households in South Africa.
+
+4.2       Sample design
+          The General Household Survey (GHS) uses the Master Sample frame which has been developed as a
+          general-purpose household survey frame that can be used by all other Stats SA household surveys
+          having design requirements that are reasonably compatible with the GHS. The GHS 2019 collection
+          was based on the 2013 Master Sample. This Master Sample is based on information collected during
+          the 2011 Census conducted by Stats SA. In preparation for Census 2011, the country was divided into
+          103 576 enumeration areas (EAs). The census EAs, together with the auxiliary information for the EAs,
+          were used as the frame units or building blocks for the formation of primary sampling units (PSUs) for
+          the Master Sample, since they covered the entire country and had other information that is crucial for
+          stratification and creation of PSUs. There are 3 324 primary sampling units (PSUs) in the Master Sample
+          with an expected sample of approximately 33 000 dwelling units (DUs). The number of PSUs in the
+          current Master Sample (3 324) reflect an 8,0% increase in the size of the Master Sample compared to
+          the previous (2008) Master Sample (which had 3 080 PSUs). The larger Master Sample of PSUs was
+          selected to improve the precision (smaller coefficients of variation, known as CVs) of the GHS estimates.
+
+          The Master Sample is designed to be representative at provincial level and within provinces at
+          metro/non-metro levels. Within the metros, the sample is further distributed by geographical type. The
+          three geography types are Urban, Tribal and Farms. This implies, for example, that within a metropolitan
+          area, the sample is representative of the different geography types that may exist within that metro.
+
+          The sample for the GHS is based on a stratified two-stage design with probability proportional to size
+          (PPS) sampling of PSUs in the first stage, and sampling of dwelling units (DUs) with systematic sampling
+          in the second stage.
+
+4.3       Allocating sample sizes to strata1
+          The randomised PPS systematic sampling method is described below, This procedure was applied
+          independently within each design stratum.
+
+          Let N be the total # of PSUs in the stratum, and the # of PSUs to be selected from the stratum is
+                                          xi
+          denoted by n , Also, let             denote the size measure of the PSU               i within the stratum, where
+          i  1, 2, 3, ..., N . Then, the method for selecting the sample of n PSUs with the Randomised PPS
+          systematic sampling method can be described as follows:
+
+          Step 1: Randomise the PSUs within the stratum
+
+                 The list of N PSUs within the stratum can be randomised by generating uniform random between
+                 0 and 1, and then by sorting the N PSUs in ascending or descending order of these random
+                 numbers. Once the PSUs have been randomised, we can generate permanent sequence #s for
+                 the PSUs.
+
+
+
+
+1
+    Source: Sample Selection and Rotation for the Redesigned South African Labour Force Survey by G. Hussain Choudhry, 2007.
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                         19                                                                  P0318.3
+
+
+
+
+         Step 2: Define normalised measures of size for the PSUs
+
+
+              We denote by
+                                  xi the measure of size (MOS) of PSU i within the design stratum. Then, the
+                                                                            N
+                                                                     X   xi
+              measure of size for the stratum is given by                   i 1        . We define the normalised size measure
+                                  x
+               pi of PSU i as pi  i X ; i  1, 2, 3,    N , where N is the total # of PSUs in the design
+                                                                                                             N
+
+                                  pi                                                                       p 1  i
+              stratum. Then,           is the relative size of the PSU i in the stratum, and i 1                         for all strata. It
+                                                       n pi
+              should be noted that the value of                , which is the selection probability of PSU i must be less
+              than one.
+
+         Step 3: Obtain inverse sampling rates (ISRs)
+
+              Let R be the stratum inverse sampling rate (ISR). The stratum ISR is the same as the
+              corresponding provincial ISR because of the proportional allocation within the province. It should
+              also be noted that the proportional allocation within the province also results in a self-weighting
+              design.
+
+              Then, the PSU inverse sampling rates (ISRs) are obtained as follows:
+
+                                                                                                                           N
+
+                                         Zi  n  pi  R; i  1, 2, 3,   , N                                           Z  n R
+                                                                                                                                i
+              First, define N real #s                                                      . It is easy to verify that i 1
+                                                Zi ; i  1, 2, 3, ..., N                           Ri ; i  1, 2, 3, ..., N
+              . Next, round the N real #s                                  to integer values                                    such that
+                     Ri                                                            Zi                   Ri
+              each        is as close as possible to the corresponding                  value and the        values add up to n  R
+                                                                                                                               Ri
+              within the stratum. In other words, the sum of the absolute differences between the                                   and the
+                                 Z                                                                       R
+              corresponding i values is minimised subject to the constraint that the i values add up to n  R
+              within the stratum. Drew, Choudhry and Gray (1978) provide a simple algorithm to obtain the
+                        Ri
+              integer        values as follows:
+                                                                                                             N
+                                                                                                    S   Z i 
+               Let "d " be the difference between the value n  R and the sum                              i 1       , where . is the
+                                           Ri                                                                         Z
+              integer function, then     values can be obtained by rounding up the "d "       i values with the
+
+              largest fraction parts, and by rounding down the remaining N  d  of them. It should be noted
+                                           R ; i  1, 2, 3, ..., N
+              that the integer sizes i                               are also the PSU inverse sampling rates (ISRs) for
+              systematic sampling of dwelling units.
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                       20                                              P0318.3
+
+
+
+
+         Step 4: Obtain cumulative ISR values
+
+              We denote by Ci ; i  1, 2, 3, ..., N the cumulative ISRs of the PSUs within the stratum. It
+
+              should be noted that the PSUs within the stratum have been sorted according to the sequence
+              numbers that were assigned after the randomisation. Then, the cumulative ISRs are defined as
+              follows:
+
+              C1  R1 ,
+              C j  C j 1  R j ;   j  2, 3,   , N .
+
+                                                     C
+              It should be noted that the value N will be equal to n  R , which is also the total # of systematic
+              samples of dwelling units that can be selected from the stratum.
+
+         Step 5: Generate an integer random # r between 1 and                       R , and compute n integers
+         r1, r2 ,   , rn as follows:
+
+              r1  r
+              r2  r1  R
+              r3  r2  R
+              .
+              .
+              ri  ri 1  R
+              .
+              .
+              rn  rn 1  R.
+
+         Step 6: Select n PSUs out of the N PSUs in the stratum with the labels (sequence numbers)
+
+         number i1, i2 , . . ., in such that:
+
+              Ci1 1  r1  Ci1
+              Ci2 1  r2  Ci2
+              .
+              .
+              Cin 1  rn  Cin .
+
+                                               i , i , . . ., in
+              Then, the n PSUs with the labels 1 2               would get selected with probabilities proportional to
+                                                                                  Ri
+              size, and the selection probability of the PSU i will be given by        R.
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                         21                                                       P0318.3
+
+
+
+
+4.4       Weighting 2
+          The sampling weights for the data collected from the sampled households were constructed so that the
+          responses could be properly expanded to represent the entire civilian population of South Africa. The
+          design weights, which are the inverse sampling rate (ISR) for the province, are assigned to each of the
+          households in a province. These were adjusted for four factors: Informal PSUs, Growth PSUs, Sample
+          Stabilisation, and Non-responding Units.
+
+          Mid-year population estimates produced by the Demographic Analysis division were used for
+          benchmarking. The final survey weights were constructed using regression estimation to calibrate to
+          national level population estimates cross-classified by 5-year age groups, gender and race, and
+          provincial population estimates by broad age groups, The 5-year age groups are: 0–4, 5–9, 10–14, 55–
+          59, 60–64, and 65 and over. The provincial level age groups are 0–14, 15–34, 35–64, and 65 years and
+          over. The calibrated weights were constructed such that all persons in a household would have the
+          same final weight.
+
+          The Statistics Canada software StatMx was used for constructing calibration weight. The population
+          controls at national and provincial level were used for the cells defined by cross-classification of Age by
+          Gender by Race. Records for which the age, population group or sex had item non-response could not
+          be weighted and were therefore excluded from the dataset. No imputation was done to retain these
+          records.
+
+4.5       Sampling and the interpretation of the data
+
+          Caution must be exercised when interpreting the results of the GHS at low levels of disaggregation. The
+          sample and reporting are based on the provincial boundaries as defined in census 2011. These new
+          boundaries resulted in minor changes to the boundaries of some provinces, especially Gauteng, North
+          West, Mpumalanga/Limpopo and Eastern and Western Cape. In previous reports the sample was based
+          on the provincial boundaries as defined in 2001, and there will therefore be slight comparative
+          differences in terms of provincial boundary definitions.
+
+4.6       Definitions of terms
+           Term                        Definition
+           Household                   A household is defined as a person, or group of persons, who occupy a
+                                       common dwelling unit (or part of it) for at least four nights in a week on
+                                       average during the past four weeks prior to the survey interview. Basically,
+                                       they live together and share resources as a unit. Other explanatory
+                                       phrases can be 'eating from the same pot' and 'cook and eat together'.
+                                       Persons who occupy the same dwelling unit but do not share food or other
+                                       essentials, are regarded as separate households. For example, people who
+                                       share a dwelling unit, but buy food separately, and generally provide for
+                                       themselves separately, are regarded as separate households within the
+                                       same dwelling unit.
+                                       Conversely, a household may occupy more than one structure, If
+                                       persons on a plot, stand or yard eat together, but sleep in separate
+                                       structures (e.g., a room at the back of the house for single young male
+                                       members of a family), all these persons should be regarded as one
+                                       household.
+           Multiple                    Multiple households occur when two or more households live in one sampled
+           households                  dwelling unit. If there are two or more households in the selected dwelling
+                                       unit and they do not share resources, all households are to be interviewed.
+                                       The whole dwelling unit has been given one chance of selection and all
+                                       households located there were interviewed using separate questionnaires.
+
+2
+    Source: Sampling and Weighting System for the Redesigned South African Labour Force Survey, by G. Hussain Choudhry, 2007
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                       22                                                   P0318.3
+
+
+
+
+        Term                         Definition
+        Household                    The head of the household is the person identified by the household as the
+        head/Acting                  head of that household and must (by definition of 'household') be a member
+        household head               of the household. If there is difficulty in identifying the head, the head must
+                                     be selected in order of precedence as the person who:
+                                           Owns the household accommodation,
+                                           Is responsible for the rent of the household accommodation,
+                                           Has the household accommodation as an allowance (entitlement),
+                                            etc.,
+                                           Has the household accommodation by virtue of some relationship to
+                                            the owner, lessee, etc., who is not in the household,
+                                           Makes the most decisions in the household.
+                                     If two or more persons have equal claim to be head of the household, or if
+                                     people state that they are joint heads or that the household has no head, then
+                                     denote the eldest as the head.
+        Formal dwellings             Include a house on a separate stand, a flat or apartment in a block of flats, a
+                                     townhouse, a room in a backyard, and a room or flatlet on a shared property.
+
+        Informal dwellings           Refer to shacks or shanties in informal settlements or in backyards
+        Piped    water     in        Includes piped water inside the household's own dwelling or in their yard, It
+        dwelling or on site          excludes water from a neighbour's tap or a public tap that is not on site.
+        Electricity for              Refers to electricity from the public supplier.
+        cooking, heating
+        and/or lighting
+        UN disability                Concentrating and remembering are grouped together as one category. If an
+                                     individual has 'Some difficulty' with two or more of the 6 categories then they
+                                     are disabled. If an individual has 'A lot of difficulty' or is 'Unable to do' for one
+                                     or more category they are classified as disabled.
+        Severe disability            If an individual has 'A lot of difficulty' or is 'Unable to do' for one or more
+                                     category they are classified as severely disabled.
+
+        Poor household               Poor households have been defined households who spend less than R2 500
+                                     per month.
+
+        Water    of    RDP           'Piped water in dwelling or in yard' and 'Water from a neighbour's tap or
+        standard or higher           public/communal tap' are also included provided that the distance is less than
+                                     200 metres.
+        Improved sanitation          Flush toilet connected to a public sewerage system or septic tank or a pit
+        facility                     latrine with ventilation pipe.
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                       23                                              P0318.3
+
+
+
+
+5    Specific departmental indicators and question linkages
+
+Table 5.1: Agriculture
+ Indicator                               Annual         Questions in the GHS      GHS          Definitions and/or formulas
+                                        reporting                              relative to
+                                          level                                   other
+                                                                                sources
+ Percentage of households               National               AGR_Agri        Main source   # of households option 1 in
+ involved in agricultural                  and                                               AGR_Agri/total # of households
+ production activities                  provincial                                           who responded*100
+ Percentage of households               National      AGR_AGRI_TYPE_LIVE-      Main source   # of households for each option in
+ involved in different agricultural        and        AGR_AGRI_TYPE_GAME                     AGR_AGRI_TYPE_LIVE-
+ production sectors                     provincial                                           AGR_AGRI_TYPE_GAME/total #
+                                                                                             of households who responded
+                                                                                             *100
+
+ Percentage of households               National             AGR_PLANT         Main source   # of households for each option in
+ involved in different crop                and                                               AGR_PLANT/total # of
+ planting activities                    provincial                                           households who responded *100
+ Percentage of households who           National           AGR_LANDSIZE        Main source   # of households who produce
+ produce crops on 1 or more                and                                               crops option 3 to 7 in
+ hectares                               provincial                                           AGR_LANDSIZE/total # of
+                                                                                             households who responded *100
+ Percentage of households who           National         AGR_LANDTENURE        Main source   # of households who produce
+ own the land on which they                and                                               crops option 1 in
+ produce crops                          provincial                                           AGR_LANDTENURE/total # of
+                                                                                             households who produce
+                                                                                             crops*100
+ Percentage of households who           National               AGR_Sell        Main source   # of households who chose option
+ sell most of the agricultural             and                                               1 in AGR_Sell/total # of
+ produce they produce                   provincial                                           households who are involve in
+                                                                                             agricultural production
+                                                                                             activities*100
+ Percentage of households               National           FSD_WORRIED–        Main source   Adequate: one or no 'Yes'
+ classified as:                            and              FSD_WHLDAY                       responses for the first part of
+     Food access adequate               provincial                                           FSD_WORRIED–FSD_WHLDAY
+     Food access inadequate                                                                  Inadequate: 2–3 'Yes' responses
+                                                                                             for any of FSD_WORRIED –
+     Food access severely                                                                    FSD_WHLDAY
+     inadequate
+                                                                                             Severely inadequate:
+                                                                                             4–6 'Yes' responses for any of
+                                                                                             FSD_WORRIED –FSD_WHLDAY
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                          24                                                P0318.3
+
+
+
+
+Table 5.2: Education
+    Indicator                                        Annual       Questions    GHS relative        Definitions and/or formulas
+                                                    reporting     in the GHS    to other
+                                                      level                     sources
+    Age-specific Enrolment Ratio (ASER)             National     EDU_GRDE,     Main source     # (persons aged 7–13 attending
+                                                    Provincial       D                         educational institutions)/ # persons
+                                                                                               aged 7–13 * 100
+                                                    UNESCO
+                                                                                               # (persons aged 7–18 attending
+                                                                                               educational institutions)/ # persons
+                                                                                               aged 7–18 *100
+    Repetition                              rates   National     EDU_GRDE,      Validation     # who attend Grd 10 to Grd 12 and
+    (Grades 10–12)                                  Provincial   EDU_SAME          Data        repeating /(# who attend Grd 10 to
+                                                                               confrontation   Grd 12)*100
+                                                    UNESCO
+    Enrolment for 16–18-year-olds                   National     EDU_GRDE,      Validation     # aged 16–18 who are enrolled in
+                                                    Provincial    EDU_EDUI         Data        any institution
+                                                                               confrontation   # who attend any institution/(# 16–18
+                                                                                               years old) *100
+    Percentage of children with special             National     EDU_ATTE      Main source     (# of persons aged 7-15 with
+    needs aged 7–15 not enrolled in                 Provincial      ND,                        disabilities3 not enrolled)/#aged 7-15
+    educational institutions                                     EDU_RSNN                      yrs with disabilities)*100
+
+    Percentage of learners in public schools        National     EDU_TOTF       Validation     # persons attend public school who
+    that do not pay school fees                     Provincial     EES             Data        do not pay school fees/# of persons
+                                                                               confrontation   attending public schools*100
+
+    Percentage of learners in schools               National     EDU_EDUI,     Main source     # persons attending school who
+    receiving social grants                         Provincial   SOC_GRAN          Data        receive any grant/# of persons who
+                                                                     T         confrontation   attend school and answered the
+                                                                 SOC_GRAN                      question*100
+                                                                  T_TYPE
+    Percentage of learners who walk for             National     EDU_MODE      Main source     # learners who walk for 30 minutes or
+    more than 30 minutes to the nearest             Provincial      _TR,                       more to attend the nearest school/ #
+    school                                                       EDU_NEAR                      of persons attending schools*100
+                                                                    EST
+    Percentage of learners in public schools        National     EDU_ATTE       Validation     # learners who chose option 6 in
+    benefiting from free scholar transport          Provincial   ND,             source        EDU_MODE_TR/ # of persons
+                                                                 EDU_EDUI,                     attending public schools*100
+                                                                 EDU_MODE
+                                                                 _TR
+    Percentage of learners in public4               National     EDU_EATF       Validation     # persons options 2–4 in
+    schools benefiting from the nutrition           Provincial     OOD           source        EDU_EATFOOD/# of persons
+    programme                                                                                  attending Grd 0–Grd 12*100
+
+    % of reported incidents of corporal             National     EDU_VLNC      Main source     # persons options 1 in
+    punishment                                      Provincial     _EXP                        EDU_VLNC_EXP/# of persons
+                                                                                               attending school (option 2 in
+                                                                                               EDU_EDUI)
+    Adult literacy rates                            National          D,1,5     Validation     # persons options with highest
+                                                    Provincial                   source        education less than Grd 7/# of
+                                                                                               persons 20 years and older
+
+
+
+
+3
+    Un definition of disabilities
+4
+    Question on public and private school
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                       25                                               P0318.3
+
+
+
+
+Table 5.3: Environmental affairs
+                                          Annual            Questions in   GHS relative to     Definitions and/or formulas
+ Indicator
+                                       reporting level       the GHS       other sources
+ # of households using borehole          National and        WAT_DRINK      Supply data      # of households options 3 and 9 for
+ water                                    provincial           WAT          towards its      WAT_DRINKWAT
+                                                                            calculation
+ # of households using wood or           National and        ENG_COOK       Main source      # households option 5, 6 for
+ coal for cooking                         provincial                                         ENG_COOK
+ Percentage    of   households           National and         SWR_RUB       Main source      # of households options 1–4 in
+ whose refuse or rubbish is               provincial                                         SWR_RUB/# of households who
+ removed by a local authority or                                                             answered the question*100
+ private company
+ Percentage of households who            National and         SWR_ENV       Main source      # of households who answered
+ feel that they are experiencing          provincial           Option 1                      'Yes' for selected options in
+ pollution by categories                                                                     SWR_ENV /# of households who
+                                                                                             answered the question*100
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                       26                                                P0318.3
+
+
+
+
+Table 5.4: Health
+                                          Annual         Questions in    GHS relative to       Definitions and/or formulas
+ Indicator                               reporting        the GHS        other sources
+                                           level
+ % of orphans aged 7–18 years          National and      HHC_FATH_A       Main source      # of children aged 7–18 years who lost
+ attending educational institutions     provincial          LIVE,                          one or both of their biological parents
+                                                         HHC_MOTH_                         attending school/ # of children aged 7–
+                                                           ALIVE,                          18 who lost one or both of their
+                                                         EDU_EDUI, D                       biological parents*100
+
+ % of people 20 years and older        National and       D, Education    Main source      # of persons 20 years and older with no
+ with no schooling                      provincial                                         schooling/# of persons 20 years and
+                                                                                           older*100
+ % of persons with medical aid         National and        HLT_MEDI       Main source      # of persons who responded 'Yes' in
+ coverage                               provincial                                         HLT_MEDI/#      of    persons who
+                                                                                           responded to the question*100
+ % of households for which the         National and      HHW_HLTFA         Descriptive/    # of persons who responded 'Yes' to
+ usual place of consultation is a       provincial           C             interpretive    options 1–3 in HHW_HLTFAC/# of
+ public facility                                                            One of the     persons who responded to the
+                                                                             sources       question*100
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                       27                                                P0318.3
+
+
+
+
+Table 5.5: Human settlement
+                                          Annual            Questions in   GHS relative to        Definitions and/or formulas
+ Indicator                                                   the GHS       other sources
+                                       reporting level
+ Percentage of households who            National and         HSG_RDP        Main source       # of households who replied 'Yes'
+ live in an RDP or state                  provincial                                           in HSG_RDP/# of households who
+ subsidised house                                                                              answered the question*100
+ Percentage     of    households         National and       HSG_SUBSID     Validation source   # of households whose response is
+ receiving a housing subsidy from         provincial            Y                              'Yes' in HSG_SUBSIDY/# of
+ the state                                                                                     households who answered the
+                                                                                               question*100
+ Percentage of households who            National and       HSG_COND_      Validation source   # of households with a 'Yes'
+ state that the condition of the          provincial          WALL,                            answer in HSG_SUBSIDY and
+ walls of their state provided/                             HSG_SUBSID                         response 1–2 in
+ subsidised housing is weak/very                                Y                              HSG_COND_WALL/# of
+ weak                                                                                          households 'Yes' in
+                                                                                               HSG_SUBSIDY
+ Percentage of households who            National and       HSG_COND_      Validation source   # of households 'Yes' in
+ state that the condition of the          provincial          ROOF,                            HSG_SUBSIDY and response 1–2
+ roof of their state provided/                              HSG_SUBSID                         in HSG_COND_ROOF/# of
+ subsidised housing is weak/very                                Y                              households 'Yes' in
+ weak                                                                                          HSG_SUBSIDY
+ Percentage of households who            National and       HSG_TENUR        Main source       # of households 'Yes' in
+ pay rent for a state provided/           provincial            E,                             HSG_SUBSIDY and option 1 in
+ RDP house,                                                 HSG_SUBSID                         HSG_TENURE/# of households
+                                                                Y                              'Yes' in HSG_SUBSIDY
+ Percentage of households who            National and       HSG_TENUR        Main source       # of households options 5 in
+ fully own their dwellings                provincial            E                              HSG_TENURE/# of households
+                                                                                               who answered the question*100
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                         28                                                 P0318.3
+
+
+
+
+Table 5.6: Social development
+                                                   Annual            Questions       GHS            Definitions and/or formulas
+                                                  reporting          in the GHS   relative to
+ Indicator
+                                                    level                            other
+                                                                                   sources
+ % of persons 60 years and older that are        National and           D, DSB    Only source    # of persons aged 60 years and
+ disabled                                         provincial                                     older who are disabled UN
+                                                                                                 definition/# of   persons  who
+                                                                                                 answered the question *100
+ % of persons 60 years and older that are        National and           D, DSB    Only source    # of persons aged 60 years and
+ severely disabled                                provincial                                     older who are severely disabled/# of
+                                                                                                 persons who answered the question
+                                                                                                 *100
+ % of people 60 years and older who              National and           D,        Only source    # of persons aged 60 years and
+ received old-age grant                           provincial         SOC_GRAN                    older who received an old-age
+                                                                      T_TYPE                     grant/# of persons who answered
+                                                                                                 the question *100
+ % of people 60 years and older who              National and           D,        Only source    # of persons aged 60 years and
+ received social grants                           provincial         SOC_GRAN                    older who received a social grant/#
+                                                                         T                       of persons who answered the
+                                                                                                 question *100
+ % of households with persons 60 years           National and             D,      Descriptive/   # of persons aged 60 years and
+ and older with:                                  provincial         FSD_WORR     interpretive   older who answered ‘Yes’ to
+    Food access adequate                                                IED -      Validation    FSD_WORRIED                  -
+                                                                     FSD_WHLD                    FSD_WHLDAY/# of persons who
+     Food access inadequate                                              AY                      answered the question *100
+     Food access severely inadequate
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                        29                                                   P0318.3
+
+
+
+
+Table 5.6: Social development (concluded)
+
+
+ Annual                                         Questions           GHS relative   GHS relative        Definitions and/or formulas
+                                                in the GHS           to other       to other
+ reporting level                                                     sources        sources
+ # of households classified as:                 National and    FSD_WORRIE         Inputs towards   # of households who answered
+     Food access adequate                        provincial         D-                indicator     ‘Yes’ to FSD_WORRIED -
+                                                                FSD_WHLDA            calculation    FSD_WHLDAY
+     Food access inadequate                                         Y
+     Food access severely inadequate
+ # of households classified as poor using       National and         FIN_EXP             -          # of households whose total
+ household monthly expenditure of below          provincial                                         monthly expenditure is below
+ R2 500 as the cut-off                                                                              R2 500
+ # of households classified as poor using       National and         FIN_EXP             -          # of households with children aged
+ household monthly expenditure of below          provincial                                         7-18 and total monthly expenditure
+ R2 500 as the cut-off and who have                                                                 is below R2 500
+ children aged 7–18
+ % of poor households with children aged        National and    D, EDU_EDUI,        Main source     # of households with children aged
+ 7–18 who do not spend money on school           provincial        FIN_EXP                          7–18 and monthly expenditure
+ fees                                                                                               below R2 500 who did not spend
+                                                                                                    any money on school fees for at
+                                                                                                    least one of their children/# of
+                                                                                                    households that are poor and have
+                                                                                                    children aged 7–18 years
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                       30                                                P0318.3
+
+
+
+
+Table 5.7: Transport
+                                          Annual         Questions in   GHS relative to        Definitions and/or formulas
+ Indicator                               reporting        the GHS       other sources
+                                           level
+ # of passenger trips made per         National and           TRA         Validation      Only    calculated for  household
+ month with each public transport       provincial                                        members who made trips using public
+ mode:                                                                                    transport
+    Minibus/taxi
+    Bus
+    Train
+ % of the household's income           National and      TRA, FIN_INC    Main source      Only calculated for households with
+ spent on transport per month:          provincial                                        valid income and expenditure on
+    1-10%                                                                                 transport data
+    11-20%
+    21-30%
+    30% or more
+ % of learners travelling for longer   National and        EDU_TIME      Main source      Only calculated for individuals attending
+ than 30 minutes to an                  provincial                                        educational institutions who provided a
+ educational institution                                                                  response to the question on time taken,
+                                                                                          Missing values were excluded from the
+                                                                                          denominator
+ % of workers travelling for longer    National and        LAB_MINS      Main source      Only calculated for individuals working
+ than 30 minutes to their place of      provincial                                        and who provided a response to the
+ work                                                                                     question on time taken, Missing values
+                                                                                          were excluded from the denominator
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                       31                                                P0318.3
+
+
+
+
+Table 5.8: Water and sanitation
+
+ Indicator                             Annual reporting      Questions in   GHS relative to       Definitions and/or formulas
+                                            level             the GHS       other sources
+ # of households with water              National and        WAT_DRINK      Validation and    On or above RDP is piped water in
+ supply infrastructure of RDP             provincial           WAT,              data         dwelling or yard or borehole in the
+ standard or higher                                          WAT_DIST       confrontation     yard (options 1,2&3) or tap less than
+                                                                                              200 meters from yard (options
+                                                                                              5,6&9) and option 1 WAT_DIST; all
+                                                                                              others are below,
+ # of households with no water           National and        WAT_DRINK      Validation and    'No water supply' is options 3, 4, 7–
+ supply infrastructure                    provincial           WAT               data         13,
+                                                                            confrontation
+ # of consumers who experienced          National and       WAT_INTE_2d     Validation and    # of households option 'Yes' in
+ water supply interruptions of 48         provincial            ays              data         WAT_INTE_2days/# of households
+ hours or more at a time                                                    confrontation     who answered the question*100
+     # of consumers who have             National and       WAT_INTE_15      Supply data      # of households option 'Yes' in
+     experienced a cumulative             provincial           DAYS          towards its      WAT_INTE_15DAYS/#            of
+     interruption of more than 15                                            calculation      households who answered the
+     days for the financial year                                                              question*100
+ Indicator                             Annual reporting      Questions in   GHS relative to   Definitions and/or formulas
+                                            level             the GHS       other sources
+
+
+ # of households with water              National and        WAT_DRINK      Validation and    On or above RDP is piped water in
+ supply infrastructure of RDP             provincial           WAT,              data         dwelling or yard or borehole in the
+ standard or higher                                          WAT_DIST       confrontation     yard (options 1,2&3) or tap less than
+                                                                                              200 meters from yard (options
+                                                                                              5,6&9) and option 1 WAT_DIST; all
+                                                                                              others are below,
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+       STATISTICS SOUTH AFRICA                                   32                                                 P0318.3
+
+
+
+
+Table 5.8: Water and sanitation (concluded)
+
+                                       Annual reporting    Questions in        GHS relative to      Definitions and/or formulas
+ Indicator
+                                            level           the GHS            other sources
+ # of households with access to          National and      SAN_TOIL –           Main source      'Basic facility' is defined as options
+ a functioning basic sanitation           provincial       SAN_LOCATI                            1, 2 and 5 in SAN_TOIL
+ facility (strategic framework)                                ON
+ % households with access to a           National and      SAN_TOIL –           Main source      # of households with basic
+ functioning basic sanitation             provincial       SAN_LOCATI                            facilities/# of households*100
+ facility (strategic framework)                                ON
+ #    of   households           with     National and      SAN_TOIL –           Main source      'Substandard' is defined as options
+ substandard toilet facility              provincial       SAN_LOCATI                            4, 6, 7, 8, 9,10 in SAN_TOIL
+                                                               ON
+ %    of   households           with     National and      SAN_TOIL –           Main source      # of households with substandard
+ substandard toilet facility              provincial       SAN_LOCATI                            facilities/# of households*100
+                                                               ON
+ # of households using bucket            National and      SAN_TOIL –           Main source      # of households who chose option 7
+ toilets                                  provincial       SAN_LOCATI                            and 8
+                                                               ON
+ # of households         with    no      National and        SAN_TOIL           Main source      # of households who chose option
+ sanitation facility                      provincial                                             10
+ # of poor households receiving          National and       SAN_TOIL –          Supply data      Poor households are households
+ free basic sewerage and                  provincial         SAN_PAY            towards its      who spend less than R2 500 per
+ sanitation                                                                     calculation      month
+ % of poor households receiving          National and       SAN_TOIL –          Supply data      # of poor households who are
+ free basic sewerage and                  provincial         SAN_PAY            towards its      connected to the sewerage system
+ sanitation                                                                     calculation      and answered 'Yes' to SAN_PAY/#
+                                                                                                 of households who answered the
+                                                                                                 question*100
+
+
+
+
+       General Household Survey, Selected Metro development indicators, 2025
+STATISTICS SOUTH AFRICA                                   33                                     P0318.3
+
+
+
+General information
+
+Stats SA publishes approximately 300 different statistical releases each year. It is not economically
+viable to produce them in more than one of South Africa's eleven official languages. Since the releases
+are used extensively, not only locally but also by international economic and social-scientific
+communities, Stats SA releases are published in English only.
+
+Stats SA has copyright on this publication. Users may apply the information as they wish, provided that
+they acknowledge Stats SA as the source of the basic data wherever they process, apply, utilise, publish
+or distribute the data; and also, that they specify that the relevant application and analysis (where
+applicable) result from their own processing of the data.
+
+Advance release calendar
+An advance release calendar is disseminated on www.statssa.gov.za
+
+Stats SA products
+A complete set of Stats SA publications is available at the Stats SA Library and the following libraries:
+
+     National Library of South Africa, Pretoria Division
+     National Library of South Africa, Cape Town Division
+     Natal Society Library, Pietermaritzburg
+     Library of Parliament, Cape Town
+     Bloemfontein Public Library
+     Johannesburg Public Library
+     Eastern Cape Library Services, Qonce
+     Central Regional Library, Polokwane
+     Central Reference Library, Mbombela
+     Central Reference Collection, Kimberley
+     Central Reference Library, Mmabatho
+
+Stats SA also provides a subscription service.
+
+Electronic services
+A large range of data are available via on-line services. For more details about our electronic data
+services, contact (012) 310 8600.
+
+You can visit us on the internet at: www.statssa.gov.za.
+
+Enquiries
+User information services:            Telephone number: (012) 310 8600
+                                      Email address: info@statssa.gov.za
+
+Technical enquiries:                  Niël Roux
+                                      Telephone number: (012) 310 2939
+                                      Email address: NielR@statssa.gov.za
+
+Postal address:                       Private Bag X44, Pretoria, 0001
+
+
+                                              Produced by Stats SA
+
+
+
+
+General Household Survey, Selected Metro development indicators, 2025
+

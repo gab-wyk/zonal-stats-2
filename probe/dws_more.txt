@@ -1,0 +1,24 @@
+== https://ws.dws.gov.za/IRIS/
+== -150
+curl: option -150: is unknown
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://ws.dws.gov.za/iris/releases/
+== -150
+curl: option -150: is unknown
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://ws.dws.gov.za/iris/mywater.aspx
+== -150
+curl: option -150: is unknown
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://www.dws.gov.za/Projects/BlueDrop/
+== -150
+curl: option -150: is unknown
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://www.dws.gov.za/Projects/GreenDrop/
+== -150
+curl: option -150: is unknown
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://www.dws.gov.za/Documents/
+== -150
+curl: option -150: is unknown
+curl: try 'curl --help' or 'curl --manual' for more information

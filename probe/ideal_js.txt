@@ -1,0 +1,36 @@
+== https://oss.maxcdn.com/html5shiv/3.7.2/html5shiv.min.js
+== -60
+curl: (2) no URL specified
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://oss.maxcdn.com/respond/1.4.2/respond.min.js
+== -60
+curl: (2) no URL specified
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://www.idealhealthfacility.org.za/home/js/jquery.js
+== -60
+curl: (2) no URL specified
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://www.idealhealthfacility.org.za/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js
+== -60
+curl: (2) no URL specified
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://www.idealhealthfacility.org.za/build/455.97291eee.js
+== -60
+curl: (2) no URL specified
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://www.idealhealthfacility.org.za/build/login_page.8e01860b.js
+== -60
+curl: (2) no URL specified
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://www.idealhealthfacility.org.za/scripts/highcharts.js
+== -60
+curl: (2) no URL specified
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://www.idealhealthfacility.org.za/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js
+== -60
+curl: (2) no URL specified
+curl: try 'curl --help' or 'curl --manual' for more information
+== https://www.idealhealthfacility.org.za/home/js/bootstrap.js
+== -60
+curl: (2) no URL specified
+curl: try 'curl --help' or 'curl --manual' for more information
