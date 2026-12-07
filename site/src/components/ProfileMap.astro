@@ -6,6 +6,7 @@
 import "../styles/map.css";
 import MeasurePicker from "./MeasurePicker.astro";
 import type { MetricKey } from "../lib/metrics";
+import { amenitySvg } from "../lib/mapicons";
 
 interface Props {
   id: string;
@@ -15,9 +16,9 @@ interface Props {
   /** Amenity category colours and names, in the pipeline's order; empty for none. */
   pinColors: string[];
   pinLabels: string[];
-  initial?: MetricKey;
+  initial?: MetricKey | "none";
 }
-const { id, name, lat, lon, pinColors, pinLabels, initial = "lights" } = Astro.props;
+const { id, name, lat, lon, pinColors, pinLabels, initial = "none" } = Astro.props;
 const opts = JSON.stringify({ id, lat, lon, pinColors, pinLabels, initial });
 ---
 
@@ -32,7 +33,7 @@ const opts = JSON.stringify({ id, lat, lon, pinColors, pinLabels, initial });
       <p class="zmap-wait">The map loads when you scroll to it.</p>
     </div>
     <div class="zmap-panel">
-      <MeasurePicker initial={initial} uid="profile" />
+      <MeasurePicker initial={initial} uid="profile" allowNone />
       <p class="zmap-self" data-self aria-live="polite"></p>
       {pinLabels.length > 0 && (
         <div class="zmap-pins" data-pinbox hidden>
@@ -42,7 +43,7 @@ const opts = JSON.stringify({ id, lat, lon, pinColors, pinLabels, initial });
           <ul class="zl-cats zl-dots">
             {pinLabels.map((label, i) => (
               <li>
-                <i class="zl-sw zl-dot" style={`background:${pinColors[i] ?? "#666"}`} />
+                <i class="zl-icon" set:html={amenitySvg(i, pinColors[i] ?? "#666666", 18)} />
                 {label}
               </li>
             ))}

@@ -20,7 +20,7 @@ test("area profile shows key figures, map controls and a chart", async ({ page }
   await expect(page.getByRole("list", { name: "Scorecard" })).toBeVisible();
   await expect(page.getByText("Violent crime", { exact: true }).first()).toBeVisible();
   await expect(page.getByLabel("Colour areas by")).toBeVisible();
-  await expect(page.getByLabel("Colour areas by")).toHaveValue("lights");
+  await expect(page.getByLabel("Colour areas by")).toHaveValue("none");
   await expect(page.getByRole("heading", { name: "People and place" })).toBeVisible();
   await expect(page.locator("canvas#trend")).toBeVisible();
   await expect(page.getByRole("table").first()).toBeVisible();

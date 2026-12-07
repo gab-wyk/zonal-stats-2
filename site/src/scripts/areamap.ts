@@ -19,6 +19,7 @@ import type { AreaProps, IndexRow } from "../lib/types";
 import { dataUrl, areaUrl } from "../lib/paths";
 import { containingArea } from "../lib/geo";
 import { labelPoint } from "../lib/polylabel";
+import { amenitySvg } from "../lib/mapicons";
 import {
   CLUSTERS,
   CLUSTER_NAMES,
@@ -50,6 +51,8 @@ import { loadIndex } from "./stations";
 
 export { quintileBreaks };
 export type { MetricKey };
+/** A measure, or "none": the plain map with no area colours. */
+export type MeasureKey = MetricKey | "none";
 
 type Areas = GeoJSON.FeatureCollection<GeoJSON.Geometry, AreaProps>;
 
@@ -356,8 +359,8 @@ function boundsOf(geoms: GeoJSON.Geometry[]): [[number, number], [number, number
 interface Layers {
   /** Minimum zoom for area names. */
   labelZoom: number;
-  /** Fill opacity at low and high zoom. */
-  opacity: [number, number];
+  /** Fill opacity by zoom: [zoom, opacity, zoom, opacity, ...]. */
+  opacity: number[];
 }
 
 function addAreaLayers(map: MlMap, fc: Areas, p: Palette, opts: Layers) {
@@ -372,7 +375,7 @@ function addAreaLayers(map: MlMap, fc: Areas, p: Palette, opts: Layers) {
       source: "areas",
       paint: {
         "fill-color": p.dark ? NO_DATA.dark : NO_DATA.light,
-        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, opts.opacity[0], 13, opts.opacity[1]],
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], ...opts.opacity] as ExpressionSpecification,
       },
     },
     SLOT_FILL,
@@ -472,29 +475,41 @@ function wireMeasures(
   map: MlMap,
   fc: Areas,
   ui: MeasureUi,
-  initial: MetricKey,
+  initial: MeasureKey,
   noData: string,
-  onChange: (key: MetricKey, c: Classified) => void,
-): MetricKey {
-  const available = METRIC_LIST.filter((m) => hasData(fc, m.key)).map((m) => m.key);
+  onChange: (key: MeasureKey, c: Classified | undefined) => void,
+): MeasureKey {
+  const available: MeasureKey[] = METRIC_LIST.filter((m) => hasData(fc, m.key)).map((m) => m.key);
+  if (ui.select?.querySelector('option[value="none"]')) available.unshift("none");
   if (ui.select) {
-    for (const o of [...ui.select.options]) if (!available.includes(o.value as MetricKey)) o.remove();
+    for (const o of [...ui.select.options]) if (!available.includes(o.value as MeasureKey)) o.remove();
     for (const g of [...ui.select.querySelectorAll("optgroup")]) if (!g.children.length) g.remove();
   }
-  const apply = (key: MetricKey) => {
+  const apply = (key: MeasureKey) => {
+    if (ui.select) ui.select.value = key;
+    if (key === "none") {
+      map.setPaintProperty("areas-fill", "fill-color", "rgba(0,0,0,0)");
+      map.setFilter("areas-nodata", NOTHING);
+      ui.legend?.replaceChildren();
+      if (ui.blurb) ui.blurb.textContent = NONE_BLURB;
+      onChange(key, undefined);
+      return;
+    }
     const c = classify(key, fc, noData);
     map.setPaintProperty("areas-fill", "fill-color", c.color);
     map.setFilter("areas-nodata", c.missing);
     renderLegend(ui.legend, c.legend);
     if (ui.blurb) ui.blurb.textContent = METRICS[key].blurb;
-    if (ui.select) ui.select.value = key;
     onChange(key, c);
   };
-  ui.select?.addEventListener("change", () => apply(ui.select?.value as MetricKey));
+  ui.select?.addEventListener("change", () => apply(ui.select?.value as MeasureKey));
   const first = available.includes(initial) ? initial : (available[0] ?? initial);
   apply(first);
   return first;
 }
+
+const NONE_BLURB =
+  "The street map on its own. Pick a measure to colour this area and its neighbours and compare them.";
 
 /** A small floating label that follows the pointer. */
 class Tip {
@@ -523,19 +538,21 @@ class Tip {
 function tipContent(
   p: AreaProps,
   row: IndexRow | undefined,
-  key: MetricKey,
-  c: Classified,
+  key: MeasureKey,
+  c: Classified | undefined,
   hint?: string,
 ): Node[] {
   const out: Node[] = [el("strong", undefined, p.name)];
   if (row)
     out.push(el("span", "zt-sub", row.places?.length ? row.places.slice(0, 3).join(", ") : row.province));
-  const v = el("span", "zt-val");
-  const sw = el("i", "zl-sw");
-  if (hasValue(p, key) || key === "cluster") sw.style.background = c.colorOf(p);
-  else sw.classList.add("zl-hatch");
-  v.append(sw, document.createTextNode(shortValue(p, key)));
-  out.push(v);
+  if (c && key !== "none") {
+    const v = el("span", "zt-val");
+    const sw = el("i", "zl-sw");
+    if (hasValue(p, key) || key === "cluster") sw.style.background = c.colorOf(p);
+    else sw.classList.add("zl-hatch");
+    v.append(sw, document.createTextNode(shortValue(p, key)));
+    out.push(v);
+  }
   if (hint) out.push(el("span", "zt-hint", hint));
   return out;
 }
@@ -608,9 +625,23 @@ function homeControl(label: string, onClick: () => void) {
   };
 }
 
+const PIN_LAYERS = ["pins", "pins-icon"];
 function onPin(map: MlMap, point: { x: number; y: number }): boolean {
-  if (!map.getLayer("pins")) return false;
-  return map.queryRenderedFeatures([point.x, point.y], { layers: ["pins"] }).length > 0;
+  const layers = PIN_LAYERS.filter((l) => map.getLayer(l));
+  return layers.length > 0 && map.queryRenderedFeatures([point.x, point.y], { layers }).length > 0;
+}
+
+/** Draw an SVG symbol into the map's sprite at 2x. */
+async function addSvgImage(map: MlMap, id: string, svg: string, px: number): Promise<void> {
+  const img = new Image(px * 2, px * 2);
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await img.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = px * 2;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.drawImage(img, 0, 0, px * 2, px * 2);
+  if (!map.hasImage(id)) map.addImage(id, ctx.getImageData(0, 0, px * 2, px * 2), { pixelRatio: 2 });
 }
 
 // ---------------------------------------------------------------------------
@@ -696,7 +727,9 @@ async function renderExplore(container: HTMLElement, opts: ExploreOptions) {
   const byId = new Map(fc.features.map((f) => [f.properties.id, f]));
 
   map.on("load", () => {
-    addAreaLayers(map, fc, p, { labelZoom: 7.5, opacity: [0.88, 0.5] });
+    // Colours compare areas, which only makes sense from afar: they fade out in town,
+    // where streets, places and the outline matter more.
+    addAreaLayers(map, fc, p, { labelZoom: 7.5, opacity: [5, 0.88, 9, 0.75, 11, 0.4, 13, 0.16] });
     const hover = new FeatureState(map, "hover");
     const selected = new FeatureState(map, "selected");
     let key: MetricKey = opts.initial;
@@ -721,12 +754,12 @@ async function renderExplore(container: HTMLElement, opts: ExploreOptions) {
     const picked = (opts.select?.value as MetricKey | undefined) ?? opts.initial;
     const wanted = METRIC_LIST.some((m) => m.key === hash.by) ? (hash.by as MetricKey) : picked;
     key = wireMeasures(map, fc, opts, wanted, noData, (k, c) => {
-      key = k;
+      key = k as MetricKey;
       cls = c;
       const id = selected.current as string | undefined;
       if (id) select(id);
-      else if (window.location.hash) writeHash(undefined, k);
-    });
+      else if (window.location.hash) writeHash(undefined, k as MetricKey);
+    }) as MetricKey;
 
     map.on("mousemove", "areas-fill", (e: MapLayerMouseEvent) => {
       const f = e.features?.[0] as MapGeoJSONFeature | undefined;
@@ -768,7 +801,7 @@ export interface ProfileOptions extends MeasureUi {
   id: string;
   lat: number | null;
   lon: number | null;
-  initial: MetricKey;
+  initial: MeasureKey;
   tip: HTMLElement | null;
   /** Line in the key that states this area's own value. */
   self: HTMLElement | null;
@@ -836,7 +869,7 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
   const byId = new Map(fc.features.map((f) => [f.properties.id, f]));
 
   map.on("load", () => {
-    addAreaLayers(map, fc, p, { labelZoom: 0, opacity: [0.82, 0.45] });
+    addAreaLayers(map, fc, p, { labelZoom: 0, opacity: [5, 0.82, 10, 0.6, 13, 0.4] });
     // Outside the area: a veil, so the area stands out but its neighbours stay legible.
     const mask = self ? maskOf(self.geometry) : null;
     if (mask) {
@@ -876,12 +909,13 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
     // The area's own name is the page title; label only its neighbours.
     map.setFilter("area-label", ["!=", ["get", "id"], opts.id]);
 
-    let key: MetricKey = opts.initial;
+    let key: MeasureKey = opts.initial;
     let cls: Classified | undefined;
     const selfProps = self?.properties;
     // At rest the key points at this area's own class and says its value.
     const rest = () => {
-      if (!cls || !selfProps) return;
+      if (opts.self && key === "none") opts.self.replaceChildren();
+      if (!cls || !selfProps || key === "none") return;
       markLegend(opts.legend, cls.classOf(selfProps));
       if (opts.self) {
         const sw = el("i", "zl-sw");
@@ -894,7 +928,7 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
       map,
       fc,
       opts,
-      (opts.select?.value as MetricKey | undefined) ?? opts.initial,
+      (opts.select?.value as MeasureKey | undefined) ?? opts.initial,
       noData,
       (k, c) => {
         key = k;
@@ -907,7 +941,7 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
     map.on("mousemove", "areas-fill", (e: MapLayerMouseEvent) => {
       if (onPin(map, e.point)) return;
       const f = e.features?.[0] as MapGeoJSONFeature | undefined;
-      if (!f || !cls) return;
+      if (!f) return;
       const props = byId.get(String(f.id))?.properties ?? (f.properties as AreaProps);
       const mine = props.id === opts.id;
       map.getCanvas().style.cursor = mine ? "" : "pointer";
@@ -916,7 +950,7 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
         e.point,
         tipContent(props, rows.get(props.id), key, cls, mine ? "This area" : "Click to open"),
       );
-      markLegend(opts.legend, cls.classOf(props));
+      if (cls) markLegend(opts.legend, cls.classOf(props));
     });
     map.on("mouseleave", "areas-fill", () => {
       map.getCanvas().style.cursor = "";
@@ -930,13 +964,24 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
       if (id && id !== opts.id) window.location.assign(areaUrl(id));
     });
 
-    if (points.length && opts.pins) addPins(map, points, opts, p, tip, hover);
+    if (points.length && opts.pins) void addPins(map, points, opts, p, tip, hover);
   });
 }
 
-function addPins(map: MlMap, points: Pin[], opts: ProfileOptions, p: Palette, tip: Tip, hover: FeatureState) {
+async function addPins(
+  map: MlMap,
+  points: Pin[],
+  opts: ProfileOptions,
+  p: Palette,
+  tip: Tip,
+  hover: FeatureState,
+) {
   const input = opts.pins;
   if (!input) return;
+  const ring = p.dark ? "#0e1318" : "#ffffff";
+  await Promise.all(
+    opts.pinColors.map((col, i) => addSvgImage(map, `poi-${i}`, amenitySvg(i, col, 26, ring), 26)),
+  );
   const pinData: GeoJSON.FeatureCollection = {
     type: "FeatureCollection",
     features: points.map(([x, y, c, name]) => ({
@@ -949,39 +994,68 @@ function addPins(map: MlMap, points: Pin[], opts: ProfileOptions, p: Palette, ti
   const color = ["match", ["get", "c"]] as unknown[];
   opts.pinColors.forEach((col, i) => color.push(i, col));
   color.push("#666666");
+  // Far out: small dots, so a whole area's amenities read as a pattern.
   map.addLayer(
     {
       id: "pins",
       type: "circle",
       source: "pins",
+      maxzoom: 12.5,
       paint: {
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2, 12, 3.4, 16, 6.5],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2, 12, 3.6],
         "circle-color": color as ExpressionSpecification,
-        "circle-stroke-color": p.dark ? "#0e1318" : "#ffffff",
-        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 14, 1.5],
+        "circle-stroke-color": ring,
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 12, 1.2],
       },
     },
     "label-waterway",
   );
+  // Close in: symbols, and their names once there is room.
+  map.addLayer({
+    id: "pins-icon",
+    type: "symbol",
+    source: "pins",
+    minzoom: 12.5,
+    layout: {
+      "icon-image": ["concat", "poi-", ["to-string", ["get", "c"]]],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 12.5, 0.7, 15, 0.95, 17, 1.1],
+      "icon-allow-overlap": true,
+      "icon-padding": 0,
+      "text-field": ["step", ["zoom"], "", 15, ["coalesce", ["get", "name"], ""]],
+      "text-font": FONT_BOLD,
+      "text-size": 11,
+      "text-offset": [0, 1.35],
+      "text-anchor": "top",
+      "text-max-width": 8,
+      "text-optional": true,
+    },
+    paint: {
+      "text-color": p.text,
+      "text-halo-color": p.halo,
+      "text-halo-width": 1.6,
+    },
+  });
   const box = input.closest<HTMLElement>("[data-pinbox]");
   if (box) box.hidden = false;
   input.checked = true;
   input.addEventListener("change", () => {
-    map.setLayoutProperty("pins", "visibility", input.checked ? "visible" : "none");
+    for (const l of PIN_LAYERS) map.setLayoutProperty(l, "visibility", input.checked ? "visible" : "none");
     box?.classList.toggle("off", !input.checked);
   });
-  map.on("mousemove", "pins", (e: MapLayerMouseEvent) => {
-    const props = e.features?.[0]?.properties as { name?: string; label?: string; c?: number } | undefined;
-    if (!props) return;
-    map.getCanvas().style.cursor = "default";
-    hover.set(undefined);
-    const sw = el("i", "zl-sw zl-dot");
-    sw.style.background = opts.pinColors[props.c ?? -1] ?? "#666";
-    const v = el("span", "zt-val");
-    v.append(sw, document.createTextNode(props.label ?? ""));
-    tip.show(e.point, [el("strong", undefined, props.name || props.label || ""), v]);
-  });
-  map.on("mouseleave", "pins", () => tip.hide());
+  for (const layer of PIN_LAYERS) {
+    map.on("mousemove", layer, (e: MapLayerMouseEvent) => {
+      const props = e.features?.[0]?.properties as { name?: string; label?: string; c?: number } | undefined;
+      if (!props) return;
+      map.getCanvas().style.cursor = "default";
+      hover.set(undefined);
+      const sw = el("i", "zl-sw zl-dot");
+      sw.style.background = opts.pinColors[props.c ?? -1] ?? "#666";
+      const v = el("span", "zt-val");
+      v.append(sw, document.createTextNode(props.label ?? ""));
+      tip.show(e.point, [el("strong", undefined, props.name || props.label || ""), v]);
+    });
+    map.on("mouseleave", layer, () => tip.hide());
+  }
 }
 
 // ---------------------------------------------------------------------------

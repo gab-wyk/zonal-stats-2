@@ -223,6 +223,12 @@
   height: 18px;
   accent-color: var(--accent);
 }
+.zl-icon {
+  flex: none;
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+}
 .zl-dots {
   font-size: 0.75rem;
 }

@@ -18,6 +18,10 @@ const SHOTS = [
   ["area-soweto-crime-vs-expected", "area/moroka/", ".zmap-profile", { measure: "excess" }],
   ["area-rural-makhanda", "area/makhanda/", ".zmap-profile", {}],
   ["home-national-dark", "", ".zmap-explore", { dark: true }],
+  ["area-westville", "area/westville/", ".zmap-profile", {}],
+  ["area-westville-zoomed", "area/westville/", ".zmap-profile", { zoomIn: 2 }],
+  ["area-westville-zoomed-dark", "area/westville/", ".zmap-profile", { zoomIn: 2, dark: true }],
+  ["area-westville-crime", "area/westville/", ".zmap-profile", { measure: "rate" }],
   ["area-sea-point-phone", "area/sea-point/", ".zmap-profile", { phone: true }],
 ];
 
@@ -42,6 +46,10 @@ for (const [name, path, sel, o] of SHOTS) {
   await page.waitForSelector(`${sel} canvas.maplibregl-canvas`, { timeout: 30_000 });
   await page.waitForTimeout(6_000); // map style and layers
   if (o.measure) await map.locator("select[data-measure]").selectOption(o.measure);
+  for (let i = 0; i < (o.zoomIn ?? 0); i++) {
+    await map.getByRole("button", { name: "Zoom in" }).click();
+    await page.waitForTimeout(700);
+  }
   await page.waitForTimeout(8_000); // tiles, relief, fonts
   if (o.hover) {
     const box = await map.locator(".zmap-canvas").boundingBox();
