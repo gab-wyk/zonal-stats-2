@@ -1,30 +1,17 @@
 /* za-stats product layer: hero, scorecard, report, rankings, pricing. Builds on global.css tokens. */
 
 :root {
-  --good: #0f7a4a;
-  --fair: #94600a;
-  --poor: #b42318;
-  --neutral: #3d5a80;
-  --good-bg: #e4f4ec;
-  --fair-bg: #fbf1dc;
-  --poor-bg: #fbe7e4;
-  --neutral-bg: #e6edf5;
-  --hero-bg: linear-gradient(160deg, #0f5c63 0%, #0b3f47 100%);
+  /* Better = blue, worse = amber, in between = grey ink: told apart by lightness too. */
+  --good: #1d4ed8;
+  --fair: #374151;
+  --poor: #b45309;
+  --neutral: #374151;
+  --good-bg: #eff4ff;
+  --fair-bg: #f6f7f9;
+  --poor-bg: #fff7ed;
+  --neutral-bg: #f6f7f9;
+  --hero-bg: #ffffff;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --good: #5fd39a;
-    --fair: #f0b84f;
-    --poor: #f97066;
-    --neutral: #8fb3dd;
-    --good-bg: rgba(95, 211, 154, 0.12);
-    --fair-bg: rgba(240, 184, 79, 0.12);
-    --poor-bg: rgba(249, 112, 102, 0.12);
-    --neutral-bg: rgba(143, 179, 221, 0.12);
-    --hero-bg: linear-gradient(160deg, #123b42 0%, #0c252b 100%);
-  }
-}
-
 /* ---- Header and footer ---------------------------------------------------- */
 .site-header {
   position: sticky;
@@ -364,7 +351,6 @@
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-top: 4px solid var(--tone, var(--axis));
 }
 .score.tone-good {
   --tone: var(--good);

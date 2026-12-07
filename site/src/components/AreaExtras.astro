@@ -10,8 +10,11 @@ import { aroundText, financeNotes, schoolSummary } from "../lib/extras";
 interface Props {
   station: Station;
   areaMeta: AreaMeta | null;
+  /** Which block to render; all three when left out. */
+  part?: "schools" | "access" | "services";
 }
-const { station: s, areaMeta } = Astro.props;
+const { station: s, areaMeta, part } = Astro.props;
+const want = (p: NonNullable<Props["part"]>) => !part || part === p;
 const sch = s.schools ?? null;
 const sm = areaMeta?.schools ?? null;
 const access = (s.access ?? []).filter((a) => a.km <= 150 || a.key === "airport");
@@ -24,7 +27,7 @@ const more = sch ? sch.list.slice(8) : [];
 const phaseLabel = { primary: "Primary", secondary: "High school", combined: "Combined", other: "Other" };
 ---
 
-{sch && (
+{want("schools") && sch && (
   <section class="card span-all" aria-labelledby="h-schools" id="schools">
     <h2 id="h-schools">Schools</h2>
     <p>{schoolSummary(s.name, sch, sm)}</p>
@@ -106,7 +109,7 @@ const phaseLabel = { primary: "Primary", secondary: "High school", combined: "Co
   </section>
 )}
 
-{access.length > 0 && (
+{want("access") && access.length > 0 && (
   <section class="card" aria-labelledby="h-access" id="getting-around">
     <h2 id="h-access">Getting around</h2>
     <p class="small muted">{aroundText(s.name, access)}</p>
@@ -126,7 +129,7 @@ const phaseLabel = { primary: "Primary", secondary: "High school", combined: "Co
   </section>
 )}
 
-{(services.length > 0 || fin) && (
+{want("services") && (services.length > 0 || fin) && (
   <section class="card" aria-labelledby="h-services" id="services">
     <h2 id="h-services">Services and council finances</h2>
     {services.length > 0 && (

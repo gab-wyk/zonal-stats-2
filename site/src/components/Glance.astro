@@ -1,0 +1,118 @@
+---
+/**
+ * Five plain ratings at the top of an area page: two for crime, then schools, everyday
+ * convenience and the council. Static HTML.
+ */
+import type { Scorecard, Tone } from "../lib/scores";
+import type { Station } from "../lib/types";
+import { num } from "../lib/format";
+
+interface Props {
+  station: Station;
+  card: Scorecard;
+}
+const { station: s, card } = Astro.props;
+
+interface Tile {
+  label: string;
+  word: string;
+  tone: Tone | "none";
+  /** 0-4: which fifth of areas, low to high, for crime readings. */
+  fifth?: number;
+  note?: string | undefined;
+}
+
+const fifth = (pct: number) => Math.min(4, Math.floor(pct / 20));
+const m = s.schools?.matric ?? null;
+const rank = m?.pct_rank ?? null;
+const schoolWord =
+  rank === null
+    ? s.schools
+      ? "Too few to rate"
+      : "No schools"
+    : rank >= 80
+      ? "Very good"
+      : rank >= 60
+        ? "Good"
+        : rank >= 40
+          ? "Average"
+          : rank >= 20
+            ? "Below average"
+            : "Low";
+const hospital = s.access?.find((a) => a.key === "hospital");
+const fin = s.municipality?.finance;
+const audit = s.municipality?.audit.at(-1);
+
+const tiles: Tile[] = [
+  card.violent
+    ? {
+        label: "Violent crime",
+        word: card.violent.word,
+        tone: card.violent.tone,
+        fifth: fifth(card.violent.pct),
+      }
+    : { label: "Violent crime", word: "No figure", tone: "none" },
+  card.property
+    ? {
+        label: "Break-ins and car crime",
+        word: card.property.word,
+        tone: card.property.tone,
+        fifth: fifth(card.property.pct),
+      }
+    : { label: "Break-ins and car crime", word: "No figure", tone: "none" },
+  {
+    label: "Schools",
+    word: schoolWord,
+    tone: rank === null ? "none" : rank >= 60 ? "good" : rank < 30 ? "poor" : "fair",
+    note:
+      m?.pct !== null && m?.pct !== undefined
+        ? `Matric pass ${num(m.pct, 0)}%`
+        : s.schools
+          ? `${num(s.schools.count)} schools`
+          : undefined,
+  },
+  {
+    label: "Shops and services",
+    word: card.convenience?.word ?? "No figure",
+    tone: card.convenience?.tone ?? "none",
+    note: hospital ? `Hospital ${num(hospital.km, hospital.km < 10 ? 1 : 0)} km` : undefined,
+  },
+  {
+    label: "Council",
+    word: card.gov?.word ?? "No figure",
+    tone: card.gov?.tone ?? "none",
+    note:
+      fin?.collection_rate !== null && fin?.collection_rate !== undefined
+        ? `Collects ${num(Math.min(fin.collection_rate, 100), 0)}% of bills`
+        : audit
+          ? `Audit ${audit.year}`
+          : undefined,
+  },
+];
+---
+
+<section class="glance" aria-labelledby="h-glance">
+  <h2 id="h-glance">At a glance</h2>
+  <p class="muted small">Compared with all of South Africa's areas, per resident.</p>
+  <ul class="glance-tiles">
+    {tiles.map((t) => (
+      <li class:list={["glance-tile", `tone-${t.tone}`]}>
+        <span class="glance-label">{t.label}</span>
+        <span class="glance-word">{t.word}</span>
+        {t.fifth !== undefined ? (
+          <span
+            class="meter5"
+            role="img"
+            aria-label={`In the ${["lowest", "second", "middle", "fourth", "highest"][t.fifth]} fifth of areas`}
+          >
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span class:list={{ on: i === t.fifth }} />
+            ))}
+          </span>
+        ) : (
+          t.note && <span class="glance-note">{t.note}</span>
+        )}
+      </li>
+    ))}
+  </ul>
+</section>

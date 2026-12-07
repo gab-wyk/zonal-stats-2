@@ -1,23 +1,23 @@
-/* za-stats: one stylesheet, CSS custom properties, light + dark. */
+/* za-stats: one stylesheet, CSS custom properties, light only. */
 
 :root {
   color-scheme: light;
-  --page: #f6f5f1;
+  --page: #ffffff;
   --surface: #ffffff;
-  --surface-2: #efede7;
-  --ink: #17202a;
-  --ink-2: #545c66;
-  --grid: #e3e1da;
-  --axis: #c4c0b6;
-  --border: rgba(23, 32, 42, 0.12);
-  --accent: #0f5c63;
+  --surface-2: #f6f7f9;
+  --ink: #111827;
+  --ink-2: #4b5563;
+  --grid: #eef0f3;
+  --axis: #d1d5db;
+  --border: #e5e7eb;
+  --accent: #1d4ed8;
   --accent-ink: #ffffff;
-  --up: #b42318; /* more crime: worse */
-  --down: #006c10; /* less crime: better */
-  --series-1: #257de0;
+  --up: #b45309; /* more crime: worse */
+  --down: #1d4ed8; /* less crime: better */
+  --series-1: #1d4ed8;
   --series-2: #f47230;
   --series-3: #00b894;
-  --series-muted: #a3a3a3;
+  --series-muted: #9ca3af;
   /* Risk tiers: one-hue ordinal ramp, validated light->dark (low -> critical). */
   --tier-low: #f0a07a;
   --tier-moderate: #e67548;
@@ -25,7 +25,7 @@
   --tier-high: #9e3317;
   --tier-critical: #6c210d;
   --radius: 14px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 16px rgba(0, 0, 0, 0.04);
+  --shadow: none;
   /* Map ramps: one hue each, light -> dark, five classes (lowest to highest fifth). */
   --ramp-lights: #fde7c4, #f9c27a, #f0953a, #c96417, #8a3d0c;
   --ramp-density: #d3ecea, #9fd2cd, #5fb0aa, #2a8580, #0f5c63;
@@ -37,39 +37,9 @@
   /* Clusters: hotspot, high outlier, low outlier, cold spot. */
   --ramp-cluster: #b42318, #f6a493, #84b9f3, #1b64be;
   --cluster-none: #eceae4;
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --max: 76rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0e1318;
-    --surface: #172029;
-    --surface-2: #212c37;
-    --ink: #efefef;
-    --ink-2: #9c9c9c;
-    --grid: #303030;
-    --axis: #474747;
-    --border: rgba(255, 255, 255, 0.1);
-    --accent: #6fd0c6;
-    --accent-ink: #0b0b0b;
-    --up: #f97066;
-    --down: #53c556;
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-muted: #6b6b6b;
-    /* Dark: dim -> bright (low -> critical), validated against #191919. */
-    --tier-low: #9a3523;
-    --tier-moderate: #c0412b;
-    --tier-elevated: #e05a41;
-    --tier-high: #ee8470;
-    --tier-critical: #f6ae9f;
-    --cluster-none: #2a333c;
-    --shadow: none;
-  }
+  --font-display: var(--font);
+  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --max: 68rem;
 }
 
 *,

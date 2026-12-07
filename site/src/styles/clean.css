@@ -1,0 +1,429 @@
+/*
+ * The light, simple layer (Dec 2026 reset): white page, one blue accent, one font,
+ * one answer first and the detail behind "more". Loaded last, so it wins.
+ */
+
+body {
+  background: #fff;
+}
+main {
+  padding: 1.75rem 1.25rem 5rem;
+}
+h1 {
+  font-size: clamp(2.2rem, 5vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+h2 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+a {
+  color: var(--accent);
+}
+
+/* Buttons: quiet outline, one solid blue. */
+.btn {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: none;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.card {
+  box-shadow: none;
+  border-color: var(--border);
+}
+
+/* Header and footer. */
+.site-header {
+  position: static;
+  backdrop-filter: none;
+  background: #fff;
+  border-bottom: 1px solid var(--grid);
+}
+.site-header .inner {
+  padding: 1rem 1.25rem;
+}
+.brand {
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
+}
+.site-header nav {
+  gap: 0.25rem 1.25rem;
+}
+.site-header nav a {
+  color: #374151;
+  padding: 0.35rem 0.25rem;
+  background: none;
+}
+.site-header nav a[aria-current="page"],
+.site-header nav a:hover {
+  background: none;
+  color: var(--accent);
+}
+.site-footer {
+  border-top: 1px solid var(--grid);
+  color: #6b7280;
+}
+.footer-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding: 1.75rem 1.25rem !important;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+.footer-links a {
+  color: #4b5563;
+}
+.footer-note {
+  margin: 0;
+}
+
+/* ---- Home ---------------------------------------------------------------- */
+.home-hero {
+  padding: clamp(2rem, 7vw, 5rem) 0 clamp(3rem, 6vw, 4.5rem);
+  max-width: 46rem;
+}
+.home-hero h1 {
+  font-size: clamp(2.4rem, 6vw, 3.3rem);
+  line-height: 1.07;
+}
+.home-hero .lede {
+  font-size: clamp(1.05rem, 2.2vw, 1.2rem);
+  line-height: 1.55;
+  color: var(--ink-2);
+  margin: 1.25rem 0 2.25rem;
+}
+.home-search .row {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.home-search input[type="search"] {
+  flex: 1 1 18rem;
+  height: 3.5rem;
+  padding: 0 1.25rem;
+  font: inherit;
+  font-size: 1.05rem;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  background: #fff;
+}
+.home-search .btn {
+  height: 3.5rem;
+  border-radius: 12px;
+}
+.home-search .btn.primary {
+  padding: 0 1.75rem;
+}
+.home-try {
+  margin: 1.1rem 0 0;
+  color: #6b7280;
+}
+.home-section {
+  border-top: 1px solid var(--grid);
+  padding: 3.25rem 0;
+}
+.home-section > h2 {
+  margin: 0 0 1.5rem;
+}
+.home-section .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+.home-section .head h2 {
+  margin: 0;
+}
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 2rem 2.5rem;
+}
+.pillars h2 {
+  font-size: 1rem;
+  margin: 0 0 0.4rem;
+}
+.pillars p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}
+.preset-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+}
+.preset-grid a {
+  display: block;
+  height: 100%;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.preset-grid a:hover,
+.preset-grid a:focus-visible {
+  border-color: var(--accent);
+}
+.preset-grid strong {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+.preset-grid span {
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+.city-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: 0.7rem 2rem;
+}
+
+/* ---- Area page ---------------------------------------------------------- */
+.area-top {
+  padding: 0.75rem 0 2rem;
+  max-width: 48rem;
+}
+.area-top .crumbs {
+  margin-bottom: 1rem;
+}
+.area-top .crumbs a {
+  color: #6b7280;
+}
+.area-places {
+  margin: 0.6rem 0 0;
+}
+.area-verdict {
+  font-size: clamp(1.1rem, 2.4vw, 1.3rem);
+  line-height: 1.55;
+  color: #1f2937;
+  margin: 1.5rem 0;
+}
+.area-top .actions {
+  margin-bottom: 0.75rem;
+}
+
+.glance {
+  border-top: 1px solid var(--grid);
+  padding: 2.25rem 0 2rem;
+}
+.glance h2 {
+  margin: 0 0 0.25rem;
+}
+.glance > p {
+  margin: 0 0 1.25rem;
+}
+.glance-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.9rem;
+}
+.glance-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.1rem 1.15rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.glance-label {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+.glance-word {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.glance-tile.tone-good .glance-word {
+  color: var(--good);
+}
+.glance-tile.tone-poor .glance-word {
+  color: var(--poor);
+}
+.glance-note {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+.meter5 {
+  display: flex;
+  gap: 4px;
+  margin-top: 0.2rem;
+}
+.meter5 span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #e5e7eb;
+}
+.glance-tile.tone-good .meter5 .on {
+  background: var(--good);
+}
+.glance-tile.tone-poor .meter5 .on {
+  background: var(--poor);
+}
+.glance-tile .meter5 .on {
+  background: #6b7280;
+}
+
+.topic {
+  border-top: 1px solid var(--grid);
+  padding: 2.5rem 0 0.5rem;
+}
+.topic > h2 {
+  margin: 0 0 0.5rem;
+}
+.topic-lede {
+  max-width: 44rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: #374151;
+  margin: 0 0 1.75rem;
+}
+.key-nums {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1.25rem 2rem;
+}
+.key-nums b {
+  display: block;
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.key-nums span {
+  display: block;
+  margin-top: 0.2rem;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+details.more {
+  border-top: 1px solid var(--grid);
+  margin: 0;
+}
+details.more > summary {
+  padding: 1rem 0;
+  color: var(--accent);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+details.more > summary::-webkit-details-marker {
+  display: none;
+}
+details.more > summary::after {
+  content: " +";
+}
+details.more[open] > summary::after {
+  content: " −";
+}
+.more-body {
+  padding: 0.5rem 0 2rem;
+  display: grid;
+  gap: 1rem;
+}
+.more-body.profile-grid {
+  display: grid;
+}
+.more-body > h3,
+.more-body h2 {
+  margin-top: 1rem;
+}
+
+/* Questions and other sections: plain rules, no boxes. */
+.faq details {
+  border-top: 1px solid var(--grid);
+  padding: 0.9rem 0;
+}
+.faq details:last-of-type {
+  border-bottom: 1px solid var(--grid);
+}
+.alts,
+.faq {
+  border-top: 1px solid var(--grid);
+  padding-top: 2.5rem;
+  margin-top: 2rem;
+}
+.alts h2,
+.faq h2 {
+  margin-top: 0;
+}
+
+/* Older pages that still use the hero block (agents, rankings): light, not a dark band. */
+.hero {
+  margin: 0;
+  padding: clamp(2.5rem, 6vw, 4rem) 0 2rem;
+  background: #fff;
+  color: var(--ink);
+}
+.hero .eyebrow,
+.eyebrow {
+  color: #6b7280;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+.hero .lede {
+  color: var(--ink-2);
+}
+.hero .card {
+  box-shadow: none;
+}
+.hero .btn.primary,
+.hero #search-form .btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.hero.hero-small .btn:not(.primary) {
+  background: #fff;
+  color: var(--ink);
+  border-color: #d1d5db;
+}
+.popular a {
+  color: var(--accent);
+}
+.zmap .maplibregl-ctrl-attrib a {
+  text-decoration: underline;
+}

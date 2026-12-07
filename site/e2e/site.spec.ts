@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 test("search finds a renamed area by its old name", async ({ page }) => {
   await page.goto("./");
-  await page.getByLabel("Address, suburb or town").fill("Grahamstown");
+  await page.getByLabel("Suburb, town or address").fill("Grahamstown");
   const result = page.getByRole("link", { name: /Makhanda/ }).first();
   await expect(result).toBeVisible();
   await result.click();
@@ -17,17 +17,20 @@ test("search finds a renamed area by its old name", async ({ page }) => {
 
 test("area profile shows key figures, map controls and a chart", async ({ page }) => {
   await page.goto("./area/sandton/");
-  await expect(page.getByRole("list", { name: "Scorecard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "At a glance" })).toBeVisible();
   await expect(page.getByText("Violent crime", { exact: true }).first()).toBeVisible();
   await expect(page.getByLabel("Shade the map by")).toHaveValue("none");
   await expect(page.locator(".zmap-profile [data-measure]")).toHaveCount(0);
+  await page.getByText(/Shops, clinics, transport/).click();
   await expect(page.getByRole("heading", { name: "People and place" })).toBeVisible();
+  await page.getByText(/Every crime, the ten-year trend/).click();
   await expect(page.locator("canvas#trend")).toBeVisible();
   await expect(page.getByRole("table").first()).toBeVisible();
 });
 
 test("area profile shows the analysis: findings, expected, peers and trends", async ({ page }) => {
   await page.goto("./area/gugulethu/");
+  await page.getByText(/Every crime, the ten-year trend/).click();
   await expect(page.getByRole("heading", { name: "What the numbers say" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Key findings" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Actual against expected" })).toBeVisible();
@@ -66,7 +69,7 @@ test("old station links forward to the area page", async ({ page }) => {
 
 test("search finds an area by a suburb inside it", async ({ page }) => {
   await page.goto("./");
-  await page.getByLabel("Address, suburb or town").fill("Fresnaye");
+  await page.getByLabel("Suburb, town or address").fill("Fresnaye");
   const result = page.getByRole("link", { name: /Sea Point/ }).first();
   await expect(result).toBeVisible();
   await expect(result).toContainText("Takes in Fresnaye");
@@ -144,9 +147,10 @@ test("area finder ranks areas for a preset and keeps it in the URL", async ({ pa
   await expect(page.locator("#finder-results li").first()).toContainText("% match");
 });
 
-test("area page shows local context, safer alternatives and an embeddable scorecard", async ({ page }) => {
+test("area page shows a plain summary, safer alternatives and an embeddable scorecard", async ({ page }) => {
   await page.goto("./area/sea-point/");
-  await expect(page.getByText(/In Cape Town: lower than/).first()).toBeVisible();
+  await expect(page.locator(".glance-tile")).toHaveCount(5);
+  await expect(page.getByText(/The biggest problem is theft from cars/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Like Sea Point, with less crime" })).toBeVisible();
   await page.goto("./area/sea-point/embed/");
   await expect(page.getByRole("link", { name: /Full profile on za-stats/ })).toBeVisible();
@@ -154,6 +158,9 @@ test("area page shows local context, safer alternatives and an embeddable scorec
 
 test("area page shows schools, getting around and council services", async ({ page }) => {
   await page.goto("./area/sea-point/");
+  await page.getByText("All 5 schools").click();
+  await page.getByText(/Shops, clinics, transport/).click();
+  await page.getByText(/Water, power, finances/).click();
   const schools = page.locator("#schools");
   await expect(schools.getByRole("heading", { name: "Schools" })).toBeVisible();
   await expect(schools.getByRole("cell", { name: "Sea Point High School" })).toBeVisible();

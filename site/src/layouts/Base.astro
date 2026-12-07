@@ -1,8 +1,10 @@
 ---
 import "../styles/global.css";
 import "../styles/product.css";
+import "../styles/clean.css";
 import { url } from "../lib/paths";
 import { getMeta } from "../lib/data";
+import { monthLabel } from "../lib/format";
 
 interface Props {
   title: string;
@@ -24,7 +26,6 @@ const nav = [
   { href: url("finder/"), label: "Area finder" },
   { href: url("rankings/"), label: "Rankings" },
   { href: url("compare/"), label: "Compare" },
-  { href: url("agents/"), label: "For agents" },
 ];
 ---
 
@@ -37,7 +38,7 @@ const nav = [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical.href} />
     <link rel="icon" href={url("favicon.svg")} type="image/svg+xml" />
-    <meta name="theme-color" content="#0f5c63" />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -54,10 +55,7 @@ const nav = [
     <header class="site-header">
       <div class="inner">
         <a class="brand" href={url("")}>
-          <img src={url("favicon.svg")} alt="" width="24" height="24" />
-          <span>
-            za<span style="color:var(--accent)">-stats</span>
-          </span>
+          za-stats
         </a>
         <nav aria-label="Main">
           {nav.map((n) => (
@@ -72,33 +70,18 @@ const nav = [
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="inner footer-grid">
-        <div>
-          <a class="brand footer-brand" href={url("")}>
-            <span>
-              za<span style="color:var(--accent)">-stats</span>
-            </span>
-          </a>
-          <p class="small">
-            Know the area before you sign. Free, honest profiles of every area in South Africa.
-          </p>
-        </div>
-        <nav aria-label="Footer" class="footer-links small">
-          <a href={url("finder/")}>Area finder</a>
-          <a href={url("rankings/")}>Rankings</a>
+      <div class="inner footer-row small">
+        <span>za-stats. Free, official data. Not security advice.</span>
+        <nav aria-label="Footer" class="footer-links">
           <a href={url("province/")}>Areas by province</a>
-          <a href={url("compare/")}>Compare areas</a>
           <a href={url("analysis/")}>National insights</a>
           <a href={url("agents/")}>For estate agents</a>
           <a href={url("about/")}>Sources and methods</a>
         </nav>
-        <p class="small footer-note">
-          Sources: SAPS crime statistics {meta.years[0]} to{" "}
-          {meta.partial ? `${meta.partial.year} (partial)` : meta.latest_year}, Stats SA, IEC, MindEarth
-          SUPR-NTL, OpenStreetMap, Municipal Money, Department of Basic Education. Data refreshed{" "}
-          {new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "medium" })}. Informational
-          only, not security advice. <a href={url("about/")}>How the numbers work</a>
-        </p>
+        <span class="footer-note">
+          Data to {meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year}, refreshed{" "}
+          {new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "medium" })}
+        </span>
       </div>
     </footer>
   </body>

@@ -39,7 +39,6 @@ import {
 } from "../lib/metrics";
 import {
   buildStyle,
-  DARK,
   FONT,
   FONT_BOLD,
   LIGHT,
@@ -317,8 +316,9 @@ async function maplibre() {
   return ml;
 }
 
+// The site is light only, so the map is too.
 function palette(): Palette {
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? DARK : LIGHT;
+  return LIGHT;
 }
 
 /** Diagonal hatching for areas with no figure, so "missing" never reads as "low". */
