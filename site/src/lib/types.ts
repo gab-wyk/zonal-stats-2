@@ -102,7 +102,14 @@ export interface LivingMeta {
     source: string;
     license: string;
   };
-  air?: { year: number; base_year: number; median: number | null; who: number; source: string; license: string };
+  air?: {
+    year: number;
+    base_year: number;
+    median: number | null;
+    who: number;
+    source: string;
+    license: string;
+  };
   climate?: { period: string; source: string; license: string };
   flood?: { return_period: number; source: string; license: string };
   protests?: { from: string; to: string; near_km: number; median: number | null; source: string };

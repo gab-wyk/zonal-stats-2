@@ -54,22 +54,40 @@ export function serviceLede(s: Station, meta: AreaMeta | null): string {
 export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   const out: KeyNum[] = [];
   const p = s.living?.protests;
-  if (p && meta?.living?.protests) out.push({ value: n0(p.days), label: "Protest days nearby, last 12 months" });
+  if (p && meta?.living?.protests)
+    out.push({ value: n0(p.days), label: "Protest days nearby, last 12 months" });
   const wq = s.municipality?.water_quality;
   if (wq?.blue !== null && wq?.blue !== undefined)
-    out.push({ value: `${n0(wq.blue)}%`, label: `Blue Drop water score, ${meta?.water_quality?.blue_year ?? ""}` });
+    out.push({
+      value: `${n0(wq.blue)}%`,
+      label: `Blue Drop water score, ${meta?.water_quality?.blue_year ?? ""}`,
+    });
   const r = s.municipality?.residents;
   if (r?.water_cut_48h !== null && r?.water_cut_48h !== undefined)
-    out.push({ value: `${n0(r.water_cut_48h)}%`, label: `Homes with 2-day water cuts, ${r.level === "metro" ? "metro" : "province"}` });
+    out.push({
+      value: `${n0(r.water_cut_48h)}%`,
+      label: `Homes with 2-day water cuts, ${r.level === "metro" ? "metro" : "province"}`,
+    });
   const c = s.living?.clinics;
   if (out.length < 3 && c?.nearest_km !== null && c?.nearest_km !== undefined)
-    out.push({ value: `${c.nearest_km < 1 ? "<1" : n1(c.nearest_km)} km`, label: c.nearest ?? "Nearest mapped clinic" });
+    out.push({
+      value: `${c.nearest_km < 1 ? "<1" : n1(c.nearest_km)} km`,
+      label: c.nearest ?? "Nearest mapped clinic",
+    });
   return out.slice(0, 3);
 }
 
 /** Air quality in words: the WHO guideline is 5 µg/m³ a year; South Africa's own standard is 20. */
 export function airWord(pm: number): string {
-  return pm <= 5 ? "clean" : pm <= 10 ? "fairly clean" : pm <= 20 ? "moderately polluted" : pm <= 35 ? "polluted" : "heavily polluted";
+  return pm <= 5
+    ? "clean"
+    : pm <= 10
+      ? "fairly clean"
+      : pm <= 20
+        ? "moderately polluted"
+        : pm <= 35
+          ? "polluted"
+          : "heavily polluted";
 }
 
 export function environmentLede(s: Station, meta: AreaMeta | null): string {
@@ -100,9 +118,14 @@ export function environmentNums(s: Station): KeyNum[] {
   const l = s.living;
   const out: KeyNum[] = [];
   if (l?.air) out.push({ value: n1(l.air.pm25), label: "PM2.5 µg/m³ (WHO guideline 5)" });
-  if (l?.flood) out.push({ value: `${l.flood.share < 1 && l.flood.share > 0 ? "<1" : n0(l.flood.share)}%`, label: "Land in a 100-year flood zone" });
+  if (l?.flood)
+    out.push({
+      value: `${l.flood.share < 1 && l.flood.share > 0 ? "<1" : n0(l.flood.share)}%`,
+      label: "Land in a 100-year flood zone",
+    });
   if (l?.climate) out.push({ value: `${n0(l.climate.summer_high)}°C`, label: "Hottest-month average high" });
-  if (out.length < 3 && l?.climate?.rain_mm) out.push({ value: `${n0(l.climate.rain_mm)} mm`, label: "Rain a year" });
+  if (out.length < 3 && l?.climate?.rain_mm)
+    out.push({ value: `${n0(l.climate.rain_mm)} mm`, label: "Rain a year" });
   return out.slice(0, 3);
 }
 
@@ -117,7 +140,13 @@ export function internetLine(l: Living | null | undefined, meta: AreaMeta | null
   if (!i) return "";
   const med = meta?.living?.internet?.median_fixed;
   if (i.fixed_down !== null) {
-    const how = med ? (i.fixed_down >= med * 1.5 ? "fast" : i.fixed_down <= med * 0.6 ? "slow" : "typical") : "";
+    const how = med
+      ? i.fixed_down >= med * 1.5
+        ? "fast"
+        : i.fixed_down <= med * 0.6
+          ? "slow"
+          : "typical"
+      : "";
     return `Home internet speed tests here average ${n0(i.fixed_down)} Mbps${how ? `, ${how} for South Africa` : ""}.`;
   }
   if (i.mobile_down !== null) return `Mobile speed tests here average ${n0(i.mobile_down)} Mbps.`;

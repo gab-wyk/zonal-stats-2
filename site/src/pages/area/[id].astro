@@ -195,7 +195,9 @@ const commute = s.living?.commute;
 const fixedDown = s.living?.internet?.fixed_down;
 const livingNums: KeyNum[] = [
   ...(people ? [{ value: people, label: "Residents" }] : []),
-  ...(commute?.hub ? [{ value: `${num(commute.min)} min`, label: `Drive to ${commute.hub}, no traffic` }] : []),
+  ...(commute?.hub
+    ? [{ value: `${num(commute.min)} min`, label: `Drive to ${commute.hub}, no traffic` }]
+    : []),
   ...(fixedDown !== null && fixedDown !== undefined
     ? [{ value: `${num(fixedDown)} Mbps`, label: "Home internet, average speed test" }]
     : []),

@@ -332,6 +332,33 @@ const jsonLd = {
         passenger train station, hospital, shopping centre, university or college, airport with scheduled
         flights, beach and coastline mapped in OpenStreetMap. Roads are longer than straight lines.
       </li>
+      <li>
+        <strong>Commute.</strong> Driving time from the area's main centre to the nearest of 30 big job
+        centres (metro business districts and regional cities), routed with OSRM on OpenStreetMap roads with
+        no traffic.
+      </li>
+      <li>
+        <strong>Internet.</strong> Average download and upload speed of Speedtest results inside the area in
+        the latest quarter Ookla publishes, weighted by the number of tests. Areas with fewer than 30 tests
+        show no speed.
+      </li>
+      <li>
+        <strong>Protests.</strong> Days with a protest reported in the news at a named place within 5 km of
+        the area's main centre, from the GDELT event database. Reports placed only at a big city's centre are
+        left out.
+      </li>
+      <li>
+        <strong>Tap water.</strong> The 2023 Blue Drop score of the water services authority that runs the
+        area's water (its own municipality, or the district), and of each supply system.
+      </li>
+      <li>
+        <strong>What residents say.</strong> Stats SA's General Household Survey, published for each metro and
+        province only: areas in a metro get the metro's figures, others their province's.
+      </li>
+      <li>
+        <strong>Air, flood and climate.</strong> Averages over the area's outline of satellite PM2.5 (about 1
+        km), the 1-in-100-year river flood zone (about 90 m) and 1981-2010 climate normals (about 1 km).
+      </li>
     </ul>
 
     <h2>Sources</h2>
@@ -367,6 +394,20 @@ const jsonLd = {
       <li>
         Household services, housing and education per municipality: Statistics South Africa,{" "}
         <a href="https://census.statssa.gov.za">Census 2022 Municipal factsheet</a>.
+      </li>
+      <li>
+        Internet speeds: Speedtest by Ookla Global Fixed and Mobile Network Performance Maps (
+        <a href="https://github.com/teamookla/ookla-open-data">Ookla open data</a>, CC BY-NC-SA 4.0).
+        Protests:
+        <a href="https://www.gdeltproject.org">The GDELT Project</a>. Air: Washington University ACAG
+        <a href="https://www.satpm.org">SatPM2.5 V6.GL.03</a> (CC BY 4.0). Climate:
+        <a href="https://chelsa-climate.org">CHELSA V2.1</a> (CC BY 4.0). Flood zones: JRC Global River Flood
+        Hazard Maps v2.1, Copernicus Emergency Management Service. Commute: OSRM on OpenStreetMap roads.
+      </li>
+      <li>
+        Tap water: Department of Water and Sanitation, 2023 Blue Drop report (via the Internet Archive).
+        24-hour clinics: National Department of Health. What residents say: Statistics South Africa, General
+        Household Survey selected development indicators for provinces (P0318.2) and metros (P0318.3).
       </li>
       <li>
         Address search: <a href="https://nominatim.openstreetmap.org">OpenStreetMap Nominatim</a>. Map: ©

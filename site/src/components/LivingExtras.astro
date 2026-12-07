@@ -38,9 +38,18 @@ const serviceRows: { key: keyof ResidentFigures; label: string }[] = [
   { key: "workers_30min", label: "Workers commuting more than 30 minutes" },
 ];
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${num(v, 0)}%`);
-const km = (k: number | null | undefined) => (k === null || k === undefined ? "–" : `${k < 1 ? "<1" : num(k, k < 10 ? 1 : 0)} km`);
+const km = (k: number | null | undefined) =>
+  k === null || k === undefined ? "–" : `${k < 1 ? "<1" : num(k, k < 10 ? 1 : 0)} km`;
 const riskWord = (v: number | null) =>
-  v === null ? "" : v < 50 ? `low risk (${num(v, 0)}%)` : v < 70 ? `medium risk (${num(v, 0)}%)` : v < 90 ? `high risk (${num(v, 0)}%)` : `critical risk (${num(v, 0)}%)`;
+  v === null
+    ? ""
+    : v < 50
+      ? `low risk (${num(v, 0)}%)`
+      : v < 70
+        ? `medium risk (${num(v, 0)}%)`
+        : v < 90
+          ? `high risk (${num(v, 0)}%)`
+          : `critical risk (${num(v, 0)}%)`;
 ---
 
 {part === "services" && (
@@ -74,11 +83,11 @@ const riskWord = (v: number | null) =>
         </dl>
         <p class="small muted">
           Days with a protest reported at a place within {lm.protests.near_km} km of the area's main centre,{" "}
-          {lm.protests.from} to {lm.protests.to}. More than {num(l.protests.pct ?? 0)}% of areas had fewer; the
-          middle area had {num(lm.protests.median ?? 0)}. From {lm.protests.source}, which codes events from news
-          reports worldwide: big-city protests are better covered than rural ones, and protests reported only as "in
-          Johannesburg" or "in Durban", without a suburb, are not counted for any area. The topic flag reads the
-          article's web address, so it misses some.
+          {lm.protests.from} to {lm.protests.to}. More than {num(l.protests.pct ?? 0)}% of areas had fewer;
+          the middle area had {num(lm.protests.median ?? 0)}. From {lm.protests.source}, which codes events
+          from news reports worldwide: big-city protests are better covered than rural ones, and protests
+          reported only as "in Johannesburg" or "in Durban", without a suburb, are not counted for any area.
+          The topic flag reads the article's web address, so it misses some.
         </p>
       </section>
     )}
@@ -109,7 +118,10 @@ const riskWord = (v: number | null) =>
         </dl>
         {wq.systems.length > 0 && (
           <details>
-            <summary class="small">{wq.systems.length} water supply {wq.systems.length === 1 ? "system" : "systems"} run by {wq.wsa}</summary>
+            <summary class="small">
+              {wq.systems.length} water supply {wq.systems.length === 1 ? "system" : "systems"} run by{" "}
+              {wq.wsa}
+            </summary>
             <ul class="small school-more">
               {wq.systems.map((x) => (
                 <li>
@@ -121,10 +133,11 @@ const riskWord = (v: number | null) =>
           </details>
         )}
         <p class="small muted">
-          The Department of Water and Sanitation's Blue Drop audit scores how well each water authority manages
-          drinking water, from treatment works to water-quality testing: 95% or more earns certification, under 31% is
-          critical. The risk rating is the share of the worst possible risk. The score covers the authority as a whole,
-          and the systems below say which parts are weaker. {wqm?.source}, read from its copy in the Internet Archive.
+          The Department of Water and Sanitation's Blue Drop audit scores how well each water authority
+          manages drinking water, from treatment works to water-quality testing: 95% or more earns
+          certification, under 31% is critical. The risk rating is the share of the worst possible risk. The
+          score covers the authority as a whole, and the systems below say which parts are weaker.{" "}
+          {wqm?.source}, read from its copy in the Internet Archive.
         </p>
       </section>
     )}
@@ -133,8 +146,8 @@ const riskWord = (v: number | null) =>
       <section class="card" aria-labelledby="h-residents">
         <h3 id="h-residents">What residents say</h3>
         <p class="small muted">
-          Households in {residentsWhere(r)} ({r.level === "metro" ? "metro" : "province"}), General Household Survey{" "}
-          {rm?.year}, with {r.level === "metro" ? "all metros" : "South Africa"} in brackets.
+          Households in {residentsWhere(r)} ({r.level === "metro" ? "metro" : "province"}), General Household
+          Survey {rm?.year}, with {r.level === "metro" ? "all metros" : "South Africa"} in brackets.
         </p>
         <ul class="amen-list">
           {serviceRows
@@ -149,7 +162,9 @@ const riskWord = (v: number | null) =>
               </li>
             ))}
         </ul>
-        <p class="small muted" style="margin-top:.75rem">Say they have a problem with:</p>
+        <p class="small muted" style="margin-top:.75rem">
+          Say they have a problem with:
+        </p>
         <ul class="amen-list">
           {problems
             .filter((row) => r[row.key] !== null)
@@ -164,8 +179,8 @@ const riskWord = (v: number | null) =>
             ))}
         </ul>
         <p class="small muted">
-          The survey is too small to report suburbs, so this is the whole {r.level === "metro" ? "metro" : "province"}.{" "}
-          {rm?.source}.
+          The survey is too small to report suburbs, so this is the whole{" "}
+          {r.level === "metro" ? "metro" : "province"}. {rm?.source}.
         </p>
       </section>
     )}
@@ -200,9 +215,10 @@ const riskWord = (v: number | null) =>
           </div>
         </dl>
         <p class="small muted">
-          Clinics mapped in OpenStreetMap, straight-line distance from the area's main centre. The map is missing many
-          public clinics, so a low count can mean "not mapped yet". 24-hour clinics and community health centres from
-          the Department of Health's list, by municipality. © OpenStreetMap contributors ({lm?.clinics?.license ?? "ODbL 1.0"}).
+          Clinics mapped in OpenStreetMap, straight-line distance from the area's main centre. The map is
+          missing many public clinics, so a low count can mean "not mapped yet". 24-hour clinics and community
+          health centres from the Department of Health's list, by municipality. © OpenStreetMap contributors (
+          {lm?.clinics?.license ?? "ODbL 1.0"}).
         </p>
       </section>
     )}
@@ -229,10 +245,11 @@ const riskWord = (v: number | null) =>
           </div>
         </dl>
         <p class="small muted">
-          Yearly average of the fine dust and smoke that does most harm to health: {airWord(l.air.pm25)} for South
-          Africa, where the middle area has {num(lm.air.median ?? 0, 1)}. The WHO guideline is {lm.air.who}, South
-          Africa's legal limit 20. Estimated from satellites and ground monitors by {lm.air.source} ({lm.air.license}),
-          about 1 km across, so it smooths over a busy road or a factory next door.
+          Yearly average of the fine dust and smoke that does most harm to health: {airWord(l.air.pm25)} for
+          South Africa, where the middle area has {num(lm.air.median ?? 0, 1)}. The WHO guideline is{" "}
+          {lm.air.who}, South Africa's legal limit 20. Estimated from satellites and ground monitors by{" "}
+          {lm.air.source} ({lm.air.license}), about 1 km across, so it smooths over a busy road or a factory
+          next door.
         </p>
       </section>
     )}
@@ -257,7 +274,9 @@ const riskWord = (v: number | null) =>
               </div>
               <div>
                 <dt>Coldest-month average low</dt>
-                <dd class="num">{l.climate.winter_low !== null ? `${num(l.climate.winter_low, 0)}°C` : "–"}</dd>
+                <dd class="num">
+                  {l.climate.winter_low !== null ? `${num(l.climate.winter_low, 0)}°C` : "–"}
+                </dd>
               </div>
               <div>
                 <dt>Rain a year</dt>
@@ -269,7 +288,8 @@ const riskWord = (v: number | null) =>
         <p class="small muted">
           {lm?.flood &&
             `Flood zone: ${lm.flood.source} (${lm.flood.license}), about 90 m detail. It models rivers bursting their banks, not flash floods from blocked storm-water drains or the sea. `}
-          {lm?.climate && `Climate: ${lm.climate.period} averages from ${lm.climate.source} (${lm.climate.license}), about 1 km detail.`}
+          {lm?.climate &&
+            `Climate: ${lm.climate.period} averages from ${lm.climate.source} (${lm.climate.license}), about 1 km detail.`}
         </p>
       </section>
     )}
@@ -303,7 +323,9 @@ const riskWord = (v: number | null) =>
           </div>
           <div>
             <dt>Mobile, download</dt>
-            <dd class="num">{l.internet.mobile_down !== null ? `${num(l.internet.mobile_down)} Mbps` : "–"}</dd>
+            <dd class="num">
+              {l.internet.mobile_down !== null ? `${num(l.internet.mobile_down)} Mbps` : "–"}
+            </dd>
           </div>
         </>
       )}
@@ -311,7 +333,8 @@ const riskWord = (v: number | null) =>
     <p class="small muted">
       {l?.commute &&
         "Drive time on OpenStreetMap roads with no traffic, worked out with OSRM; rush hour in the metros often takes 1.5 to 2 times as long. "}
-      {l?.internet && lm?.internet &&
+      {l?.internet &&
+        lm?.internet &&
         `Internet: average of ${num(l.internet.fixed_tests ?? 0)} home and ${num(l.internet.mobile_tests ?? 0)} mobile Speedtest results in ${lm.internet.period} (middle area: ${num(lm.internet.median_fixed ?? 0)} Mbps at home). ${lm.internet.source}, ${lm.internet.license}. Tests show what people's plans deliver, not the fastest line on offer.`}
     </p>
   </section>
