@@ -709,3 +709,57 @@ tr.this td {
 .chart-box.tall-chart {
   height: 360px;
 }
+
+/* Schools, getting around, services */
+.school-table {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+.school-more {
+  columns: 2;
+  column-gap: 1.5rem;
+  padding-left: 1rem;
+}
+.access-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svc-list {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.svc-list li {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1.4fr) 2fr 3rem 3.2rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.svc-list b {
+  text-align: right;
+}
+.svc-bar {
+  position: relative;
+  height: 0.55rem;
+  border-radius: 99px;
+  background: var(--grid);
+}
+.svc-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+  background: var(--accent);
+}
+.svc-bar > i {
+  position: absolute;
+  top: -0.2rem;
+  bottom: -0.2rem;
+  width: 2px;
+  background: var(--ink);
+}

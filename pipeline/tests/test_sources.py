@@ -103,7 +103,8 @@ def test_munifinance_indicators():
 
 
 def test_access_classify_and_table():
-    assert access.classify({"railway": "station"}) == "rail"
+    assert access.classify({"railway": "station", "operator": "PRASA"}) == "rail"
+    assert access.classify({"railway": "station"}) is None
     assert access.classify({"railway": "station", "disused": "yes"}) is None
     assert access.classify({"aeroway": "aerodrome"}) is None
     assert access.classify({"aeroway": "aerodrome", "iata": "CPT"}) == "airport"

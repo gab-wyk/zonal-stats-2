@@ -18,9 +18,25 @@ export interface FinderRow {
   amenities: number | null;
   lively: number | null;
   gov: number | null;
+  /** Percentile of the area's combined matric pass rate (higher = better). */
+  schools?: number | null;
+  /** Percentile of the municipality's household services, Census 2022 (higher = better). */
+  services?: number | null;
+  /** Percentile of closeness to a train station (higher = closer). */
+  rail?: number | null;
 }
 
-export type Factor = "violent" | "property" | "trend" | "amenities" | "gov" | "quiet" | "lively";
+export type Factor =
+  | "violent"
+  | "property"
+  | "trend"
+  | "amenities"
+  | "schools"
+  | "services"
+  | "rail"
+  | "gov"
+  | "quiet"
+  | "lively";
 
 export type Weights = Partial<Record<Factor, number>>;
 
@@ -37,6 +53,13 @@ export const FACTORS: { key: Factor; label: string; help: string }[] = [
     label: "Everyday amenities close by",
     help: "Schools, clinics, shops, transport, parks",
   },
+  { key: "schools", label: "Good matric results", help: "Combined pass rate of the area's schools" },
+  {
+    key: "services",
+    label: "Reliable basic services",
+    help: "Water, toilets, power and refuse in the municipality (Census 2022)",
+  },
+  { key: "rail", label: "Train station nearby", help: "Distance to the nearest passenger station" },
   { key: "gov", label: "Well-run municipality", help: "Auditor-General outcome" },
   { key: "quiet", label: "Quiet at night", help: "Less light and activity after dark" },
   { key: "lively", label: "Lively at night", help: "More light and activity after dark" },
@@ -46,8 +69,8 @@ export const PRESETS: { key: string; label: string; blurb: string; weights: Weig
   {
     key: "families",
     label: "Families",
-    blurb: "Safety first, schools and shops nearby, settled streets.",
-    weights: { violent: 3, property: 2, trend: 1, amenities: 2, gov: 1, quiet: 1 },
+    blurb: "Safety first, good schools and shops nearby, settled streets.",
+    weights: { violent: 3, property: 2, trend: 1, amenities: 2, schools: 2, services: 1, gov: 1, quiet: 1 },
   },
   {
     key: "young-professionals",
@@ -59,7 +82,7 @@ export const PRESETS: { key: string; label: string; blurb: string; weights: Weig
     key: "retirees",
     label: "Retirees",
     blurb: "Low crime of every kind, quiet, the basics close by.",
-    weights: { violent: 3, property: 3, trend: 1, amenities: 1, gov: 1, quiet: 2 },
+    weights: { violent: 3, property: 3, trend: 1, amenities: 1, services: 1, gov: 1, quiet: 2 },
   },
   {
     key: "safety",
@@ -82,6 +105,12 @@ function good(r: FinderRow, f: Factor): number | null {
       return r.amenities;
     case "gov":
       return r.gov;
+    case "schools":
+      return r.schools ?? null;
+    case "services":
+      return r.services ?? null;
+    case "rail":
+      return r.rail ?? null;
     case "quiet":
       return r.lively === null ? null : 100 - r.lively;
     case "lively":

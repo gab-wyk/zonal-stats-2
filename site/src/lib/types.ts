@@ -70,6 +70,77 @@ export interface AreaMeta {
   } | null;
   municipal: { latest_year: number; source: string } | null;
   places?: { fetched: string | null; license: string } | null;
+  schools?: {
+    nsc_year: number | null;
+    fetched: string | null;
+    national_pass: number | null;
+    min_wrote: number;
+    good_pass: number;
+    source: string;
+  } | null;
+  access?: { fetched: string | null; labels: Record<string, string>; license: string } | null;
+  services?: { year: number; source: string; labels: Record<string, string> } | null;
+  finance?: {
+    median: { collection_rate: number | null; cash_months: number | null; uifw_pct: number | null };
+    source: string;
+  } | null;
+}
+
+export interface SchoolRow {
+  name: string;
+  phase: "primary" | "secondary" | "combined" | "other";
+  sector: "public" | "independent";
+  quintile: number | null;
+  learners: number | null;
+  pass_pct: number | null;
+  wrote: number | null;
+}
+
+export interface SchoolsFigures {
+  count: number;
+  primary: number;
+  secondary: number;
+  combined: number;
+  independent: number;
+  no_fee: number;
+  learners: number | null;
+  /** Latest National Senior Certificate results of the area's schools, together. */
+  matric: {
+    schools: number;
+    wrote: number | null;
+    passed: number | null;
+    pct: number | null;
+    /** National percentile of the pass rate (areas with enough candidates only). */
+    pct_rank: number | null;
+    /** Schools at or above the "good" pass rate. */
+    good: number;
+  } | null;
+  list: SchoolRow[];
+}
+
+export interface AccessItem {
+  key: "rail" | "hospital" | "mall" | "university" | "airport" | "beach" | "coast";
+  label: string;
+  /** Straight-line km from the area's main centre. */
+  km: number;
+  name: string;
+}
+
+export interface ServiceItem {
+  key: string;
+  label: string;
+  /** Share of households (or adults, for education) in the municipality, Census 2022. */
+  pct: number;
+  pct_2011: number | null;
+  /** Median across municipalities. */
+  median: number | null;
+}
+
+export interface MuniFinance {
+  year: number | null;
+  collection_rate: number | null;
+  cash_months: number | null;
+  uifw_pct: number | null;
 }
 
 export interface AreaFigures {
@@ -186,7 +257,11 @@ export interface Station extends Omit<IndexRow, "aliases" | "places"> {
     code: string;
     name: string | null;
     audit: { year: number; label: string; code: string; url: string }[];
+    services?: ServiceItem[] | null;
+    finance?: MuniFinance | null;
   } | null;
+  schools?: SchoolsFigures | null;
+  access?: AccessItem[] | null;
   neighbours: Neighbour[];
 }
 

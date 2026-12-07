@@ -118,7 +118,7 @@ def parse_masterlist(raw: pd.DataFrame) -> pd.DataFrame:
     out = pd.DataFrame(
         {
             "emis": pd.to_numeric(df[emis], errors="coerce"),
-            "name": df[name].astype(str).str.strip().str.title() if name else "",
+            "name": df[name].astype(str).str.split().str.join(" ").str.title() if name else "",
             "sector": df[sector].astype(str).str.strip().str.lower() if sector else "public",
             "phase": df[phase].map(phase_of) if phase else "other",
             "quintile": pd.to_numeric(df[quint].astype(str).str.extract(r"(\d)")[0], errors="coerce")
@@ -132,6 +132,7 @@ def parse_masterlist(raw: pd.DataFrame) -> pd.DataFrame:
         }
     )
     out = out.dropna(subset=["emis"]).astype({"emis": "int64"})
+    out["quintile"] = out["quintile"].where(out["quintile"].between(1, 5))
     out["sector"] = out["sector"].where(out["sector"].isin(["public", "independent"]), "public")
     return out.drop_duplicates("emis").reset_index(drop=True)
 

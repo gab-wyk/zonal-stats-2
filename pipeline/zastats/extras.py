@@ -1,0 +1,171 @@
+"""Schools, distances and municipal services/finances for each area's page.
+
+Turns the optional canonical tables written by the ``schools``, ``access``,
+``census-muni`` and ``munifinance`` steps into the small JSON blocks the site
+shows. Every block is None when its table is missing, so the site still builds
+before a step has run.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import pandas as pd
+
+# A pass rate over fewer candidates says little; such areas are not ranked.
+MIN_WROTE = 50
+SCHOOLS_LISTED = 40
+GOOD_PASS = 80.0
+
+ACCESS_LABELS = {
+    "rail": "Passenger train station",
+    "hospital": "Hospital",
+    "mall": "Shopping centre",
+    "university": "University or college",
+    "airport": "Airport",
+    "beach": "Beach",
+    "coast": "Coast",
+}
+
+SERVICES = {
+    "piped_water": "Piped water in the home or yard",
+    "flush_toilet": "Flush toilet",
+    "electricity": "Electricity for lighting",
+    "refuse_weekly": "Refuse removed weekly",
+    "formal_dwelling": "Formal dwelling",
+    "matric": "Adults with matric",
+    "higher": "Adults with a post-school qualification",
+}
+
+
+def _num(v: Any, digits: int = 1) -> float | None:
+    if v is None or v is pd.NA or (isinstance(v, float) and math.isnan(v)):
+        return None
+    return round(float(v), digits)
+
+
+def _int(v: Any) -> int | None:
+    if v is None or v is pd.NA or (isinstance(v, float) and math.isnan(v)):
+        return None
+    return int(v)
+
+
+def _pct_rank(values: pd.Series) -> pd.Series:
+    valid = values.dropna()
+    if len(valid) < 2:
+        return pd.Series(dtype="float64")
+    return ((valid.rank(method="min") - 1) * 100 / (len(valid) - 1)).round()
+
+
+def schools_by_area(schools: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    if schools is None or schools.empty:
+        return {}, None
+    s = schools.dropna(subset=["station_id"]).copy()
+    s["no_fee"] = s["no_fee"].astype(str).str.lower().isin(["true", "1", "yes"])
+    wrote = s.groupby("station_id")["nsc_wrote"].sum(min_count=1)
+    passed = s.groupby("station_id")["nsc_passed"].sum(min_count=1)
+    rate = (passed / wrote * 100).where(wrote >= MIN_WROTE)
+    rate_pct = _pct_rank(rate)
+    national = float(s["nsc_passed"].sum() / s["nsc_wrote"].sum() * 100) if s["nsc_wrote"].sum() else None
+    out: dict[str, Any] = {}
+    for sid, g in s.groupby("station_id"):
+        phase = g["phase"].value_counts()
+        nsc = g.dropna(subset=["nsc_wrote"])
+        listed = g.sort_values(["nsc_wrote", "learners"], ascending=False, na_position="last").head(SCHOOLS_LISTED)
+        out[str(sid)] = {
+            "count": len(g),
+            "primary": int(phase.get("primary", 0)),
+            "secondary": int(phase.get("secondary", 0)),
+            "combined": int(phase.get("combined", 0)),
+            "independent": int((g["sector"] == "independent").sum()),
+            "no_fee": int(g["no_fee"].sum()),
+            "learners": _int(g["learners"].sum(min_count=1)),
+            "matric": {
+                "schools": len(nsc),
+                "wrote": _int(wrote.get(sid)),
+                "passed": _int(passed.get(sid)),
+                "pct": _num(rate.get(sid)),
+                "pct_rank": _int(rate_pct.get(sid)),
+                "good": int((nsc["nsc_pct"] >= GOOD_PASS).sum()),
+            }
+            if len(nsc)
+            else None,
+            "list": [
+                {
+                    "name": str(r.name),
+                    "phase": str(r.phase),
+                    "sector": str(r.sector),
+                    "quintile": _int(r.quintile),
+                    "learners": _int(r.learners),
+                    "pass_pct": _num(r.nsc_pct),
+                    "wrote": _int(r.nsc_wrote),
+                }
+                for r in listed.itertuples(index=False)
+            ],
+        }
+    meta = {
+        "nsc_year": _int(schools["nsc_year"].max()) if "nsc_year" in schools else None,
+        "fetched": str(schools["fetched"].max()) if "fetched" in schools else None,
+        "national_pass": _num(national),
+        "min_wrote": MIN_WROTE,
+        "good_pass": GOOD_PASS,
+        "source": "Department of Basic Education: schools masterlist and NSC school performance report",
+    }
+    return out, meta
+
+
+def access_by_area(access: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    if access is None or access.empty:
+        return {}, None
+    out: dict[str, Any] = {}
+    for r in access.to_dict("records"):
+        items = []
+        for k, label in ACCESS_LABELS.items():
+            km = _num(r.get(f"{k}_km"))
+            if km is None:
+                continue
+            name = r.get(f"{k}_name")
+            items.append({"key": k, "label": label, "km": km, "name": name if isinstance(name, str) else ""})
+        out[str(r["station_id"])] = items
+    meta = {
+        "fetched": str(access["fetched"].max()) if "fetched" in access else None,
+        "labels": ACCESS_LABELS,
+        "license": "ODbL 1.0",
+    }
+    return out, meta
+
+
+def services_by_muni(census: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    if census is None or census.empty:
+        return {}, None
+    nat = {k: _num(census[k].median()) for k in SERVICES if k in census}
+    out: dict[str, Any] = {}
+    for r in census.to_dict("records"):
+        items = []
+        for k, label in SERVICES.items():
+            v = _num(r.get(k))
+            if v is None:
+                continue
+            before = _num(r.get(f"{k}_2011"))
+            items.append({"key": k, "label": label, "pct": v, "pct_2011": before, "median": nat.get(k)})
+        out[str(r["code"])] = items
+    meta = {"year": 2022, "source": "Stats SA, Census 2022 Municipal factsheet", "labels": SERVICES}
+    return out, meta
+
+
+def finance_by_muni(fin: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    if fin is None or fin.empty:
+        return {}, None
+    med = {k: _num(fin[k].median()) for k in ("collection_rate", "cash_months", "uifw_pct")}
+    out = {
+        str(r["code"]): {
+            "year": _int(r["year"]),
+            "collection_rate": _num(r.get("collection_rate")),
+            "cash_months": _num(r.get("cash_months")),
+            "uifw_pct": _num(r.get("uifw_pct")),
+        }
+        for r in fin.to_dict("records")
+    }
+    meta = {"median": med, "source": "Municipal Money (National Treasury), audited figures"}
+    return out, meta

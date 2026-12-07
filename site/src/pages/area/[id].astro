@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import TierBadge from "../../components/TierBadge.astro";
 import Delta from "../../components/Delta.astro";
 import AreaAnalysis from "../../components/AreaAnalysis.astro";
+import AreaExtras from "../../components/AreaExtras.astro";
 import ProfileMap from "../../components/ProfileMap.astro";
 import Scorecard from "../../components/Scorecard.astro";
 import Signup from "../../components/Signup.astro";
@@ -126,7 +127,7 @@ const saferNear = alt(s.neighbours.map((n) => n.id)).filter((x) => !saferPeers.s
 const dataTo = partial ? monthLabel(partial.last_month) : latest;
 const embedCode = `<iframe src="${new URL(`${areaUrl(s.id)}embed/`, Astro.site).href}" title="${s.name} area scorecard by za-stats" width="100%" height="460" style="border:0;max-width:640px" loading="lazy"></iframe>`;
 const verdictText = verdict(s.name, card);
-const faq = areaFaq(s, card, placesNear ? [] : placeNames, latest, meta.station_count);
+const faq = areaFaq(s, card, placesNear ? [] : placeNames, latest, meta.station_count, areaMeta);
 const description =
   `Is ${s.name} safe? ${verdictText} ${placeNames.length && !placesNear ? `Covers ${placeNames.slice(0, 4).join(", ")}. ` : ""}Crime, amenities, people and local government, free.`.slice(
     0,
@@ -437,6 +438,7 @@ const jsonLd = {
           : "Audit outcomes (Municipal Money) arrive with the next area-data refresh."}
       </p>
     </section>
+    <AreaExtras station={s} areaMeta={areaMeta} />
   </div>
 
   <section class="card" aria-labelledby="h-safety" style="margin-top:1rem">

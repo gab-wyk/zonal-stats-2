@@ -21,6 +21,7 @@ Writes ``data/canonical/access.csv``.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -29,7 +30,7 @@ import pandas as pd
 
 KINDS = ("rail", "hospital", "mall", "university", "airport", "beach", "coast")
 LABELS = {
-    "rail": "Train station",
+    "rail": "Passenger train station",
     "hospital": "Hospital",
     "mall": "Shopping centre",
     "university": "University or college",
@@ -39,12 +40,20 @@ LABELS = {
 }
 
 
+PASSENGER = re.compile(r"metrorail|prasa|passenger rail|gautrain|shosholoza|premier classe|metro rail")
+
+
 def classify(tags: dict[str, str]) -> str | None:
     """Which destination kind an OSM object is, if any."""
     if tags.get("railway") == "station" and tags.get("usage") != "tourism":
         if tags.get("disused") == "yes" or tags.get("railway:historic") or tags.get("heritage"):
             return None
-        return "rail"
+        # Many stations on freight-only or closed lines are still mapped; keep those with a
+        # passenger operator (Metrorail/PRASA, Gautrain, Shosholoza Meyl) or tagged for passengers.
+        who = " ".join(tags.get(k, "") for k in ("operator", "network", "brand", "name")).lower()
+        if PASSENGER.search(who) or tags.get("public_transport") == "station" or tags.get("train") == "yes":
+            return "rail"
+        return None
     if tags.get("amenity") == "hospital":
         return "hospital"
     if tags.get("shop") == "mall":

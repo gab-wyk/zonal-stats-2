@@ -216,7 +216,29 @@ let rowsCache: FinderRow[] | undefined;
 export function finderRows(): FinderRow[] {
   if (rowsCache) return rowsCache;
   const cards = getScorecards();
-  return (rowsCache = [...allStations().values()].map((s) => {
+  const stations = [...allStations().values()];
+  const collect = (f: (s: Station) => number | null | undefined) =>
+    percentiles(
+      new Map(
+        stations.flatMap((s) => {
+          const v = f(s);
+          return v === null || v === undefined || !Number.isFinite(v) ? [] : [[s.id, v] as [string, number]];
+        }),
+      ),
+    );
+  const SERVICE_KEYS = ["piped_water", "flush_toilet", "electricity", "refuse_weekly"];
+  const schools = collect((s) =>
+    s.schools?.matric?.pct_rank !== null ? (s.schools?.matric?.pct ?? null) : null,
+  );
+  const services = collect((s) => {
+    const v = (s.municipality?.services ?? []).filter((x) => SERVICE_KEYS.includes(x.key)).map((x) => x.pct);
+    return v.length === SERVICE_KEYS.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  });
+  const rail = collect((s) => {
+    const km = s.access?.find((a) => a.key === "rail")?.km;
+    return km === undefined ? null : -km;
+  });
+  return (rowsCache = stations.map((s) => {
     const c = cards.get(s.id)!;
     return {
       id: s.id,
@@ -230,6 +252,9 @@ export function finderRows(): FinderRow[] {
       amenities: c.convenience?.pct ?? null,
       lively: c.lively?.pct ?? null,
       gov: c.gov?.pct ?? null,
+      schools: schools.get(s.id) ?? null,
+      services: services.get(s.id) ?? null,
+      rail: rail.get(s.id) ?? null,
     };
   }));
 }

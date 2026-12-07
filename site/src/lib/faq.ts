@@ -1,7 +1,8 @@
 /** Questions people search for about an area, answered only from figures we publish. */
 import { num } from "./format";
 import type { Scorecard } from "./scores";
-import type { Station } from "./types";
+import type { AreaMeta, Station } from "./types";
+import { aroundText, schoolSummary } from "./extras";
 
 export interface Qa {
   q: string;
@@ -17,6 +18,7 @@ export function areaFaq(
   placeNames: string[],
   latestYear: string,
   areaCount: number,
+  areaMeta: AreaMeta | null = null,
 ): Qa[] {
   const out: Qa[] = [];
 
@@ -67,12 +69,46 @@ export function areaFaq(
       a: `${listed(placeNames.slice(0, 12))}${placeNames.length > 12 ? ` and ${placeNames.length - 12} more` : ""}. The area follows the ${s.name} police precinct boundary.`,
     });
 
+  if (s.schools) {
+    const top = s.schools.list
+      .filter((r) => r.pass_pct !== null && (r.wrote ?? 0) >= 20)
+      .sort((a, b) => (b.pass_pct ?? 0) - (a.pass_pct ?? 0))
+      .slice(0, 3)
+      .map((r) => `${r.name} (${num(r.pass_pct, 0)}%)`);
+    out.push({
+      q: `What are the schools like in ${s.name}?`,
+      a:
+        schoolSummary(s.name, s.schools, areaMeta?.schools) +
+        (top.length ? ` Highest matric pass rates: ${listed(top)}.` : "") +
+        " Source: Department of Basic Education.",
+    });
+  }
+
+  if (s.access?.length) {
+    const pick = s.access.filter((a) => ["rail", "hospital", "mall", "airport"].includes(a.key));
+    out.push({
+      q: `How far is ${s.name} from a hospital, train station and airport?`,
+      a: `${pick.map((a) => `Nearest ${a.label.toLowerCase()}: ${a.name ? `${a.name}, ` : ""}about ${num(a.km, a.km < 10 ? 1 : 0)} km`).join(". ")}. ${aroundText(s.name, s.access)} Straight-line distances from OpenStreetMap.`,
+    });
+  }
+
   const vote = s.electoral?.results.at(-1);
   const audit = s.municipality?.audit.at(-1);
   if (s.municipality?.name || vote) {
     const bits: string[] = [];
     if (s.municipality?.name) bits.push(`${s.name} falls under ${s.municipality.name}.`);
     if (audit) bits.push(`Its ${audit.year} audit by the Auditor-General: ${audit.label.toLowerCase()}.`);
+    const fin = s.municipality?.finance;
+    if (fin?.collection_rate !== null && fin?.collection_rate !== undefined)
+      bits.push(
+        `In ${fin.year} it collected ${num(Math.min(fin.collection_rate, 150), 0)}% of what it billed for rates and services${fin.cash_months !== null ? ` and held ${num(fin.cash_months, 1)} months of cash` : ""}.`,
+      );
+    const water = s.municipality?.services?.find((v) => v.key === "piped_water");
+    const power = s.municipality?.services?.find((v) => v.key === "electricity");
+    if (water && power)
+      bits.push(
+        `In the 2022 Census, ${num(water.pct, 0)}% of its households had piped water and ${num(power.pct, 0)}% had electricity for lighting.`,
+      );
     if (vote)
       bits.push(
         `In the ${vote.year} ${vote.election} election, ${vote.top_party} led the local ward vote with ${num(vote.top_party_share_pct, 1)}% on a ${num(vote.turnout_pct, 0)}% turnout.`,
