@@ -149,7 +149,7 @@ test("area finder ranks areas for a preset and keeps it in the URL", async ({ pa
 
 test("area page shows a plain summary, safer alternatives and an embeddable scorecard", async ({ page }) => {
   await page.goto("./area/sea-point/");
-  await expect(page.locator(".glance-tile")).toHaveCount(5);
+  await expect(page.locator(".rating")).toHaveCount(5);
   await expect(page.getByText(/The biggest problem is theft from cars/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Like Sea Point, with less crime" })).toBeVisible();
   await page.goto("./area/sea-point/embed/");

@@ -58,6 +58,7 @@ const tiles: Tile[] = [
         word: card.property.word,
         tone: card.property.tone,
         fifth: fifth(card.property.pct),
+        note: `Lower than in ${Math.min(99, 100 - card.property.pct)}% of areas`,
       }
     : { label: "Break-ins and car crime", word: "No figure", tone: "none" },
   {
@@ -93,12 +94,11 @@ const tiles: Tile[] = [
 
 <section class="glance" aria-labelledby="h-glance">
   <h2 id="h-glance">At a glance</h2>
-  <p class="muted small">Compared with all of South Africa's areas, per resident.</p>
-  <ul class="glance-tiles">
+  <ol class="ratings">
     {tiles.map((t) => (
-      <li class:list={["glance-tile", `tone-${t.tone}`]}>
-        <span class="glance-label">{t.label}</span>
-        <span class="glance-word">{t.word}</span>
+      <li class:list={["rating", `tone-${t.tone}`]}>
+        <span class="rating-label">{t.label}</span>
+        <span class="rating-word">{t.word}</span>
         {t.fifth !== undefined ? (
           <span
             class="meter5"
@@ -110,9 +110,11 @@ const tiles: Tile[] = [
             ))}
           </span>
         ) : (
-          t.note && <span class="glance-note">{t.note}</span>
+          <span class="meter5 empty" aria-hidden="true" />
         )}
+        <span class="rating-note">{t.note ?? ""}</span>
       </li>
     ))}
-  </ul>
+  </ol>
+  <p class="rating-foot">Compared with all of South Africa's areas, per resident.</p>
 </section>
