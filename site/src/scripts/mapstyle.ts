@@ -86,7 +86,7 @@ export const DARK: Palette = {
   waterText: "#86b4cf",
   shadow: "#000000",
   highlight: "#ffffff",
-  road: "rgba(255, 255, 255, 0.82)",
+  road: "rgba(205, 215, 225, 0.55)",
   roadCasing: "rgba(0, 0, 0, 0.45)",
   rail: "rgba(220, 220, 220, 0.45)",
   border: "#c9ced4",
