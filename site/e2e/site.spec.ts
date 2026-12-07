@@ -17,7 +17,8 @@ test("search finds a renamed area by its old name", async ({ page }) => {
 
 test("area profile shows key figures, map controls and a chart", async ({ page }) => {
   await page.goto("./area/sandton/");
-  await expect(page.getByText("Safety tier", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("list", { name: "Scorecard" })).toBeVisible();
+  await expect(page.getByText("Violent crime", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Night-time activity" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "People and place" })).toBeVisible();
   await expect(page.locator("canvas#trend")).toBeVisible();
@@ -87,6 +88,9 @@ for (const path of [
   "./compare/?ids=sandton",
   "./about/",
   "./province/gauteng/",
+  "./area/sea-point/report/",
+  "./rankings/cape-town/",
+  "./agents/",
 ]) {
   test(`no serious accessibility issues on ${path}`, async ({ page }) => {
     await page.goto(path);
@@ -98,3 +102,30 @@ for (const path of [
     expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 }
+
+test("area page answers the common questions and links to its report", async ({ page }) => {
+  await page.goto("./area/sea-point/");
+  await expect(page.getByRole("heading", { name: "Questions about Sea Point" })).toBeVisible();
+  await page.getByText("Is Sea Point safe?").click();
+  await expect(page.getByText(/Violent crime \(murder/)).toBeVisible();
+  await page.getByRole("link", { name: "Area report (PDF)" }).click();
+  await expect(page).toHaveURL(/area\/sea-point\/report\/$/);
+  await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
+});
+
+test("saving an area puts it on the home page", async ({ page }) => {
+  await page.goto("./area/sandton/");
+  await page.getByRole("button", { name: /Save area/ }).click();
+  await expect(page.getByRole("button", { name: /Saved/ })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("./");
+  await expect(page.getByRole("heading", { name: "Your saved areas" })).toBeVisible();
+  await expect(page.locator("#saved-list").getByRole("link", { name: /Sandton/ })).toBeVisible();
+});
+
+test("rankings and agents pages render", async ({ page }) => {
+  await page.goto("./rankings/cape-town/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Best areas in Cape Town");
+  await expect(page.getByRole("heading", { name: "Lowest violent crime" })).toBeVisible();
+  await page.goto("./agents/");
+  await expect(page.getByRole("heading", { name: "Pricing" })).toBeVisible();
+});

@@ -1,0 +1,127 @@
+---
+import Base from "../layouts/Base.astro";
+import Signup from "../components/Signup.astro";
+import { getMeta } from "../lib/data";
+import { num } from "../lib/format";
+import { areaUrl, url } from "../lib/paths";
+
+const meta = getMeta();
+const description =
+  "za-stats for estate agents and property professionals: branded one-page area reports, an area widget for your listings and alerts for the suburbs you sell in.";
+---
+
+<Base title="For estate agents" description={description}>
+  <section class="hero hero-small">
+    <p class="eyebrow">For estate agents and property professionals</p>
+    <h1>Answer "is it safe?" before the buyer asks</h1>
+    <p class="lede">
+      Every buyer and tenant asks about crime, schools and shops. Give them an honest, sourced answer for any
+      of South Africa's {num(meta.station_count)} areas, on one page with your name on it.
+    </p>
+    <p>
+      <a class="btn primary" href="#waitlist">
+        Join the Pro waitlist
+      </a>{" "}
+      <a class="btn" href={`${areaUrl("sea-point")}report/`}>
+        See a sample report
+      </a>
+    </p>
+  </section>
+
+  <h2>What you get</h2>
+  <div class="grid grid-3 benefit-grid">
+    <div class="card">
+      <h3>Branded area reports</h3>
+      <p>
+        A one-page PDF for any area, with your logo, name and contact details. Send it with listings, bring it
+        to valuations, attach it to an offer pack.
+      </p>
+    </div>
+    <div class="card">
+      <h3>An area widget for your listings</h3>
+      <p>
+        One line of code shows the area scorecard on your website's listing pages and updates itself every
+        quarter.
+      </p>
+    </div>
+    <div class="card">
+      <h3>Alerts for your patch</h3>
+      <p>
+        When SAPS releases new figures, get a plain-language summary for the suburbs you sell in, ready to
+        share with your clients.
+      </p>
+    </div>
+  </div>
+
+  <h2 id="pricing">Pricing</h2>
+  <div class="grid grid-3 pricing">
+    <div class="card plan">
+      <h3>Free</h3>
+      <p class="price">R0</p>
+      <ul>
+        <li>Every area profile, map and ranking</li>
+        <li>Printable area report with za-stats branding</li>
+        <li>Compare up to three areas</li>
+      </ul>
+      <a class="btn" href={url("")}>
+        Find an area
+      </a>
+    </div>
+    <div class="card plan plan-pro">
+      <p class="plan-flag">Coming soon</p>
+      <h3>Pro</h3>
+      <p class="price">
+        R249 <small>a month per agent</small>
+      </p>
+      <ul>
+        <li>Unlimited reports with your branding</li>
+        <li>Area widget for your website</li>
+        <li>Quarterly alerts for up to 20 areas</li>
+        <li>Comparison packs for buyers</li>
+      </ul>
+      <a class="btn primary" href="#waitlist">
+        Join the waitlist
+      </a>
+    </div>
+    <div class="card plan">
+      <h3>Agency</h3>
+      <p class="price">Let's talk</p>
+      <ul>
+        <li>Everything in Pro for your whole team</li>
+        <li>Agency branding across all reports</li>
+        <li>Widget and data for your portal</li>
+      </ul>
+      <a class="btn" href="#waitlist">
+        Register interest
+      </a>
+    </div>
+  </div>
+  <p class="small muted">
+    Prices exclude VAT. Pro is not available yet; joining the waitlist commits you to nothing.
+  </p>
+
+  <h2>Why agents can trust it</h2>
+  <ul class="trust-list">
+    <li>
+      <strong>Official sources only.</strong> SAPS crime statistics, Census 2022, the IEC, the Auditor-General
+      and OpenStreetMap. Every figure links back to its source.
+    </li>
+    <li>
+      <strong>Fair comparisons.</strong> Crime is measured per resident and against every area in the country,
+      not as raw counts that make big suburbs look worse.
+    </li>
+    <li>
+      <strong>No scare tactics.</strong> We say what a number means and what it doesn't, and we never sell
+      leads to security companies.
+    </li>
+  </ul>
+
+  <div id="waitlist">
+    <Signup
+      list="agents"
+      title="Join the Pro waitlist"
+      blurb="Be first to try branded reports and the listing widget. We'll email you once, when it opens."
+      button="Join the waitlist"
+    />
+  </div>
+</Base>
