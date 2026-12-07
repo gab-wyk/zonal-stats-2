@@ -1,0 +1,426 @@
+/* za-stats maps: the frame, the on-map key, tooltip and area card. */
+
+.zmap {
+  --zmap-h: min(78vh, 680px);
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  isolation: isolate;
+}
+.zmap-profile {
+  --zmap-h: min(70vh, 560px);
+}
+/* Inside the home page's map + sidebar row. */
+.explore > .zmap {
+  flex: 999 1 34rem;
+  min-width: 0;
+}
+.zmap-stage {
+  position: relative;
+}
+.zmap-canvas {
+  height: var(--zmap-h);
+  width: 100%;
+}
+.zmap:fullscreen,
+.zmap:fullscreen .zmap-canvas {
+  height: 100vh;
+  border-radius: 0;
+}
+.zmap-wait {
+  margin: 0;
+  padding: 1rem;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+
+/* Floating panels share one look: a paper card with a soft shadow. */
+.zmap-panel,
+.zmap-card,
+.zmap-tip {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+/* The key, top left. */
+.zmap-panel {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 12px;
+  width: 17.5rem;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 0.8rem 0.9rem 0.75rem;
+  font-size: 0.85rem;
+}
+.zmap-pick {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin-bottom: 0.3rem;
+}
+.zmap-panel select {
+  width: 100%;
+  min-height: 40px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23778' stroke-width='1.6'/%3E%3C/svg%3E")
+    no-repeat right 0.7rem center;
+  border: 1px solid var(--axis);
+  border-radius: 8px;
+  padding: 0.4rem 2rem 0.4rem 0.6rem;
+  appearance: none;
+  cursor: pointer;
+}
+.zmap-panel select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.zmap-blurb {
+  margin: 0.55rem 0 0.7rem;
+  color: var(--ink-2);
+  line-height: 1.4;
+  font-size: 0.8rem;
+}
+
+/* Legend: a stepped bar with class edges, or a list of categories. */
+.zl-caption {
+  margin: 0 0 0.3rem;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+.zl-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  height: 12px;
+}
+.zl-bar span {
+  border-radius: 2px;
+  position: relative;
+  transition: transform 0.12s ease;
+}
+.zl-bar span.on {
+  transform: scaleY(1.35);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3.5px var(--ink);
+  z-index: 1;
+}
+.zl-ticks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0 10%;
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.zl-ticks span {
+  text-align: center;
+  white-space: nowrap;
+}
+.zl-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+.zl-rest {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.55rem 0 0;
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+.zl-cats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+}
+.zl-cats li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 4px;
+}
+.zl-cats li.on {
+  font-weight: 700;
+}
+.zl-sw {
+  flex: none;
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.zl-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+.zl-hatch {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--surface-2) 0 3px,
+    color-mix(in srgb, var(--ink-2) 45%, transparent) 3px 4.5px
+  ) !important;
+}
+.zmap-self {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.6rem 0 0;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.zmap-self:empty {
+  display: none;
+}
+.zmap-pins {
+  margin-top: 0.8rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+}
+.zmap-pins.off .zl-cats {
+  opacity: 0.45;
+}
+.zmap-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  margin-bottom: 0.45rem;
+  cursor: pointer;
+  min-height: 32px;
+}
+.zmap-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.zl-dots {
+  font-size: 0.75rem;
+}
+
+/* Tooltip that follows the pointer. */
+.zmap-tip {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  max-width: 16rem;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  display: grid;
+  gap: 0.15rem;
+}
+.zmap-tip[hidden] {
+  display: none;
+}
+.zmap-tip strong {
+  font-size: 0.92rem;
+}
+.zt-sub {
+  color: var(--ink-2);
+  font-size: 0.74rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zt-val {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.zt-hint {
+  color: var(--ink-2);
+  font-size: 0.72rem;
+}
+
+/* The clicked area, bottom right on the national map. */
+.zmap-card {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 34px;
+  width: 20rem;
+  max-height: calc(100% - 72px);
+  overflow: auto;
+  padding: 0.85rem 1rem 0.9rem;
+  font-size: 0.85rem;
+}
+.zmap-card[hidden] {
+  display: none;
+}
+.zc-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.zc-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+.zc-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.zc-close:hover {
+  background: var(--surface-2);
+}
+.zc-where {
+  margin: 0.15rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.78rem;
+}
+.zc-places {
+  margin: 0.45rem 0 0;
+  font-size: 0.8rem;
+}
+.zc-lead {
+  margin: 0.6rem 0 0;
+  font-weight: 600;
+}
+.zc-figs {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.75rem;
+  margin: 0.7rem 0 0.8rem;
+  font-size: 0.78rem;
+}
+.zc-figs dt {
+  color: var(--ink-2);
+  margin: 0;
+}
+.zc-figs dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.zc-figs .on {
+  font-weight: 700;
+  color: var(--ink);
+}
+.zc-go {
+  display: block;
+  text-align: center;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.zc-go:hover {
+  filter: brightness(1.1);
+}
+
+/* MapLibre controls, restyled to match. */
+.zmap .maplibregl-ctrl-group {
+  border-radius: 10px;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.1),
+    0 4px 14px rgba(0, 0, 0, 0.12);
+  background: var(--surface);
+}
+.zmap .maplibregl-ctrl-group button {
+  width: 34px;
+  height: 34px;
+}
+.zmap .maplibregl-ctrl-group button + button {
+  border-top-color: var(--border);
+}
+.zmap-home {
+  background: no-repeat center / 18px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 9.5 10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z' fill='%23333'/%3E%3C/svg%3E") !important;
+}
+.zmap .maplibregl-ctrl-scale {
+  border-color: var(--ink-2);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--ink);
+  font-size: 0.7rem;
+}
+.zmap .maplibregl-ctrl-attrib {
+  font-size: 0.68rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .zmap .maplibregl-ctrl-group button .maplibregl-ctrl-icon,
+  .zmap-home {
+    filter: invert(1);
+  }
+  .zmap .maplibregl-ctrl-attrib {
+    background: rgba(20, 26, 32, 0.75);
+    color: #ccc;
+  }
+  .zmap .maplibregl-ctrl-attrib a {
+    color: #ddd;
+  }
+}
+
+/* Phones: the key and card move under the map instead of covering it. */
+@media (max-width: 640px) {
+  .zmap {
+    --zmap-h: 62vh;
+  }
+  .zmap-panel,
+  .zmap-card {
+    position: static;
+    width: auto;
+    max-height: none;
+    border-radius: 0;
+    border-width: 1px 0 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    background: var(--surface);
+  }
+  .zl-cats {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zl-bar span {
+    transition: none;
+  }
+}

@@ -1,0 +1,32 @@
+---
+/** The on-map key: pick a measure, read what it means, see its colours. */
+import { METRICS, METRIC_LIST, type MetricKey } from "../lib/metrics";
+
+interface Props {
+  initial: MetricKey;
+  /** Unique per page, for the label. */
+  uid: string;
+}
+const { initial, uid } = Astro.props;
+const groups = ["Safety", "Living"] as const;
+const id = `measure-${uid}`;
+---
+
+<label class="zmap-pick" for={id}>
+  Colour areas by
+</label>
+<select id={id} data-measure>
+  {groups.map((g) => (
+    <optgroup label={g}>
+      {METRIC_LIST.filter((m) => m.group === g).map((m) => (
+        <option value={m.key} selected={m.key === initial}>
+          {m.label}
+        </option>
+      ))}
+    </optgroup>
+  ))}
+</select>
+<p class="zmap-blurb" data-blurb>
+  {METRICS[initial].blurb}
+</p>
+<div class="zmap-legend" data-legend></div>

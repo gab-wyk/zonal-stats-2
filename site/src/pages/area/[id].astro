@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import TierBadge from "../../components/TierBadge.astro";
 import Delta from "../../components/Delta.astro";
 import AreaAnalysis from "../../components/AreaAnalysis.astro";
+import ProfileMap from "../../components/ProfileMap.astro";
 import Scorecard from "../../components/Scorecard.astro";
 import Signup from "../../components/Signup.astro";
 import { getScorecard, getScorecards, verdict } from "../../lib/scores";
@@ -158,13 +159,6 @@ const jsonLd = {
     },
   ],
 };
-const mapOpts = {
-  id: s.id,
-  lat: s.lat,
-  lon: s.lon,
-  pinColors: AMENITY_COLORS,
-  pinLabels: s.amenities ? amenityLabels.map((c) => c.label) : [],
-};
 ---
 
 <Base
@@ -256,53 +250,14 @@ const mapOpts = {
     </p>
   )}
 
-  <section class="card map-card" aria-label="Area map">
-    <div class="map-bar" role="group" aria-label="Colour the map by">
-      <span class="small muted">Colour areas by</span>
-      <button type="button" class="toggle" data-metric="lights" aria-pressed="true">
-        Night-time activity
-      </button>
-      <button type="button" class="toggle" data-metric="density" aria-pressed="false">
-        Population density
-      </button>
-      <button type="button" class="toggle" data-metric="rate" aria-pressed="false">
-        Crime per resident
-      </button>
-      <button type="button" class="toggle" data-metric="excess" aria-pressed="false">
-        Crime vs expected
-      </button>
-      <button type="button" class="toggle" data-metric="cluster" aria-pressed="false">
-        Hotspots
-      </button>
-      <button type="button" class="toggle" data-metric="tier" aria-pressed="false">
-        Safety tier
-      </button>
-      <button type="button" class="toggle" data-metric="turnout" aria-pressed="false">
-        Voter turnout
-      </button>
-      <button type="button" class="toggle" id="pins" aria-pressed="false" hidden>
-        Show amenities
-      </button>
-    </div>
-    <div
-      id="area-map"
-      class="map tall"
-      role="region"
-      aria-label={`Map of ${s.name} and the areas around it. The same figures are in the sections below.`}
-    >
-      <p class="muted small" style="padding:1rem">
-        The map loads when you scroll to it.
-      </p>
-    </div>
-    <div class="map-foot">
-      <span class="scale" id="legend"></span>
-      <span>
-        {approximate ? "Area outlines are approximate. " : ""}Map data ©{" "}
-        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by{" "}
-        <a href="https://openfreemap.org">OpenFreeMap</a>.
-      </span>
-    </div>
-  </section>
+  <ProfileMap
+    id={s.id}
+    name={s.name}
+    lat={s.lat}
+    lon={s.lon}
+    pinColors={AMENITY_COLORS}
+    pinLabels={s.amenities ? amenityLabels.map((c) => c.label) : []}
+  />
 
   <nav class="section-nav no-print" aria-label="On this page">
     <a href="#h-analysis">Safety</a>
@@ -851,12 +806,10 @@ const mapOpts = {
   </p>
 
   <script type="application/json" id="chart-data" set:html={inlineJson(chartData)} />
-  <script type="application/json" id="map-opts" set:html={inlineJson(mapOpts)} />
 </Base>
 
 <script>
   import { barChart, lineChart } from "../../scripts/charts";
-  import { lazyProfile, type ProfileOptions } from "../../scripts/areamap";
   import { initSaveButtons, initShareButtons } from "../../scripts/saved";
   initSaveButtons();
   initShareButtons();
@@ -882,16 +835,4 @@ const mapOpts = {
       barChart(monthly, d.months, { label: "Serious crimes", data: d.monthly, colorVar: "--series-1" });
     }
   }
-
-  const opts = JSON.parse(document.getElementById("map-opts")?.textContent ?? "{}") as Omit<
-    ProfileOptions,
-    "buttons" | "legend" | "initial" | "pins"
-  >;
-  lazyProfile(document.getElementById("area-map"), {
-    ...opts,
-    buttons: [...document.querySelectorAll<HTMLButtonElement>(".map-bar [data-metric]")],
-    legend: document.getElementById("legend"),
-    initial: "lights",
-    pins: opts.pinLabels.length ? (document.getElementById("pins") as HTMLButtonElement | null) : null,
-  });
 </script>

@@ -1,0 +1,51 @@
+name: Map screenshots
+
+# Renders the maps with the real basemap (its tile servers are not reachable
+# from every build machine) and commits the pictures to docs/screenshots/maps.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-wo2usq]
+    paths: ["site/src/**", "site/scripts/map-shots.mjs", ".github/workflows/map-screenshots.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: map-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pipeline/pyproject.toml
+      - run: pip install -e .
+        working-directory: pipeline
+      - run: python -m zastats build
+        working-directory: pipeline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci && npm run build && npx playwright install --with-deps chromium
+        working-directory: site
+      - name: Screenshots
+        working-directory: site
+        run: |
+          npx astro preview --port 4321 &
+          for i in $(seq 30); do curl -sf http://localhost:4321/zonal-stats-2/ >/dev/null && break; sleep 2; done
+          node scripts/map-shots.mjs http://localhost:4321/zonal-stats-2/ ../docs/screenshots/maps
+      - name: Commit pictures
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/maps
+          git diff --cached --quiet || git commit -m "docs: map screenshots"
+          git push

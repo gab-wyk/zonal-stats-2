@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 // Third-party services are not part of these tests.
 test.beforeEach(async ({ page }) => {
-  await page.route(/openfreemap|nominatim/, (route) => route.abort());
+  await page.route(/openfreemap|nominatim|elevation-tiles-prod/, (route) => route.abort());
 });
 
 test("search finds a renamed area by its old name", async ({ page }) => {
@@ -19,7 +19,8 @@ test("area profile shows key figures, map controls and a chart", async ({ page }
   await page.goto("./area/sandton/");
   await expect(page.getByRole("list", { name: "Scorecard" })).toBeVisible();
   await expect(page.getByText("Violent crime", { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Night-time activity" })).toBeVisible();
+  await expect(page.getByLabel("Colour areas by")).toBeVisible();
+  await expect(page.getByLabel("Colour areas by")).toHaveValue("lights");
   await expect(page.getByRole("heading", { name: "People and place" })).toBeVisible();
   await expect(page.locator("canvas#trend")).toBeVisible();
   await expect(page.getByRole("table").first()).toBeVisible();
@@ -32,7 +33,9 @@ test("area profile shows the analysis: findings, expected, peers and trends", as
   await expect(page.getByRole("heading", { name: "Actual against expected" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Compared with the most similar areas" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ten-year trends" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Crime vs expected" })).toBeVisible();
+  await expect(page.getByLabel("Colour areas by").locator('option[value="excess"]')).toHaveText(
+    "Crime vs expected",
+  );
 });
 
 test("national analysis page renders its charts and tables", async ({ page }) => {
@@ -147,4 +150,12 @@ test("area page shows local context, safer alternatives and an embeddable scorec
   await expect(page.getByRole("heading", { name: "Like Sea Point, with less crime" })).toBeVisible();
   await page.goto("./area/sea-point/embed/");
   await expect(page.getByRole("link", { name: /Full profile on za-stats/ })).toBeVisible();
+});
+
+test("home page map has a measure picker and a key", async ({ page }) => {
+  await page.goto("./");
+  const pick = page.getByLabel("Colour areas by");
+  await expect(pick).toHaveValue("rate");
+  await expect(pick.locator("optgroup")).toHaveCount(2);
+  await expect(page.locator(".zmap-explore [data-blurb]")).toContainText("Serious crime per resident");
 });
