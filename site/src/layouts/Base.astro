@@ -21,9 +21,9 @@ const fullTitle =
 const current = Astro.url.pathname;
 const nav = [
   { href: url(""), label: "Find an area" },
+  { href: url("finder/"), label: "Area finder" },
   { href: url("rankings/"), label: "Rankings" },
   { href: url("compare/"), label: "Compare" },
-  { href: url("analysis/"), label: "Insights" },
   { href: url("agents/"), label: "For agents" },
 ];
 ---
@@ -84,6 +84,7 @@ const nav = [
           </p>
         </div>
         <nav aria-label="Footer" class="footer-links small">
+          <a href={url("finder/")}>Area finder</a>
           <a href={url("rankings/")}>Rankings</a>
           <a href={url("province/")}>Areas by province</a>
           <a href={url("compare/")}>Compare areas</a>

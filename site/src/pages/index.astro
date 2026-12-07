@@ -6,6 +6,7 @@ import Signup from "../components/Signup.astro";
 import { getAnalysis, getIndex, getMeta } from "../lib/data";
 import { getScorecard, verdict } from "../lib/scores";
 import { METROS, rankLists } from "../lib/rankings";
+import { PRESETS } from "../lib/finder";
 import { num } from "../lib/format";
 import ExploreMap from "../components/ExploreMap.astro";
 import { areaUrl, url } from "../lib/paths";
@@ -87,6 +88,38 @@ const jsonLd = {
         <a href={areaUrl(r.id)}>{r.name}</a>
       ))}
     </p>
+  </section>
+
+  <ul class="trust-strip" aria-label="Why za-stats">
+    <li>
+      <strong>Free.</strong> No sign-up, no paywall.
+    </li>
+    <li>
+      <strong>Official data.</strong> SAPS, Census 2022, IEC, Auditor-General, OpenStreetMap.
+    </li>
+    <li>
+      <strong>Fair.</strong> Per resident, against every area in the country.
+    </li>
+    <li>
+      <strong>Private.</strong> We never sell your data.
+    </li>
+  </ul>
+
+  <section class="finder-band" aria-labelledby="finder-h">
+    <div>
+      <h2 id="finder-h">Not sure where to look?</h2>
+      <p>Tell us what matters and where, and we'll rank every area for you.</p>
+    </div>
+    <div class="finder-band-links">
+      {PRESETS.map((p) => (
+        <a class="btn" href={url(`finder/?for=${p.key}`)}>
+          {p.label}
+        </a>
+      ))}
+      <a class="btn primary" href={url("finder/")}>
+        Open the area finder
+      </a>
+    </div>
   </section>
 
   <section id="saved" class="saved" aria-labelledby="saved-h" hidden>
