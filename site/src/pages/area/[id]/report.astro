@@ -57,6 +57,9 @@ const path = pts.map((p, i) => `${i ? "L" : "M"}${p[0]!.toFixed(1)},${p[1]!.toFi
 
 const amen = meta.area?.amenities?.categories ?? [];
 const audit = s.municipality?.audit.at(-1);
+const fin = s.municipality?.finance ?? null;
+const water = s.municipality?.services?.find((v) => v.key === "piped_water") ?? null;
+const near = (s.access ?? []).filter((a) => a.key === "hospital" || a.key === "rail");
 const vote = s.electoral?.results.at(-1);
 ---
 
@@ -155,6 +158,38 @@ const vote = s.electoral?.results.at(-1);
               <th scope="row">Audit {audit?.year}</th>
               <td class="r">{audit?.label ?? "–"}</td>
             </tr>
+            {fin?.collection_rate !== null && fin?.collection_rate !== undefined && (
+              <tr>
+                <th scope="row">Council bills collected, {fin.year}</th>
+                <td class="r num">{num(Math.min(fin.collection_rate, 150), 0)}%</td>
+              </tr>
+            )}
+            {water && (
+              <tr>
+                <th scope="row">Households with piped water, 2022</th>
+                <td class="r num">{num(water.pct, 0)}%</td>
+              </tr>
+            )}
+            {s.schools && (
+              <tr>
+                <th scope="row">Schools in the area</th>
+                <td class="r">
+                  {num(s.schools.count)}
+                  {s.schools.matric?.pct !== null && s.schools.matric?.pct !== undefined
+                    ? `, matric pass ${num(s.schools.matric.pct, 0)}% (national ${num(meta.area?.schools?.national_pass, 0)}%)`
+                    : ""}
+                </td>
+              </tr>
+            )}
+            {near.map((a) => (
+              <tr>
+                <th scope="row">Nearest {a.label.toLowerCase()}</th>
+                <td class="r">
+                  {a.name ? `${a.name}, ` : ""}
+                  {num(a.km, a.km < 10 ? 1 : 0)} km
+                </td>
+              </tr>
+            ))}
             {vote && (
               <tr>
                 <th scope="row">Ward vote, {vote.year}</th>
@@ -188,7 +223,8 @@ const vote = s.electoral?.results.at(-1);
         Crime: SAPS statistics for the {s.name} police precinct, per resident and against all{" "}
         {num(meta.station_count)} South African areas. People: Census 2022 (Stats SA). Amenities: ©
         OpenStreetMap contributors (ODbL). Night lights: MindEarth SUPR-NTL. Elections: IEC. Audits: Municipal
-        Money (National Treasury). Informational only, not security, financial or legal advice.
+        Money (National Treasury). Schools: Department of Basic Education. Services: Census 2022 Municipal
+        factsheet. Informational only, not security, financial or legal advice.
       </p>
       <p>Full profile and methods: {pageUrl}</p>
     </footer>

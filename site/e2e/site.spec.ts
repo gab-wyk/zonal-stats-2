@@ -152,6 +152,18 @@ test("area page shows local context, safer alternatives and an embeddable scorec
   await expect(page.getByRole("link", { name: /Full profile on za-stats/ })).toBeVisible();
 });
 
+test("area page shows schools, getting around and council services", async ({ page }) => {
+  await page.goto("./area/sea-point/");
+  const schools = page.locator("#schools");
+  await expect(schools.getByRole("heading", { name: "Schools" })).toBeVisible();
+  await expect(schools.getByRole("cell", { name: "Sea Point High School" })).toBeVisible();
+  await expect(page.locator("#getting-around li", { hasText: /^Hospital/ })).toContainText("km");
+  await expect(page.locator("#services").getByText("Piped water in the home or yard")).toBeVisible();
+  await expect(page.locator("#services").getByText("Bills collected")).toBeVisible();
+  await page.getByText("What are the schools like in Sea Point?").click();
+  await expect(page.getByText(/Highest matric pass rates/)).toBeVisible();
+});
+
 test("home page map has a measure picker and a key", async ({ page }) => {
   await page.goto("./");
   const pick = page.getByLabel("Colour areas by");

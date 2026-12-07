@@ -105,6 +105,10 @@ def load_area_data(src: Path) -> dict[str, Any]:
         "amenity_points": pd.read_parquet(pts) if pts.exists() else None,
         "municipal_audit": csv("municipal_audit.csv"),
         "places": csv("places.csv"),
+        "schools": csv("schools.csv"),
+        "access": csv("access.csv"),
+        "census_muni": csv("census_muni.csv"),
+        "muni_finance": csv("muni_finance.csv"),
     }
 
 
@@ -469,6 +473,8 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             "amenities": profile["amenities"].get(sid),
             "municipality": profile["municipality"].get(sid),
             "places": profile["places"].get(sid, []),
+            "schools": profile["schools"].get(sid),
+            "access": profile["access"].get(sid),
             "neighbours": [],
         }
         docs[sid] = doc
@@ -559,6 +565,8 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
         "neighbours": {},
         "points": {},
         "places": {},
+        "schools": {},
+        "access": {},
     }
     meta: dict[str, Any] = {
         "method": None,
@@ -568,6 +576,12 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
         "municipal": None,
         "places": None,
     }
+    from . import extras
+
+    out["schools"], meta["schools"] = extras.schools_by_area(canonical.get("schools"))
+    out["access"], meta["access"] = extras.access_by_area(canonical.get("access"))
+    services, meta["services"] = extras.services_by_muni(canonical.get("census_muni"))
+    finance, meta["finance"] = extras.finance_by_muni(canonical.get("muni_finance"))
 
     places: pd.DataFrame | None = canonical.get("places")
     if places is not None and len(places):
@@ -667,8 +681,10 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
                 ]
                 if g is not None
                 else [],
+                "services": services.get(code),
+                "finance": finance.get(code),
             }
-    out["meta"] = meta if meta["method"] or meta["amenities"] or meta["municipal"] or meta["places"] else None
+    out["meta"] = meta if any(meta.values()) else None
     return out
 
 
