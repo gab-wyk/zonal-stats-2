@@ -1,0 +1,73 @@
+---
+/**
+ * The map on an area profile: the area outlined, its neighbours veiled and
+ * named, coloured by one measure, with the area's amenities as dots.
+ */
+import "../styles/map.css";
+import MeasurePicker from "./MeasurePicker.astro";
+import type { MetricKey } from "../lib/metrics";
+
+interface Props {
+  id: string;
+  name: string;
+  lat: number | null;
+  lon: number | null;
+  /** Amenity category colours and names, in the pipeline's order; empty for none. */
+  pinColors: string[];
+  pinLabels: string[];
+  initial?: MetricKey;
+}
+const { id, name, lat, lon, pinColors, pinLabels, initial = "lights" } = Astro.props;
+const opts = JSON.stringify({ id, lat, lon, pinColors, pinLabels, initial });
+---
+
+<section class="zmap zmap-profile" aria-label={`Map of ${name}`} data-opts={opts}>
+  <div class="zmap-stage">
+    <div
+      id="area-map"
+      class="zmap-canvas"
+      role="region"
+      aria-label={`Map of ${name} and the areas around it. The same figures are in the sections below.`}
+    >
+      <p class="zmap-wait">The map loads when you scroll to it.</p>
+    </div>
+    <div class="zmap-panel">
+      <MeasurePicker initial={initial} uid="profile" />
+      {pinLabels.length > 0 && (
+        <div class="zmap-pins" data-pinbox hidden>
+          <label class="zmap-check">
+            <input type="checkbox" data-pins /> Amenities in this area
+          </label>
+          <ul class="zl-cats zl-dots">
+            {pinLabels.map((label, i) => (
+              <li>
+                <i class="zl-sw zl-dot" style={`background:${pinColors[i] ?? "#666"}`} />
+                {label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+    <div class="zmap-tip" data-tip hidden aria-hidden="true"></div>
+  </div>
+</section>
+
+<script>
+  import { lazyProfile, type ProfileOptions } from "../scripts/areamap";
+
+  for (const root of document.querySelectorAll<HTMLElement>(".zmap-profile")) {
+    const o = JSON.parse(root.dataset.opts ?? "{}") as Pick<
+      ProfileOptions,
+      "id" | "lat" | "lon" | "pinColors" | "pinLabels" | "initial"
+    >;
+    lazyProfile(root.querySelector<HTMLElement>(".zmap-canvas"), {
+      ...o,
+      select: root.querySelector("select[data-measure]"),
+      blurb: root.querySelector("[data-blurb]"),
+      legend: root.querySelector("[data-legend]"),
+      tip: root.querySelector("[data-tip]"),
+      pins: root.querySelector("input[data-pins]"),
+    });
+  }
+</script>

@@ -1,238 +1,306 @@
 /**
- * Area maps: the national explore map (home page) and the map on each area profile.
- * Both colour area polygons from data/areas.geojson by one metric at a time.
- * MapLibre (~800 kB) is only downloaded when a map scrolls into view.
+ * Area maps: the national explore map (home page) and the map on each area
+ * profile. Both colour the official area outlines (data/areas.geojson) by one
+ * measure at a time, layered inside our own basemap (see mapstyle.ts) so that
+ * roads, water, relief and place names stay readable on top of the colours.
+ *
+ * MapLibre (~800 kB) only downloads when a map scrolls into view.
  */
-import type { ExpressionSpecification, Map as MlMap, MapLayerMouseEvent } from "maplibre-gl";
+import type {
+  ExpressionSpecification,
+  FilterSpecification,
+  Map as MlMap,
+  MapGeoJSONFeature,
+  MapLayerMouseEvent,
+  MapMouseEvent,
+} from "maplibre-gl";
 import type * as GeoJSON from "geojson";
-import type { AreaProps } from "../lib/types";
+import type { AreaProps, IndexRow } from "../lib/types";
 import { dataUrl, areaUrl } from "../lib/paths";
+import { containingArea } from "../lib/geo";
+import { labelPoint } from "../lib/polylabel";
+import {
+  CLUSTERS,
+  CLUSTER_NAMES,
+  METRICS,
+  METRIC_LIST,
+  RATIO_BREAKS,
+  RATIO_LABELS,
+  TIERS,
+  TIER_NAMES,
+  describe,
+  hasValue,
+  niceBreak,
+  quintileBreaks,
+  shortValue,
+  type MetricKey,
+} from "../lib/metrics";
+import {
+  buildStyle,
+  DARK,
+  FONT_BOLD,
+  LIGHT,
+  SLOT_FILL,
+  SLOT_LINES,
+  SLOT_TOP,
+  type Palette,
+} from "./mapstyle";
 import { cssVar } from "./theme";
-import { TIER_LABEL } from "./stations";
+import { loadIndex } from "./stations";
 
-const STYLE = "https://tiles.openfreemap.org/styles/positron";
+export { quintileBreaks };
+export type { MetricKey };
+
+type Areas = GeoJSON.FeatureCollection<GeoJSON.Geometry, AreaProps>;
+
 const SA_BOUNDS: [[number, number], [number, number]] = [
-  [16.3, -35],
-  [33, -22],
+  [16.4, -34.9],
+  [32.9, -22.1],
 ];
-const NO_DATA = "#d9d6cf";
-const TIERS = ["low", "moderate", "elevated", "high", "critical"] as const;
+/** Keep people from panning off to the middle of the ocean. */
+const MAX_BOUNDS: [[number, number], [number, number]] = [
+  [5, -42],
+  [45, -15],
+];
+const NO_DATA = { light: "#d7d3ca", dark: "#2b333b" };
 
-export type MetricKey =
-  "lights" | "density" | "tier" | "turnout" | "amenities" | "rate" | "excess" | "cluster";
+// ---------------------------------------------------------------------------
+// Data
+// ---------------------------------------------------------------------------
 
-interface Metric {
-  key: MetricKey;
-  label: string;
-  /** CSS custom property holding five comma-separated colours, light to dark. */
-  ramp: string;
-  /** Text for one area's value, shown on hover. */
-  describe: (p: AreaProps) => string;
-  /** Values are already 0-100 percentiles: classes are fixed fifths. */
-  percentile?: boolean;
-}
-
-const fmt = new Intl.NumberFormat("en-ZA");
-
-const CLUSTERS = ["hot", "high-outlier", "low-outlier", "cold"] as const;
-const CLUSTER_TEXT: Record<string, string> = {
-  hot: "Serious-crime hotspot: high rate, high-rate neighbours",
-  "high-outlier": "High rate among low-rate neighbours",
-  "low-outlier": "Low rate among high-rate neighbours",
-  cold: "Cold spot: low rate, low-rate neighbours",
-};
-
-export const METRICS: Record<MetricKey, Metric> = {
-  lights: {
-    key: "lights",
-    label: "Night-time activity",
-    ramp: "--ramp-lights",
-    percentile: true,
-    describe: (p) =>
-      p.lights >= 0 ? `Brighter at night than ${p.lights}% of areas` : "No night-light figure",
-  },
-  density: {
-    key: "density",
-    label: "Population density",
-    ramp: "--ramp-density",
-    describe: (p) =>
-      p.density >= 0 ? `${fmt.format(p.density)} people per km²` : "No population figure yet",
-  },
-  tier: {
-    key: "tier",
-    label: "Safety tier",
-    ramp: "",
-    describe: (p) => (p.tier !== "none" ? `Safety tier: ${TIER_LABEL[p.tier] ?? p.tier}` : "Not scored"),
-  },
-  turnout: {
-    key: "turnout",
-    label: "Voter turnout",
-    ramp: "--ramp-turnout",
-    describe: (p) =>
-      p.turnout >= 0
-        ? `${p.turnout.toFixed(1)}% turnout in the ${p.turnout_year} ward vote`
-        : "No ward result",
-  },
-  rate: {
-    key: "rate",
-    label: "Crime per resident",
-    ramp: "--ramp-crime",
-    percentile: true,
-    describe: (p) =>
-      p.rate >= 0 ? `More serious crime per resident than ${p.rate}% of areas` : "No per-resident rate",
-  },
-  excess: {
-    key: "excess",
-    label: "Crime vs expected",
-    ramp: "--ramp-diverging",
-    describe: (p) =>
-      p.excess > -50
-        ? `${(2 ** p.excess).toFixed(1)}× the serious crime expected for an area like it`
-        : "No model estimate",
-  },
-  cluster: {
-    key: "cluster",
-    label: "Crime hotspots",
-    ramp: "",
-    describe: (p) => CLUSTER_TEXT[p.cluster] ?? "Not part of a significant cluster",
-  },
-  amenities: {
-    key: "amenities",
-    label: "Amenities",
-    ramp: "--ramp-amenities",
-    describe: (p) =>
-      p.amenities >= 0 ? `${fmt.format(p.amenities)} mapped amenities` : "No amenity count yet",
-  },
-};
-
-let areasPromise: Promise<GeoJSON.FeatureCollection<GeoJSON.Geometry, AreaProps>> | undefined;
-export function loadAreas() {
+let areasPromise: Promise<Areas> | undefined;
+export function loadAreas(): Promise<Areas> {
   areasPromise ??= fetch(dataUrl("areas.geojson")).then((r) => {
     if (!r.ok) throw new Error(`Could not load areas (HTTP ${r.status})`);
-    return r.json() as Promise<GeoJSON.FeatureCollection<GeoJSON.Geometry, AreaProps>>;
+    return r.json() as Promise<Areas>;
   });
   return areasPromise;
 }
 
-function ramp(m: Metric): string[] {
-  return cssVar(m.ramp)
+/** One point per area, inside it, for its name. */
+function labelPoints(fc: Areas): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
+  for (const f of fc.features) {
+    const lp = f.geometry ? labelPoint(f.geometry) : null;
+    if (!lp) continue;
+    features.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: lp.at },
+      properties: { id: f.properties.id, name: f.properties.name, size: lp.size },
+    });
+  }
+  return { type: "FeatureCollection", features };
+}
+
+async function indexById(): Promise<Map<string, IndexRow>> {
+  try {
+    return new Map((await loadIndex()).map((r) => [r.id, r]));
+  } catch {
+    return new Map();
+  }
+}
+
+export function hasData(fc: Areas, key: MetricKey): boolean {
+  return fc.features.some((f) => hasValue(f.properties, key));
+}
+
+// ---------------------------------------------------------------------------
+// Classification and legend
+// ---------------------------------------------------------------------------
+
+/** A filter that matches no area. */
+const NOTHING: FilterSpecification = ["==", ["get", "id"], "__none__"];
+
+export type Legend =
+  | {
+      kind: "graduated";
+      colors: string[];
+      /** Labels for the four class edges; empty for percentile measures. */
+      ticks: string[];
+      ends: [string, string];
+      caption: string;
+    }
+  | { kind: "categorical"; items: { color: string; label: string }[]; rest: string };
+
+interface Classified {
+  color: ExpressionSpecification;
+  /** Features with no figure for this measure. */
+  missing: FilterSpecification;
+  legend: Legend;
+  /** Class (0-based) of one area, for the legend marker; -1 when it has none. */
+  classOf: (p: AreaProps) => number;
+  /** Colour of one area, for tooltips. */
+  colorOf: (p: AreaProps) => string;
+}
+
+function ramp(name: string): string[] {
+  return cssVar(name)
     .split(",")
     .map((c) => c.trim())
     .filter(Boolean);
 }
 
-/** Upper bounds of the lower four fifths of the values that exist. */
-export function quintileBreaks(values: number[]): number[] {
-  const v = values.filter((x) => x >= 0).sort((a, b) => a - b);
-  if (v.length < 5) return [];
-  return [0.2, 0.4, 0.6, 0.8].map((q) => v[Math.min(v.length - 1, Math.floor(q * v.length))] as number);
+const fmt = new Intl.NumberFormat("en-ZA");
+function tick(x: number, unit?: string): string {
+  if (unit === "%") return `${x}%`;
+  return x >= 10_000 ? `${fmt.format(Math.round(x / 1000))}k` : fmt.format(x);
 }
 
-export function hasData(fc: GeoJSON.FeatureCollection<GeoJSON.Geometry, AreaProps>, key: MetricKey): boolean {
-  if (key === "tier") return fc.features.some((f) => f.properties.tier !== "none");
-  if (key === "cluster")
-    return fc.features.some((f) => f.properties.cluster && f.properties.cluster !== "none");
-  if (key === "excess") return fc.features.some((f) => f.properties.excess > -50);
-  return fc.features.some((f) => (f.properties[key] as number) >= 0);
-}
-
-export interface Legend {
-  colors: string[];
-  labels: [string, string];
-  /** Names of each colour, for categorical legends. */
-  steps?: string[];
-}
-
-function colorFor(
-  m: Metric,
-  fc: GeoJSON.FeatureCollection<GeoJSON.Geometry, AreaProps>,
-): { expr: ExpressionSpecification; legend: Legend } {
-  if (m.key === "tier") {
+function classify(key: MetricKey, fc: Areas, noData: string): Classified {
+  const m = METRICS[key];
+  if (key === "tier") {
     const colors = TIERS.map((t) => cssVar(`--tier-${t}`) || "#999");
     const expr = ["match", ["get", "tier"]] as unknown[];
     TIERS.forEach((t, i) => expr.push(t, colors[i]));
-    expr.push(NO_DATA);
-    return { expr: expr as ExpressionSpecification, legend: { colors, labels: ["Low", "Critical"] } };
-  }
-  if (m.key === "cluster") {
-    const colors = ramp({ ...m, ramp: "--ramp-cluster" });
-    const expr = ["match", ["get", "cluster"]] as unknown[];
-    CLUSTERS.forEach((t, i) => expr.push(t, colors[i] ?? NO_DATA));
-    expr.push(cssVar("--cluster-none") || "#eceae4");
+    expr.push(noData);
     return {
-      expr: expr as ExpressionSpecification,
+      color: expr as ExpressionSpecification,
+      missing: ["==", ["get", "tier"], "none"],
       legend: {
-        colors,
-        labels: ["Hotspot", "Cold spot"],
-        steps: ["Hotspot", "High outlier", "Low outlier", "Cold spot"],
+        kind: "categorical",
+        items: TIERS.map((t, i) => ({ color: colors[i] as string, label: TIER_NAMES[t] as string })),
+        rest: "No figure",
       },
+      classOf: (p) => TIERS.indexOf(p.tier as (typeof TIERS)[number]),
+      colorOf: (p) => colors[TIERS.indexOf(p.tier as (typeof TIERS)[number])] ?? noData,
     };
   }
-  if (m.key === "excess") {
-    const colors = ramp(m);
-    // log2(actual / expected): below ½×, ½–0.8×, 0.8–1.25×, 1.25–2×, above 2×.
-    const step: unknown[] = [
-      "step",
-      ["get", "excess"],
-      colors[0],
-      -1,
-      colors[1],
-      -0.32,
-      colors[2],
-      0.32,
-      colors[3],
-      1,
-      colors[4],
-    ];
-    const expr = ["case", ["<", ["get", "excess"], -50], NO_DATA, step] as unknown as ExpressionSpecification;
-    return { expr, legend: { colors, labels: ["Under ½× expected", "Over 2× expected"] } };
+  if (key === "cluster") {
+    const colors = ramp(m.ramp);
+    const none = cssVar("--cluster-none") || "#eceae4";
+    const expr = ["match", ["get", "cluster"]] as unknown[];
+    CLUSTERS.forEach((t, i) => expr.push(t, colors[i] ?? noData));
+    expr.push(none);
+    return {
+      color: expr as ExpressionSpecification,
+      // "No cluster" is a real answer here, not a gap: nothing is hatched.
+      missing: NOTHING,
+      legend: {
+        kind: "categorical",
+        items: CLUSTERS.map((c, i) => ({ color: colors[i] ?? noData, label: CLUSTER_NAMES[c] as string })),
+        rest: "Pale: no significant cluster",
+      },
+      classOf: (p) => CLUSTERS.indexOf(p.cluster as (typeof CLUSTERS)[number]),
+      colorOf: (p) => colors[CLUSTERS.indexOf(p.cluster as (typeof CLUSTERS)[number])] ?? none,
+    };
   }
-  const colors = ramp(m);
-  const breaks = m.percentile
-    ? [20, 40, 60, 80]
-    : quintileBreaks(fc.features.map((f) => f.properties[m.key] as number));
-  const step: unknown[] = ["step", ["get", m.key], colors[0]];
+
+  const colors = ramp(m.ramp);
+  let breaks: number[];
+  let ticks: string[];
+  let ends: [string, string];
+  if (m.scale === "ratio") {
+    breaks = RATIO_BREAKS;
+    ticks = RATIO_LABELS;
+    ends = ["Below expected", "Above expected"];
+  } else if (m.scale === "percentile") {
+    breaks = [20, 40, 60, 80];
+    ticks = [];
+    ends = ["Lowest fifth", "Highest fifth"];
+  } else {
+    breaks = quintileBreaks(fc.features.map((f) => f.properties[key] as number)).map(niceBreak);
+    // Rounding can merge two edges in a skewed measure; keep them strictly rising.
+    for (let i = 1; i < breaks.length; i++)
+      if ((breaks[i] as number) <= (breaks[i - 1] as number)) breaks[i] = (breaks[i - 1] as number) + 1e-9;
+    ticks = breaks.map((b) => tick(niceBreak(b), m.unit));
+    ends = ["", ""];
+  }
+  const step: unknown[] = ["step", ["get", key], colors[0]];
   breaks.forEach((b, i) => step.push(b, colors[i + 1]));
-  const expr = ["case", ["<", ["get", m.key], 0], NO_DATA, step] as unknown as ExpressionSpecification;
-  return { expr, legend: { colors, labels: ["Lowest fifth", "Highest fifth"] } };
+  const missing: FilterSpecification =
+    key === "excess" ? ["<", ["get", "excess"], -50] : ["<", ["get", key], 0];
+  const classOf = (p: AreaProps) => {
+    if (!hasValue(p, key)) return -1;
+    const v = p[key] as number;
+    let i = 0;
+    while (i < breaks.length && v >= (breaks[i] as number)) i++;
+    return i;
+  };
+  return {
+    color: ["case", missing, noData, step] as unknown as ExpressionSpecification,
+    missing,
+    legend: {
+      kind: "graduated",
+      colors,
+      ticks,
+      ends,
+      caption: m.scale === "quintile" ? `${m.label}${m.unit && m.unit !== "%" ? `, ${m.unit}` : ""}` : "",
+    },
+    classOf,
+    colorOf: (p) => {
+      const c = classOf(p);
+      return c < 0 ? noData : (colors[c] ?? noData);
+    },
+  };
 }
 
-export function renderLegend(el: HTMLElement | null, legend: Legend): void {
-  if (!el) return;
-  const steps = document.createElement("span");
-  steps.className = "steps";
-  steps.setAttribute("aria-hidden", "true");
-  legend.colors.forEach((c, n) => {
-    const i = document.createElement("i");
-    i.style.background = c;
-    if (legend.steps?.[n]) i.title = legend.steps[n];
-    steps.append(i);
-  });
-  if (legend.steps) {
-    const items = legend.steps.map((label, n) => {
-      const span = document.createElement("span");
-      span.className = "key";
-      const sw = document.createElement("i");
-      sw.style.background = legend.colors[n] ?? NO_DATA;
-      sw.setAttribute("aria-hidden", "true");
-      span.append(sw, document.createTextNode(label));
-      return span;
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  cls?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+export function renderLegend(root: HTMLElement | null, legend: Legend): void {
+  if (!root) return;
+  if (legend.kind === "categorical") {
+    const ul = el("ul", "zl-cats");
+    legend.items.forEach((it, i) => {
+      const li = el("li");
+      li.dataset.cls = String(i);
+      const sw = el("i", "zl-sw");
+      sw.style.background = it.color;
+      li.append(sw, document.createTextNode(it.label));
+      ul.append(li);
     });
-    const rest = document.createElement("span");
-    rest.className = "muted";
-    rest.textContent = "· pale: no significant cluster";
-    el.replaceChildren(...items, rest);
+    const rest = el("p", "zl-rest", legend.rest);
+    if (legend.rest === "No figure") rest.prepend(el("i", "zl-sw zl-hatch"));
+    root.replaceChildren(ul, rest);
     return;
   }
-  const lo = document.createElement("span");
-  lo.textContent = legend.labels[0];
-  const hi = document.createElement("span");
-  hi.textContent = legend.labels[1];
-  const none = document.createElement("span");
-  none.className = "muted";
-  none.textContent = "· grey: no figure";
-  el.replaceChildren(lo, steps, hi, none);
+  const wrap = el("div", "zl-grad");
+  if (legend.caption) wrap.append(el("p", "zl-caption", legend.caption));
+  const bar = el("div", "zl-bar");
+  bar.setAttribute("aria-hidden", "true");
+  legend.colors.forEach((c, i) => {
+    const s = el("span");
+    s.dataset.cls = String(i);
+    s.style.background = c;
+    bar.append(s);
+  });
+  wrap.append(bar);
+  if (legend.ticks.length) {
+    const t = el("div", "zl-ticks");
+    for (const label of legend.ticks) t.append(el("span", undefined, label));
+    wrap.append(t);
+  }
+  if (legend.ends[0] || legend.ends[1]) {
+    const e = el("div", "zl-ends");
+    e.append(el("span", undefined, legend.ends[0]), el("span", undefined, legend.ends[1]));
+    wrap.append(e);
+  }
+  const none = el("p", "zl-rest", "No figure");
+  none.prepend(el("i", "zl-sw zl-hatch"));
+  wrap.append(none);
+  root.replaceChildren(wrap);
 }
+
+/** Point the legend at one class (the hovered area's), or clear it with -1. */
+function markLegend(root: HTMLElement | null, cls: number): void {
+  if (!root) return;
+  root.querySelectorAll<HTMLElement>("[data-cls]").forEach((e) => {
+    e.classList.toggle("on", Number(e.dataset.cls) === cls);
+  });
+  root.classList.toggle("marking", cls >= 0);
+}
+
+// ---------------------------------------------------------------------------
+// Map setup shared by both maps
+// ---------------------------------------------------------------------------
 
 async function maplibre() {
   const [ml, worker] = await Promise.all([
@@ -242,6 +310,24 @@ async function maplibre() {
   ml.setWorkerUrl(worker.default);
   await import("maplibre-gl/dist/maplibre-gl.css");
   return ml;
+}
+
+function palette(): Palette {
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? DARK : LIGHT;
+}
+
+/** Diagonal hatching for areas with no figure, so "missing" never reads as "low". */
+function hatch(p: Palette): { width: number; height: number; data: Uint8Array } {
+  const n = 8;
+  const data = new Uint8Array(n * n * 4);
+  const bg = p.dark ? [43, 51, 59, 255] : [226, 223, 216, 255];
+  const fg = p.dark ? [78, 88, 98, 255] : [176, 170, 160, 255];
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const on = (x + y) % n === 0 || (x + y) % n === 1;
+      data.set(on ? fg : bg, (y * n + x) * 4);
+    }
+  return { width: n, height: n, data };
 }
 
 function boundsOf(geoms: GeoJSON.Geometry[]): [[number, number], [number, number]] | null {
@@ -267,131 +353,404 @@ function boundsOf(geoms: GeoJSON.Geometry[]): [[number, number], [number, number
     : null;
 }
 
-interface Controls {
-  /** Buttons with data-metric="<key>"; exactly one is pressed. */
-  buttons: HTMLButtonElement[];
-  legend: HTMLElement | null;
-  initial: MetricKey;
+interface Layers {
+  /** Minimum zoom for area names. */
+  labelZoom: number;
+  /** Fill opacity at low and high zoom. */
+  opacity: [number, number];
 }
 
-function wireMetrics(map: MlMap, fc: GeoJSON.FeatureCollection<GeoJSON.Geometry, AreaProps>, c: Controls) {
-  const apply = (key: MetricKey) => {
-    const { expr, legend } = colorFor(METRICS[key], fc);
-    map.setPaintProperty("areas-fill", "fill-color", expr);
-    renderLegend(c.legend, legend);
-    for (const b of c.buttons) b.setAttribute("aria-pressed", String(b.dataset.metric === key));
-  };
-  for (const b of c.buttons) {
-    const key = b.dataset.metric as MetricKey;
-    if (!hasData(fc, key)) {
-      b.hidden = true;
-      continue;
-    }
-    b.addEventListener("click", () => apply(key));
-  }
-  const first = c.buttons.find((b) => !b.hidden)?.dataset.metric as MetricKey | undefined;
-  apply(hasData(fc, c.initial) ? c.initial : (first ?? c.initial));
-}
-
-function addAreaLayers(map: MlMap, fc: GeoJSON.FeatureCollection, opacity: number) {
+function addAreaLayers(map: MlMap, fc: Areas, p: Palette, opts: Layers) {
+  map.addImage("hatch", hatch(p));
   map.addSource("areas", { type: "geojson", data: fc, promoteId: "id" });
-  map.addLayer({
-    id: "areas-fill",
-    type: "fill",
-    source: "areas",
-    paint: { "fill-color": NO_DATA, "fill-opacity": opacity },
+  map.addSource("area-labels", { type: "geojson", data: labelPoints(fc) });
+  // Colours: strong at country scale, lighter in town so streets show through.
+  map.addLayer(
+    {
+      id: "areas-fill",
+      type: "fill",
+      source: "areas",
+      paint: {
+        "fill-color": p.dark ? NO_DATA.dark : NO_DATA.light,
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, opts.opacity[0], 13, opts.opacity[1]],
+      },
+    },
+    SLOT_FILL,
+  );
+  map.addLayer(
+    {
+      id: "areas-nodata",
+      type: "fill",
+      source: "areas",
+      filter: NOTHING,
+      paint: { "fill-pattern": "hatch", "fill-opacity": 0.9 },
+    },
+    SLOT_FILL,
+  );
+  map.addLayer(
+    {
+      id: "areas-line",
+      type: "line",
+      source: "areas",
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": p.dark ? "rgba(10,14,18,0.85)" : "#ffffff",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.15, 6, 0.4, 9, 1, 13, 2],
+        "line-opacity": 0.9,
+      },
+    },
+    SLOT_LINES,
+  );
+  const ink = cssVar("--ink") || "#17202a";
+  const halo = p.dark ? "rgba(0,0,0,0.75)" : "rgba(255,255,255,0.95)";
+  for (const [state, color, width] of [
+    ["hover", ink, 2],
+    ["selected", cssVar("--accent") || "#0f5c63", 3],
+  ] as const) {
+    map.addLayer(
+      {
+        id: `areas-${state}-halo`,
+        type: "line",
+        source: "areas",
+        layout: { "line-join": "round" },
+        paint: {
+          "line-color": halo,
+          "line-width": ["case", ["boolean", ["feature-state", state], false], width + 4, 0],
+        },
+      },
+      SLOT_TOP,
+    );
+    map.addLayer(
+      {
+        id: `areas-${state}`,
+        type: "line",
+        source: "areas",
+        layout: { "line-join": "round" },
+        paint: {
+          "line-color": color,
+          "line-width": ["case", ["boolean", ["feature-state", state], false], width, 0],
+        },
+      },
+      SLOT_TOP,
+    );
+  }
+  // Area names sit under the basemap's town and city names, so real places win
+  // when they collide; they're coloured in the accent so they read as "our" layer.
+  map.addLayer(
+    {
+      id: "area-label",
+      type: "symbol",
+      source: "area-labels",
+      minzoom: opts.labelZoom,
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": FONT_BOLD,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 6, 10, 10, 12, 14, 14],
+        "text-max-width": 7,
+        "text-padding": 6,
+        "symbol-sort-key": ["-", 0, ["get", "size"]],
+      },
+      paint: {
+        "text-color": p.dark ? "#9fe3da" : "#0a474d",
+        "text-halo-color": p.halo,
+        "text-halo-width": 1.8,
+        "text-halo-blur": 0.3,
+      },
+    },
+    "label-village",
+  );
+}
+
+interface MeasureUi {
+  select: HTMLSelectElement | null;
+  blurb: HTMLElement | null;
+  legend: HTMLElement | null;
+}
+
+/** Wire the measure picker: hide measures without data, repaint on change. */
+function wireMeasures(
+  map: MlMap,
+  fc: Areas,
+  ui: MeasureUi,
+  initial: MetricKey,
+  noData: string,
+  onChange: (key: MetricKey, c: Classified) => void,
+): MetricKey {
+  const available = METRIC_LIST.filter((m) => hasData(fc, m.key)).map((m) => m.key);
+  if (ui.select) {
+    for (const o of [...ui.select.options]) if (!available.includes(o.value as MetricKey)) o.remove();
+    for (const g of [...ui.select.querySelectorAll("optgroup")]) if (!g.children.length) g.remove();
+  }
+  const apply = (key: MetricKey) => {
+    const c = classify(key, fc, noData);
+    map.setPaintProperty("areas-fill", "fill-color", c.color);
+    map.setFilter("areas-nodata", c.missing);
+    renderLegend(ui.legend, c.legend);
+    if (ui.blurb) ui.blurb.textContent = METRICS[key].blurb;
+    if (ui.select) ui.select.value = key;
+    onChange(key, c);
+  };
+  ui.select?.addEventListener("change", () => apply(ui.select?.value as MetricKey));
+  const first = available.includes(initial) ? initial : (available[0] ?? initial);
+  apply(first);
+  return first;
+}
+
+/** A small floating label that follows the pointer. */
+class Tip {
+  constructor(
+    private box: HTMLElement | null,
+    private host: HTMLElement,
+  ) {}
+  show(point: { x: number; y: number }, content: Node[]) {
+    if (!this.box) return;
+    this.box.replaceChildren(...content);
+    this.box.hidden = false;
+    const w = this.box.offsetWidth;
+    const h = this.box.offsetHeight;
+    const W = this.host.clientWidth;
+    const x = point.x + 16 + w > W ? point.x - 16 - w : point.x + 16;
+    let y = point.y - h - 12;
+    if (y < 8) y = point.y + 18;
+    y = Math.min(y, this.host.clientHeight - h - 8);
+    this.box.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, y)}px)`;
+  }
+  hide() {
+    if (this.box) this.box.hidden = true;
+  }
+}
+
+function tipContent(
+  p: AreaProps,
+  row: IndexRow | undefined,
+  key: MetricKey,
+  c: Classified,
+  hint?: string,
+): Node[] {
+  const out: Node[] = [el("strong", undefined, p.name)];
+  if (row)
+    out.push(el("span", "zt-sub", row.places?.length ? row.places.slice(0, 3).join(", ") : row.province));
+  const v = el("span", "zt-val");
+  const sw = el("i", "zl-sw");
+  if (hasValue(p, key)) sw.style.background = c.colorOf(p);
+  else sw.classList.add("zl-hatch");
+  v.append(sw, document.createTextNode(shortValue(p, key)));
+  out.push(v);
+  if (hint) out.push(el("span", "zt-hint", hint));
+  return out;
+}
+
+class FeatureState {
+  private id: string | number | undefined;
+  constructor(
+    private map: MlMap,
+    private key: "hover" | "selected",
+  ) {}
+  set(id: string | number | undefined) {
+    if (id === this.id) return;
+    if (this.id !== undefined)
+      this.map.setFeatureState({ source: "areas", id: this.id }, { [this.key]: false });
+    this.id = id;
+    if (id !== undefined) this.map.setFeatureState({ source: "areas", id }, { [this.key]: true });
+  }
+  get current() {
+    return this.id;
+  }
+}
+
+function baseMap(ml: typeof import("maplibre-gl"), container: HTMLElement, p: Palette, extra: object) {
+  const map = new ml.Map({
+    container,
+    style: buildStyle(p),
+    maxBounds: MAX_BOUNDS,
+    minZoom: 3.5,
+    maxZoom: 17,
+    renderWorldCopies: false,
+    dragRotate: false,
+    pitchWithRotate: false,
+    touchPitch: false,
+    cooperativeGestures: true,
+    attributionControl: {
+      compact: true,
+      customAttribution: "Areas: SAPS precincts as Stats SA police districts (Census 2022)",
+    },
+    ...extra,
   });
-  map.addLayer({
-    id: "areas-line",
-    type: "line",
-    source: "areas",
-    paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.3, 10, 1.2] },
-  });
+  map.touchZoomRotate.disableRotation();
+  map.keyboard.disableRotation();
+  map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+  map.addControl(
+    new ml.FullscreenControl({ container: container.closest<HTMLElement>(".zmap") ?? container }),
+    "top-right",
+  );
+  map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-left");
+  return map;
+}
+
+/** A plain button in MapLibre's control style, with a house icon. */
+function homeControl(label: string, onClick: () => void) {
+  return {
+    onAdd() {
+      const box = el("div", "maplibregl-ctrl maplibregl-ctrl-group");
+      const b = el("button", "zmap-ctrl zmap-home");
+      b.type = "button";
+      b.title = label;
+      b.setAttribute("aria-label", label);
+      b.addEventListener("click", onClick);
+      box.append(b);
+      return box;
+    },
+    onRemove() {},
+  };
+}
+
+function onPin(map: MlMap, point: { x: number; y: number }): boolean {
+  if (!map.getLayer("pins")) return false;
+  return map.queryRenderedFeatures([point.x, point.y], { layers: ["pins"] }).length > 0;
 }
 
 // ---------------------------------------------------------------------------
 // Home page: every area in South Africa
 // ---------------------------------------------------------------------------
 
-export interface ExploreOptions extends Controls {
-  /** Filled with the hovered area's name, figure and link. */
-  panel: HTMLElement | null;
+export interface ExploreOptions extends MeasureUi {
+  initial: MetricKey;
+  tip: HTMLElement | null;
+  /** The card for the clicked area. */
+  card: HTMLElement | null;
 }
 
-function shown(p: AreaProps, k: MetricKey): boolean {
-  if (k === "tier") return p.tier !== "none";
-  if (k === "cluster") return Boolean(p.cluster) && p.cluster !== "none";
-  if (k === "excess") return p.excess > -50;
-  return (p[k] as number) >= 0;
+function readHash(): { area: string | undefined; by: string | undefined } {
+  const h = new URLSearchParams(window.location.hash.slice(1));
+  return { area: h.get("area") ?? undefined, by: h.get("by") ?? undefined };
+}
+function writeHash(area: string | undefined, by: MetricKey) {
+  const h = new URLSearchParams();
+  h.set("by", by);
+  if (area) h.set("area", area);
+  history.replaceState(null, "", `#${h}`);
 }
 
-function fillPanel(panel: HTMLElement | null, p: AreaProps, key: MetricKey) {
-  if (!panel) return;
-  const h = document.createElement("h3");
-  h.textContent = p.name;
-  const line = document.createElement("p");
-  line.textContent = METRICS[key].describe(p);
-  const other = document.createElement("p");
-  other.className = "small muted";
-  other.textContent = (Object.keys(METRICS) as MetricKey[])
-    .filter((k) => k !== key && shown(p, k))
-    .map((k) => METRICS[k].describe(p))
-    .join(" · ");
-  const a = document.createElement("a");
+function fillCard(
+  card: HTMLElement,
+  p: AreaProps,
+  row: IndexRow | undefined,
+  key: MetricKey,
+  close: () => void,
+) {
+  const head = el("div", "zc-head");
+  const h = el("h3", undefined, p.name);
+  const x = el("button", "zc-close", "×");
+  x.type = "button";
+  x.setAttribute("aria-label", "Close");
+  x.addEventListener("click", close);
+  head.append(h, x);
+  const parts: Node[] = [head];
+  if (row) parts.push(el("p", "zc-where", `${row.district}, ${row.province}`));
+  if (row?.places?.length) {
+    const more = row.places.length > 5 ? ` and ${row.places.length - 5} more` : "";
+    parts.push(el("p", "zc-places", `Takes in ${row.places.slice(0, 5).join(", ")}${more}`));
+  }
+  const dl = el("dl", "zc-figs");
+  const keys = METRIC_LIST.map((m) => m.key).filter((k) => hasValue(p, k) || k === key);
+  for (const k of keys) {
+    const dt = el("dt", undefined, METRICS[k].label);
+    const dd = el("dd", undefined, describe(p, k));
+    if (k === key) {
+      dt.className = "on";
+      dd.className = "on";
+    }
+    dl.append(dt, dd);
+  }
+  parts.push(dl);
+  const a = el("a", "zc-go", `Open the ${p.name} profile →`);
   a.href = areaUrl(p.id);
-  a.textContent = `Open the ${p.name} area profile →`;
-  panel.replaceChildren(h, line, other, a);
+  parts.push(a);
+  card.replaceChildren(...parts);
+  card.hidden = false;
 }
 
 async function renderExplore(container: HTMLElement, opts: ExploreOptions) {
-  const [ml, fc] = await Promise.all([maplibre(), loadAreas()]);
+  const [ml, fc, rows] = await Promise.all([maplibre(), loadAreas(), indexById()]);
   container.replaceChildren();
-  const map = new ml.Map({
-    container,
-    style: STYLE,
-    bounds: SA_BOUNDS,
-    attributionControl: { compact: true },
-    cooperativeGestures: true,
+  const p = palette();
+  const noData = p.dark ? NO_DATA.dark : NO_DATA.light;
+  const hash = readHash();
+  const map = baseMap(ml, container, p, { bounds: SA_BOUNDS, fitBoundsOptions: { padding: 24 } });
+  map.addControl(
+    homeControl("Show all of South Africa", () => map.fitBounds(SA_BOUNDS, { padding: 24 })),
+    "top-right",
+  );
+  const geo = new ml.GeolocateControl({
+    positionOptions: { enableHighAccuracy: false },
+    fitBoundsOptions: { maxZoom: 11 },
   });
-  map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
-  let current: MetricKey = opts.initial;
-  for (const b of opts.buttons) b.addEventListener("click", () => (current = b.dataset.metric as MetricKey));
+  map.addControl(geo, "top-right");
+
+  const tip = new Tip(opts.tip, container);
+  const byId = new Map(fc.features.map((f) => [f.properties.id, f]));
+
   map.on("load", () => {
-    const firstLabel = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
-    addAreaLayers(map, fc, 0.78);
-    if (firstLabel) {
-      map.moveLayer("areas-fill", firstLabel);
-      map.moveLayer("areas-line", firstLabel);
-    }
-    map.addLayer({
-      id: "areas-hover",
-      type: "line",
-      source: "areas",
-      paint: {
-        "line-color": cssVar("--ink") || "#17202a",
-        "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 2.5, 0],
-      },
+    addAreaLayers(map, fc, p, { labelZoom: 7.5, opacity: [0.88, 0.5] });
+    const hover = new FeatureState(map, "hover");
+    const selected = new FeatureState(map, "selected");
+    let key: MetricKey = opts.initial;
+    let cls: Classified | undefined;
+
+    const select = (id: string | undefined, fly = false) => {
+      selected.set(id);
+      const f = id ? byId.get(id) : undefined;
+      if (!f || !opts.card) {
+        if (opts.card) opts.card.hidden = true;
+        writeHash(undefined, key);
+        return;
+      }
+      fillCard(opts.card, f.properties, rows.get(f.properties.id), key, () => select(undefined));
+      writeHash(f.properties.id, key);
+      if (fly) {
+        const b = boundsOf([f.geometry]);
+        if (b) map.fitBounds(b, { padding: 80, maxZoom: 11, duration: 900 });
+      }
+    };
+
+    const wanted = METRIC_LIST.some((m) => m.key === hash.by) ? (hash.by as MetricKey) : opts.initial;
+    key = wireMeasures(map, fc, opts, wanted, noData, (k, c) => {
+      key = k;
+      cls = c;
+      const id = selected.current as string | undefined;
+      if (id) select(id);
+      else if (window.location.hash) writeHash(undefined, k);
     });
-    wireMetrics(map, fc, opts);
-    let hovered: string | number | undefined;
+
     map.on("mousemove", "areas-fill", (e: MapLayerMouseEvent) => {
-      const f = e.features?.[0];
-      if (!f) return;
+      const f = e.features?.[0] as MapGeoJSONFeature | undefined;
+      if (!f || !cls) return;
       map.getCanvas().style.cursor = "pointer";
-      if (hovered !== undefined) map.setFeatureState({ source: "areas", id: hovered }, { hover: false });
-      hovered = f.id;
-      if (hovered !== undefined) map.setFeatureState({ source: "areas", id: hovered }, { hover: true });
-      fillPanel(opts.panel, f.properties as AreaProps, current);
+      hover.set(f.id);
+      const props = byId.get(String(f.id))?.properties ?? (f.properties as AreaProps);
+      tip.show(e.point, tipContent(props, rows.get(props.id), key, cls, "Click for details"));
+      markLegend(opts.legend, cls.classOf(props));
     });
     map.on("mouseleave", "areas-fill", () => {
       map.getCanvas().style.cursor = "";
-      if (hovered !== undefined) map.setFeatureState({ source: "areas", id: hovered }, { hover: false });
-      hovered = undefined;
+      hover.set(undefined);
+      tip.hide();
+      markLegend(opts.legend, -1);
     });
-    map.on("click", "areas-fill", (e: MapLayerMouseEvent) => {
-      const id = (e.features?.[0]?.properties as { id?: string } | undefined)?.id;
-      if (id) window.location.assign(areaUrl(id));
+    map.on("click", (e: MapMouseEvent) => {
+      const f = map.queryRenderedFeatures(e.point, { layers: ["areas-fill"] })[0];
+      tip.hide();
+      select(f ? String(f.id) : undefined);
     });
+    container.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") select(undefined);
+    });
+    geo.on("geolocate", (pos) => {
+      const hit = containingArea({ lat: pos.coords.latitude, lon: pos.coords.longitude }, fc.features);
+      if (hit) select((hit.properties as AreaProps).id);
+    });
+
+    if (hash.area && byId.has(hash.area)) select(hash.area, true);
   });
 }
 
@@ -399,118 +758,202 @@ async function renderExplore(container: HTMLElement, opts: ExploreOptions) {
 // Area profile: one area, its neighbours and its amenities
 // ---------------------------------------------------------------------------
 
-export interface ProfileOptions extends Controls {
+export interface ProfileOptions extends MeasureUi {
   id: string;
   lat: number | null;
   lon: number | null;
-  /** The "Amenities" pins toggle; hidden when there are no points. */
-  pins: HTMLButtonElement | null;
-  /** Category colours, in the pipeline's category order. */
+  initial: MetricKey;
+  tip: HTMLElement | null;
+  /** The amenities checkbox; its box is hidden until there are points. */
+  pins: HTMLInputElement | null;
+  /** Category colours and names, in the pipeline's category order. */
   pinColors: string[];
   pinLabels: string[];
 }
 
+/** The world with a hole in the shape of one area: dims everything else. */
+function maskOf(geom: GeoJSON.Geometry): GeoJSON.Feature<GeoJSON.Polygon> | null {
+  const world: [number, number][] = [
+    [-180, -85],
+    [180, -85],
+    [180, 85],
+    [-180, 85],
+    [-180, -85],
+  ];
+  let holes: [number, number][][] = [];
+  if (geom.type === "Polygon") holes = [geom.coordinates[0] as [number, number][]];
+  else if (geom.type === "MultiPolygon") holes = geom.coordinates.map((p) => p[0] as [number, number][]);
+  else return null;
+  return { type: "Feature", geometry: { type: "Polygon", coordinates: [world, ...holes] }, properties: {} };
+}
+
+type Pin = [number, number, number, string];
+
+async function loadPins(id: string, wanted: boolean): Promise<Pin[]> {
+  if (!wanted) return [];
+  try {
+    const r = await fetch(dataUrl(`amenities/${encodeURIComponent(id)}.json`));
+    return r.ok ? ((await r.json()) as Pin[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
-  const [ml, fc, points] = await Promise.all([
+  const [ml, fc, rows, points] = await Promise.all([
     maplibre(),
     loadAreas(),
-    (opts.pins
-      ? fetch(dataUrl(`amenities/${encodeURIComponent(opts.id)}.json`))
-      : Promise.resolve(new Response(null, { status: 204 }))
-    )
-      .then((r) => (r.ok ? (r.json() as Promise<[number, number, number, string][]>) : []))
-      .catch(() => [] as [number, number, number, string][]),
+    indexById(),
+    loadPins(opts.id, opts.pinLabels.length > 0),
   ]);
   container.replaceChildren();
+  const p = palette();
+  const noData = p.dark ? NO_DATA.dark : NO_DATA.light;
   const self = fc.features.find((f) => f.properties.id === opts.id);
-  const bounds =
-    (self && boundsOf([self.geometry])) ??
-    (opts.lat !== null && opts.lon !== null
-      ? ([
+  const near: [[number, number], [number, number]] | null =
+    opts.lat !== null && opts.lon !== null
+      ? [
           [opts.lon - 0.05, opts.lat - 0.05],
           [opts.lon + 0.05, opts.lat + 0.05],
-        ] as [[number, number], [number, number]])
-      : SA_BOUNDS);
-  const map = new ml.Map({
-    container,
-    style: STYLE,
-    bounds,
-    fitBoundsOptions: { padding: 70, maxZoom: 13 },
-    attributionControl: { compact: true },
-    cooperativeGestures: true,
-  });
-  map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+        ]
+      : null;
+  const bounds = (self && boundsOf([self.geometry])) ?? near ?? SA_BOUNDS;
+  const fit = { padding: 56, maxZoom: 14 };
+  const map = baseMap(ml, container, p, { bounds, fitBoundsOptions: fit });
+  map.addControl(
+    homeControl("Back to the whole area", () => map.fitBounds(bounds, fit)),
+    "top-right",
+  );
+  const tip = new Tip(opts.tip, container);
+  const byId = new Map(fc.features.map((f) => [f.properties.id, f]));
+
   map.on("load", () => {
-    const firstLabel = map.getStyle().layers.find((l) => l.type === "symbol")?.id;
-    addAreaLayers(map, fc, 0.62);
-    if (firstLabel) {
-      map.moveLayer("areas-fill", firstLabel);
-      map.moveLayer("areas-line", firstLabel);
-    }
-    map.addLayer({
-      id: "self-line",
-      type: "line",
-      source: "areas",
-      filter: ["==", ["get", "id"], opts.id],
-      paint: { "line-color": cssVar("--accent") || "#0f5c63", "line-width": 3.5 },
-    });
-    wireMetrics(map, fc, opts);
-
-    if (points.length && opts.pins) {
-      const pinData: GeoJSON.FeatureCollection = {
-        type: "FeatureCollection",
-        features: points.map(([x, y, c, name]) => ({
-          type: "Feature",
-          geometry: { type: "Point", coordinates: [x, y] },
-          properties: { c, name, label: opts.pinLabels[c] ?? "" },
-        })),
-      };
-      map.addSource("pins", { type: "geojson", data: pinData });
-      const color = ["match", ["get", "c"]] as unknown[];
-      opts.pinColors.forEach((col, i) => color.push(i, col));
-      color.push("#666666");
-      map.addLayer({
-        id: "pins",
-        type: "circle",
-        source: "pins",
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 14, 6],
-          "circle-color": color as ExpressionSpecification,
-          "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 1,
+    addAreaLayers(map, fc, p, { labelZoom: 0, opacity: [0.82, 0.45] });
+    // Outside the area: a veil, so the area stands out but its neighbours stay legible.
+    const mask = self ? maskOf(self.geometry) : null;
+    if (mask) {
+      map.addSource("mask", { type: "geojson", data: mask });
+      map.addLayer(
+        {
+          id: "mask",
+          type: "fill",
+          source: "mask",
+          paint: { "fill-color": p.dark ? "#0e1318" : "#f6f5f1", "fill-opacity": 0.42 },
         },
-      });
-      opts.pins.hidden = false;
-      opts.pins.setAttribute("aria-pressed", "true");
-      opts.pins.addEventListener("click", () => {
-        const on = opts.pins?.getAttribute("aria-pressed") !== "true";
-        opts.pins?.setAttribute("aria-pressed", String(on));
-        map.setLayoutProperty("pins", "visibility", on ? "visible" : "none");
-      });
-      const popup = new ml.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
-      map.on("mousemove", "pins", (e: MapLayerMouseEvent) => {
-        const p = e.features?.[0]?.properties as { name?: string; label?: string } | undefined;
-        if (!p) return;
-        const box = document.createElement("div");
-        const strong = document.createElement("strong");
-        strong.textContent = p.name || p.label || "";
-        box.append(strong);
-        if (p.name) box.append(document.createElement("br"), p.label ?? "");
-        popup.setLngLat(e.lngLat).setDOMContent(box).addTo(map);
-      });
-      map.on("mouseleave", "pins", () => popup.remove());
+        SLOT_LINES,
+      );
     }
+    map.addLayer(
+      {
+        id: "self-halo",
+        type: "line",
+        source: "areas",
+        filter: ["==", ["get", "id"], opts.id],
+        layout: { "line-join": "round" },
+        paint: { "line-color": p.dark ? "rgba(0,0,0,0.8)" : "rgba(255,255,255,0.95)", "line-width": 7 },
+      },
+      SLOT_TOP,
+    );
+    map.addLayer(
+      {
+        id: "self-line",
+        type: "line",
+        source: "areas",
+        filter: ["==", ["get", "id"], opts.id],
+        layout: { "line-join": "round" },
+        paint: { "line-color": cssVar("--accent") || "#0f5c63", "line-width": 3 },
+      },
+      SLOT_TOP,
+    );
+    // The area's own name is the page title; label only its neighbours.
+    map.setFilter("area-label", ["!=", ["get", "id"], opts.id]);
 
+    let key: MetricKey = opts.initial;
+    let cls: Classified | undefined;
+    key = wireMeasures(map, fc, opts, opts.initial, noData, (k, c) => {
+      key = k;
+      cls = c;
+    });
+
+    const hover = new FeatureState(map, "hover");
+    map.on("mousemove", "areas-fill", (e: MapLayerMouseEvent) => {
+      if (onPin(map, e.point)) return;
+      const f = e.features?.[0] as MapGeoJSONFeature | undefined;
+      if (!f || !cls) return;
+      const props = byId.get(String(f.id))?.properties ?? (f.properties as AreaProps);
+      const mine = props.id === opts.id;
+      map.getCanvas().style.cursor = mine ? "" : "pointer";
+      hover.set(mine ? undefined : f.id);
+      tip.show(
+        e.point,
+        tipContent(props, rows.get(props.id), key, cls, mine ? "This area" : "Click to open"),
+      );
+      markLegend(opts.legend, cls.classOf(props));
+    });
+    map.on("mouseleave", "areas-fill", () => {
+      map.getCanvas().style.cursor = "";
+      hover.set(undefined);
+      tip.hide();
+      markLegend(opts.legend, -1);
+    });
     map.on("click", "areas-fill", (e: MapLayerMouseEvent) => {
-      const id = (e.features?.[0]?.properties as { id?: string } | undefined)?.id;
+      if (onPin(map, e.point)) return;
+      const id = String(e.features?.[0]?.id ?? "");
       if (id && id !== opts.id) window.location.assign(areaUrl(id));
     });
-    map.on("mousemove", "areas-fill", (e: MapLayerMouseEvent) => {
-      const id = (e.features?.[0]?.properties as { id?: string } | undefined)?.id;
-      map.getCanvas().style.cursor = id && id !== opts.id ? "pointer" : "";
-    });
+
+    if (points.length && opts.pins) addPins(map, points, opts, p, tip, hover);
   });
 }
+
+function addPins(map: MlMap, points: Pin[], opts: ProfileOptions, p: Palette, tip: Tip, hover: FeatureState) {
+  const input = opts.pins;
+  if (!input) return;
+  const pinData: GeoJSON.FeatureCollection = {
+    type: "FeatureCollection",
+    features: points.map(([x, y, c, name]) => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: [x, y] },
+      properties: { c, name, label: opts.pinLabels[c] ?? "" },
+    })),
+  };
+  map.addSource("pins", { type: "geojson", data: pinData });
+  const color = ["match", ["get", "c"]] as unknown[];
+  opts.pinColors.forEach((col, i) => color.push(i, col));
+  color.push("#666666");
+  map.addLayer({
+    id: "pins",
+    type: "circle",
+    source: "pins",
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 2.2, 12, 4, 16, 7],
+      "circle-color": color as ExpressionSpecification,
+      "circle-stroke-color": p.dark ? "#0e1318" : "#ffffff",
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, 0.6, 14, 1.5],
+    },
+  });
+  const box = input.closest<HTMLElement>("[data-pinbox]");
+  if (box) box.hidden = false;
+  input.checked = true;
+  input.addEventListener("change", () => {
+    map.setLayoutProperty("pins", "visibility", input.checked ? "visible" : "none");
+    box?.classList.toggle("off", !input.checked);
+  });
+  map.on("mousemove", "pins", (e: MapLayerMouseEvent) => {
+    const props = e.features?.[0]?.properties as { name?: string; label?: string; c?: number } | undefined;
+    if (!props) return;
+    map.getCanvas().style.cursor = "default";
+    hover.set(undefined);
+    const sw = el("i", "zl-sw zl-dot");
+    sw.style.background = opts.pinColors[props.c ?? -1] ?? "#666";
+    const v = el("span", "zt-val");
+    v.append(sw, document.createTextNode(props.label ?? ""));
+    tip.show(e.point, [el("strong", undefined, props.name || props.label || ""), v]);
+  });
+  map.on("mouseleave", "pins", () => tip.hide());
+}
+
+// ---------------------------------------------------------------------------
 
 function whenVisible(container: HTMLElement, run: () => Promise<void>, fallback: string) {
   const io = new IntersectionObserver(
