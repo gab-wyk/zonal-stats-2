@@ -4,3 +4,4 @@ node_modules
 .astro
 playwright-report
 test-results
+public/tiles
