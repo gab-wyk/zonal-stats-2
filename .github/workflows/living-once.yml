@@ -20,55 +20,22 @@ jobs:
           python-version: "3.13"
       - run: sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils
       - run: pip install -e ".[areas,population]"
-      - name: Probe water reports (DWS, archived copies)
-        continue-on-error: true
-        working-directory: .
-        run: |
-          set +e
-          mkdir -p probe && cd probe
-          UA="Mozilla/5.0 (X11; Linux x86_64) za-stats data pipeline"
-          curl -sL -m 60 -A "$UA" https://www.idealhealthfacility.org.za/portal_chart.php -o ideal_chart.json
-          curl -sL -m 60 -A "$UA" https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-GLOFAS/flood_hazard/RP100/ | grep -o 'href="[^"]*"' | head -400 > jrc_rp100.txt
-          for f in BDN_2023_Report BD_2023_GP_Report GDN_2022_Report; do
-            for u in "https://ws.dws.gov.za/iris/releases/$f.pdf" "https://web.archive.org/web/2025id_/https://ws.dws.gov.za/iris/releases/$f.pdf" "https://ugu.gov.za/wp-content/uploads/2024/09/$f.pdf"; do
-              code=$(curl -sL -m 120 --connect-timeout 20 -A "$UA" -o $f.pdf -w '%{http_code}' "$u"); echo "$u $code $(stat -c %s $f.pdf 2>/dev/null)" >> dws.txt
-              if head -c 4 $f.pdf 2>/dev/null | grep -q PDF; then pdftotext -layout $f.pdf $f.txt; break; fi
-            done
-            rm -f $f.pdf
-          done
-          ls -la
       - name: OpenStreetMap extract
         run: python -c "from pathlib import Path; from zastats.amenities import download; download(Path('../data/raw'))"
       - name: Protests (GDELT)
         continue-on-error: true
         run: python -m zastats protests
-      - name: Climate (CHELSA)
-        continue-on-error: true
-        run: python -m zastats climate
-      - name: Flood zones (JRC)
-        continue-on-error: true
-        run: python -m zastats flood
       - name: Clinics
         continue-on-error: true
         run: python -m zastats clinics
-      - name: Road graph (OSRM)
+      - name: Water quality (Blue Drop)
         continue-on-error: true
-        working-directory: data/raw
-        run: |
-          img=ghcr.io/project-osrm/osrm-backend:v5.27.1
-          docker run --rm -v "$PWD:/data" $img osrm-extract -p /opt/car.lua /data/south-africa-latest.osm.pbf
-          docker run --rm -v "$PWD:/data" $img osrm-partition /data/south-africa-latest.osrm
-          docker run --rm -v "$PWD:/data" $img osrm-customize /data/south-africa-latest.osrm
-          docker run -d --name osrm -p 5000:5000 -v "$PWD:/data" $img osrm-routed --algorithm mld --max-table-size 10000 /data/south-africa-latest.osrm
-          for i in $(seq 1 60); do curl -sf "http://localhost:5000/route/v1/driving/18.42,-33.92;18.50,-33.89" >/dev/null && break; sleep 2; done
-      - name: Commute
-        continue-on-error: true
-        run: python -m zastats commute
+        run: python -m zastats water-quality
       - name: Commit
         working-directory: .
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/canonical/*.csv probe
-          git commit -m "data: living-conditions tables (protests, climate, flood, clinics, commute)" || exit 0
+          git add data/canonical/*.csv
+          git commit -m "data: protests without city-centre points, clinics, Blue Drop scores" || exit 0
           git pull --rebase origin claude/project-thread-96sc7p && git push

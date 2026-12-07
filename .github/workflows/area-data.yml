@@ -13,8 +13,9 @@ name: Area data
 #   air         satellite PM2.5 (WashU ACAG SatPM2.5)
 #   climate     summer highs, winter lows, rainfall (CHELSA 1981-2010)
 #   flood       share of land in the 1-in-100-year river flood zone (JRC GloFAS)
-#   protests    protest days in the news within 10 km, last 12 months (GDELT)
-#   clinics     nearest clinic and 24-hour clinic (OSM + Department of Health list)
+#   protests    protest days in the news within 5 km, last 12 months (GDELT)
+#   clinics     mapped clinics (OSM) and 24-hour clinics per municipality (Department of Health list)
+#   water-quality  2023 Blue Drop scores per water authority and supply system (DWS, via the Internet Archive)
 #   commute     drive time to the nearest job centre (OSRM on OSM roads)
 #   satisfaction  GHS resident indicators per metro/province (typed in: pipeline/curated/ghs_<year>.csv)
 # Each step may fail on its own (a source is down): the others still land.
@@ -83,6 +84,9 @@ jobs:
       - name: Clinics
         continue-on-error: true
         run: python -m zastats clinics
+      - name: Water quality (Blue Drop)
+        continue-on-error: true
+        run: python -m zastats water-quality
       - name: Resident survey (GHS)
         continue-on-error: true
         run: python -m zastats satisfaction
@@ -125,6 +129,9 @@ jobs:
             data/canonical/flood.csv
             data/canonical/protests.csv
             data/canonical/clinics.csv
+            data/canonical/clinics_24h.csv
+            data/canonical/water_quality.csv
+            data/canonical/water_systems.csv
             data/canonical/satisfaction.csv
             data/canonical/commute.csv
           commit-message: "data: refresh area-profile datasets"

@@ -50,7 +50,7 @@ def test_protest_days_collapse_reports_and_count_near():
             "date": ["20261201", "20261201", "20261202"],
             "code": ["141", "145", "141"],
             "articles": ["1", "3", "1"],
-            "place": ["Soweto, Gauteng", "Soweto, Gauteng", "Far Town, Limpopo"],
+            "place": ["Moroka, Gauteng", "Moroka, Gauteng", "Far Town, Limpopo"],
             "lat": ["-26.26", "-26.26", "-23.0"],
             "lon": ["27.86", "27.86", "29.0"],
             "feature": ["1", "1", "2"],
@@ -61,6 +61,8 @@ def test_protest_days_collapse_reports_and_count_near():
     assert len(days) == 2
     soweto = days[days["feature"] == "1"].iloc[0]
     assert soweto["violent"] and soweto["service"] and soweto["reports"] == 2
+    city = events.assign(place="Johannesburg, Gauteng, South Africa", feature="9")
+    assert len(protests.protest_days(pd.concat([events, city]))) == 2
     stations = pd.DataFrame({"id": ["moroka", "far"], "lat": [-26.25, -30.0], "lon": [27.87, 20.0]})
     near = protests.count_near(stations, days).set_index("station_id")
     assert near.loc["moroka", "days"] == 1 and near.loc["moroka", "violent"] == 1
@@ -108,38 +110,73 @@ def test_internet_quarter_lags_one():
     assert internet.url("mobile", 2026, 3).endswith("year=2026/quarter=3/2026-07-01_performance_mobile_tiles.parquet")
 
 
-def test_clinic_names_match_the_24_hour_list():
+def test_clinic_list_parsed_and_given_municipality_codes():
     text = (
         "     5.     Gauteng           Johannesburg MM              Johannesburg B SD          Randburg Clinic\n"
-        "    413.   Gauteng         Johannesburg MM          Johannesburg G SD         Ennerdale X8 CHC\n"
+        "    364.   Mpumalanga   Nkangala DM            Emalahleni LM             Empumelelweni Clinic\n"
+        "     29.   KwaZulu-Natal   Harry Gwala DM      Gr Kokstad LM           Kokstad Clinic\n"
         "header line that is not a row\n"
     )
     listed = clinics.parse_list(text)
-    assert list(listed["name"]) == ["Randburg Clinic", "Ennerdale X8 CHC"]
-    osm = pd.DataFrame(
-        {
-            "name": ["Randburg Clinic", "Randburg Clinic", "Other Clinic", "Hillbrow CHC"],
-            "hours": ["", "", "", "24/7"],
-            "province": ["Gauteng", "Limpopo", "Gauteng", "Gauteng"],
-        }
+    assert list(listed["name"]) == ["Randburg Clinic", "Empumelelweni Clinic", "Kokstad Clinic"]
+    munis = pd.DataFrame(
+        {"code": ["KZN433", "MP312", "EC136"], "name": ["Greater Kokstad", "Emalahleni (MP)", "Emalahleni (EC)"]}
     )
-    assert list(clinics.mark_24h(osm, listed)) == [True, False, False, True]
+    assert list(clinics.list_codes(listed, munis)) == ["JHB", "MP312", "KZN433"]
 
 
-def test_clinic_table_nearest():
+def test_clinic_table_nearest_skips_unnamed():
     pts = pd.DataFrame(
         {
-            "name": ["Near", "Far 24h"],
-            "lat": [-26.0, -26.5],
-            "lon": [28.0, 28.0],
-            "station_id": ["a", "b"],
-            "is_24h": [False, True],
+            "name": ["health care", "Near", "Far"],
+            "lat": [-26.0, -26.02, -26.5],
+            "lon": [28.0, 28.0, 28.0],
+            "station_id": ["a", "a", "b"],
         }
     )
-    stations = pd.DataFrame({"id": ["a"], "lat": [-26.01], "lon": [28.0]})
+    stations = pd.DataFrame({"id": ["a"], "lat": [-26.0], "lon": [28.0]})
     row = clinics.table(pts, stations).iloc[0]
-    assert row["nearest_name"] == "Near" and row["nearest_24h_name"] == "Far 24h"
-    assert row["clinics_in_area"] == 1 and row["clinics_near"] == 1
+    assert row["nearest_name"] == "Near" and row["clinics_in_area"] == 2 and row["clinics_near"] == 2
+
+
+BLUE_DROP_SAMPLE = """
+ EASTERN CAPE                                                                                Page 68
+  5.2     Alfred Nzo District Municipality
+
+Municipal Blue Drop Score
+Blue Drop Score 2023                             %         54.82%
+Blue Drop Score 2014                             %         62.87%
+
+                                                          Kinira             Belfort            Matatiele
+Key Performance Area                      Weight
+
+Blue Drop Score 2023                        %           11.60%              52.43%              63.21%
+Blue Drop Score 2014                        %              NI                63.90%              61.16%
+BDRR 2023                                   %            92.05%              18.54%              23.39%
+
+  10.6 Emalahleni Local Municipality
+
+Municipal Blue Drop Score
+Blue Drop Score 2023                     %          40.00%
+"""
+
+
+def test_blue_drop_report_parsed_and_matched():
+    from zastats import water_quality
+
+    wsas, systems = water_quality.parse(BLUE_DROP_SAMPLE)
+    assert list(wsas["wsa"]) == ["Alfred Nzo District Municipality", "Emalahleni Local Municipality"]
+    assert wsas.iloc[0]["blue_2023"] == 54.82 and wsas.iloc[0]["blue_2014"] == 62.87
+    assert list(systems["system"]) == ["Kinira", "Belfort", "Matatiele"]
+    assert systems.iloc[0]["blue"] == 11.6 and systems.iloc[0]["bdrr"] == 92.05
+    munis = pd.DataFrame(
+        {"code": ["DC44", "MP312", "EC136"], "name": ["Alfred Nzo", "Emalahleni (MP)", "Emalahleni (EC)"]}
+    )
+    assert list(water_quality.match_codes(wsas, munis)) == ["DC44", "MP312"]
+    assert water_quality.district_of("EC441") == "DC44" and water_quality.district_of("WC024") == "DC2"
+    rows, meta = living.water_lookup(wsas.assign(code=["DC44", "MP312"], year=2023), systems.assign(code="DC44"))
+    assert living.water_for(rows, "EC441")["blue"] == 54.8
+    assert living.water_for(rows, "MP312")["systems"] == []
 
 
 def test_commute_picks_fastest_hub():

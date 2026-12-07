@@ -10,13 +10,14 @@ province-level events have no useful location).
 One protest is often reported by many outlets, so events are collapsed to
 "protest days": one per place per day. An area counts the protest days at
 places within ``NEAR_KM`` of its main centre over the last 12 months, and the
-12 months before for the change. ``violent`` are days with a riot or violent
+12 months before for the change. Events GDELT could only place at a big city
+(its centre point, see ``CITY_CENTRES``) are left out: counted, they made every
+suburb near a city centre look like a protest hotspot. ``violent`` are days with a riot or violent
 protest (CAMEO 145); ``service`` are days where a source's web address names
 service delivery (a rough flag: most URLs carry the headline).
 
-Caveats the site states: news coverage favours cities and big events; GDELT
-geocodes to the nearest named place, so events in a metro often land on the
-city's centre point.
+Caveats the site states: news coverage favours cities and big events, and
+protests reported only as "in Johannesburg" are not counted for any area.
 
 Writes ``data/canonical/protests.csv`` (per area) and keeps the filtered events
 in ``data/raw/gdelt_sa_protests.csv`` so later runs only fetch new days.
@@ -35,7 +36,28 @@ import numpy as np
 import pandas as pd
 
 BASE = "http://data.gdeltproject.org/events/"
-NEAR_KM = 10.0
+NEAR_KM = 5.0
+# GDELT puts an event it can only place in "Johannesburg" or "Cape Town" on the city's
+# centre point, which would pile every such protest onto the suburbs around it.
+# Events at these names are left out of the per-area counts.
+CITY_CENTRES = {
+    "johannesburg",
+    "cape town",
+    "durban",
+    "pretoria",
+    "tshwane",
+    "ekurhuleni",
+    "ethekwini",
+    "port elizabeth",
+    "gqeberha",
+    "nelson mandela bay",
+    "east london",
+    "buffalo city",
+    "bloemfontein",
+    "mangaung",
+    "soweto",
+    "gauteng",
+}
 DAYS = 365
 SERVICE = re.compile(r"service[-_ ]?deliver|water|electricity|sewage|potholes|housing", re.I)
 # GDELT 1.0 event columns (tab-separated, no header): the ones used here.
@@ -85,9 +107,13 @@ def parse_day(text: str) -> pd.DataFrame:
     ).drop(columns=["EventRootCode", "ActionGeo_Type", "ActionGeo_CountryCode"])
 
 
+def is_city_centre(place: str) -> bool:
+    return str(place).split(",")[0].strip().lower() in CITY_CENTRES
+
+
 def protest_days(events: pd.DataFrame) -> pd.DataFrame:
-    """One row per place per day, with flags for violence and service delivery."""
-    e = events.copy()
+    """One row per named place (not a city centre point) per day, with flags for violence and service delivery."""
+    e = events[~events["place"].map(is_city_centre)].copy()
     e["violent"] = e["code"].astype(str).str.startswith("145")
     e["service"] = e["url"].fillna("").str.contains(SERVICE)
     e["lat"] = pd.to_numeric(e["lat"], errors="coerce")

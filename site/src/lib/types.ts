@@ -137,8 +137,6 @@ export interface Living {
     near: number;
     nearest: string | null;
     nearest_km: number | null;
-    nearest_24h: string | null;
-    nearest_24h_km: number | null;
   };
 }
 
@@ -168,7 +166,10 @@ export interface WaterQualityMeta {
 }
 
 export interface WaterQuality {
+  /** The water services authority: the area's own municipality, or its district. */
+  wsa: string;
   blue: number | null;
+  blue_2014: number | null;
   blue_risk: number | null;
   green: number | null;
   green_risk: number | null;
@@ -349,6 +350,8 @@ export interface Station extends Omit<IndexRow, "aliases" | "places"> {
     finance?: MuniFinance | null;
     residents?: ResidentFigures | null;
     water_quality?: WaterQuality | null;
+    /** Public clinics and CHCs open 24 hours in the municipality (Department of Health list). */
+    clinics_24h?: string[];
   } | null;
   schools?: SchoolsFigures | null;
   access?: AccessItem[] | null;

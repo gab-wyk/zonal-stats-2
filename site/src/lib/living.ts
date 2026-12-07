@@ -30,19 +30,20 @@ export function protestLine(name: string, l: Living | null | undefined, meta: Ar
   return `The news reported protests on ${n0(p.days)} ${plural(p.days, "day", "days")} within ${pm.near_km} km${where} in the last 12 months${trend}.${violent}`;
 }
 
-export function waterLine(wq: WaterQuality | null | undefined, muni: string): string {
+export function blueWord(s: number): string {
+  return s >= 95 ? "excellent" : s >= 80 ? "good" : s >= 50 ? "middling" : s >= 31 ? "poor" : "critical";
+}
+
+export function waterLine(wq: WaterQuality | null | undefined): string {
   if (!wq || wq.blue === null) return "";
-  const s = wq.blue;
-  const word = s >= 90 ? "excellent" : s >= 70 ? "good" : s >= 50 ? "middling" : s >= 31 ? "poor" : "critical";
-  return `${muni}'s tap water management scores ${n0(s)}% on the Blue Drop audit, which is ${word}.`;
+  return `${wq.wsa}, which runs the tap water, scored ${n0(wq.blue)}% on the government's Blue Drop audit (${blueWord(wq.blue)}).`;
 }
 
 export function serviceLede(s: Station, meta: AreaMeta | null): string {
-  const muni = s.municipality?.name ?? "The municipality";
   const r = s.municipality?.residents;
   const parts = [
     protestLine(s.name, s.living, meta),
-    waterLine(s.municipality?.water_quality, muni),
+    waterLine(s.municipality?.water_quality),
     r?.water_cut_48h !== null && r?.water_cut_48h !== undefined
       ? `In ${residentsWhere(r)}, ${n0(r.water_cut_48h)} in 100 households had their water cut for two days or more in a year.`
       : "",
@@ -62,7 +63,7 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
     out.push({ value: `${n0(r.water_cut_48h)}%`, label: `Homes with 2-day water cuts, ${r.level === "metro" ? "metro" : "province"}` });
   const c = s.living?.clinics;
   if (out.length < 3 && c?.nearest_km !== null && c?.nearest_km !== undefined)
-    out.push({ value: `${c.nearest_km < 1 ? "<1" : n1(c.nearest_km)} km`, label: c.nearest ?? "Nearest clinic" });
+    out.push({ value: `${c.nearest_km < 1 ? "<1" : n1(c.nearest_km)} km`, label: c.nearest ?? "Nearest mapped clinic" });
   return out.slice(0, 3);
 }
 

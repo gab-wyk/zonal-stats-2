@@ -19,7 +19,7 @@ const r = s.municipality?.residents ?? null;
 const rm = areaMeta?.residents ?? null;
 const wq = s.municipality?.water_quality ?? null;
 const wqm = areaMeta?.water_quality ?? null;
-const muniName = s.municipality?.name ?? "the municipality";
+const open24 = s.municipality?.clinics_24h ?? [];
 const compare = (r: ResidentFigures) => (r.level === "metro" ? rm?.metros : rm?.national) ?? null;
 const against = r ? compare(r) : null;
 const problems: { key: keyof ResidentFigures; label: string }[] = [
@@ -40,7 +40,7 @@ const serviceRows: { key: keyof ResidentFigures; label: string }[] = [
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${num(v, 0)}%`);
 const km = (k: number | null | undefined) => (k === null || k === undefined ? "–" : `${k < 1 ? "<1" : num(k, k < 10 ? 1 : 0)} km`);
 const riskWord = (v: number | null) =>
-  v === null ? "" : v < 50 ? "low risk" : v < 70 ? "medium risk" : v < 90 ? "high risk" : "critical risk";
+  v === null ? "" : v < 50 ? `low risk (${num(v, 0)}%)` : v < 70 ? `medium risk (${num(v, 0)}%)` : v < 90 ? `high risk (${num(v, 0)}%)` : `critical risk (${num(v, 0)}%)`;
 ---
 
 {part === "services" && (
@@ -76,8 +76,8 @@ const riskWord = (v: number | null) =>
           Days with a protest reported at a place within {lm.protests.near_km} km of the area's main centre,{" "}
           {lm.protests.from} to {lm.protests.to}. More than {num(l.protests.pct ?? 0)}% of areas had fewer; the
           middle area had {num(lm.protests.median ?? 0)}. From {lm.protests.source}, which codes events from news
-          reports worldwide: big-city protests are better covered than rural ones, and an event placed only at
-          "Johannesburg" or "Durban" counts for every area near that city's centre point. The topic flag reads the
+          reports worldwide: big-city protests are better covered than rural ones, and protests reported only as "in
+          Johannesburg" or "in Durban", without a suburb, are not counted for any area. The topic flag reads the
           article's web address, so it misses some.
         </p>
       </section>
@@ -85,30 +85,35 @@ const riskWord = (v: number | null) =>
 
     {wq && (
       <section class="card" aria-labelledby="h-wq">
-        <h3 id="h-wq">Tap water and sewage</h3>
+        <h3 id="h-wq">Tap water</h3>
+        <p class="small muted">Run by {wq.wsa}.</p>
         <dl class="facts">
           <div>
-            <dt>Blue Drop (drinking water){wqm?.blue_year ? `, ${wqm.blue_year}` : ""}</dt>
+            <dt>Blue Drop score{wqm?.blue_year ? `, ${wqm.blue_year}` : ""}</dt>
             <dd class="num">{pct(wq.blue)}</dd>
           </div>
           <div>
-            <dt>Green Drop (sewage){wqm?.green_year ? `, ${wqm.green_year}` : ""}</dt>
-            <dd class="num">{pct(wq.green)}</dd>
+            <dt>2014</dt>
+            <dd class="num">{pct(wq.blue_2014)}</dd>
           </div>
           <div>
-            <dt>Middle municipality</dt>
-            <dd class="num">
-              {pct(wqm?.median_blue)} / {pct(wqm?.median_green)}
-            </dd>
+            <dt>Middle authority</dt>
+            <dd class="num">{pct(wqm?.median_blue)}</dd>
           </div>
+          {wq.green !== null && (
+            <div>
+              <dt>Green Drop (sewage){wqm?.green_year ? `, ${wqm.green_year}` : ""}</dt>
+              <dd class="num">{pct(wq.green)}</dd>
+            </div>
+          )}
         </dl>
         {wq.systems.length > 0 && (
           <details>
-            <summary class="small">{wq.systems.length} water and sewage systems in {muniName}</summary>
+            <summary class="small">{wq.systems.length} water supply {wq.systems.length === 1 ? "system" : "systems"} run by {wq.wsa}</summary>
             <ul class="small school-more">
               {wq.systems.map((x) => (
                 <li>
-                  {x.name} ({x.kind === "blue" ? "drinking water" : "sewage"}): {pct(x.score)}
+                  {x.name}: {pct(x.score)}
                   {x.risk !== null ? `, ${riskWord(x.risk)}` : ""}
                 </li>
               ))}
@@ -116,9 +121,10 @@ const riskWord = (v: number | null) =>
           </details>
         )}
         <p class="small muted">
-          The Department of Water and Sanitation audits each municipality's drinking water (Blue Drop) and sewage
-          treatment (Green Drop): 90% or more earns certification, under 31% is critical. Scores are for{" "}
-          {muniName} as a whole. {wqm?.source}
+          The Department of Water and Sanitation's Blue Drop audit scores how well each water authority manages
+          drinking water, from treatment works to water-quality testing: 95% or more earns certification, under 31% is
+          critical. The risk rating is the share of the worst possible risk. The score covers the authority as a whole,
+          and the systems below say which parts are weaker. {wqm?.source}, read from its copy in the Internet Archive.
         </p>
       </section>
     )}
@@ -164,36 +170,39 @@ const riskWord = (v: number | null) =>
       </section>
     )}
 
-    {l?.clinics && lm?.clinics && (
+    {(l?.clinics || open24.length > 0) && (
       <section class="card" aria-labelledby="h-clinics">
         <h3 id="h-clinics">Clinics</h3>
         <dl class="facts">
-          <div>
-            <dt>In the area</dt>
-            <dd class="num">{num(l.clinics.count)}</dd>
-          </div>
-          <div>
-            <dt>Within {lm.clinics.near_km} km</dt>
-            <dd class="num">{num(l.clinics.near)}</dd>
-          </div>
+          {l?.clinics && lm?.clinics && (
+            <>
+              <div>
+                <dt>Mapped in the area</dt>
+                <dd class="num">{num(l.clinics.count)}</dd>
+              </div>
+              <div>
+                <dt>Within {lm.clinics.near_km} km</dt>
+                <dd class="num">{num(l.clinics.near)}</dd>
+              </div>
+              {l.clinics.nearest && (
+                <div class="wide">
+                  <dt>Nearest mapped clinic</dt>
+                  <dd>
+                    {l.clinics.nearest} <span class="num muted">{km(l.clinics.nearest_km)}</span>
+                  </dd>
+                </div>
+              )}
+            </>
+          )}
           <div class="wide">
-            <dt>Nearest clinic</dt>
-            <dd>
-              {l.clinics.nearest ?? "–"} <span class="num muted">{km(l.clinics.nearest_km)}</span>
-            </dd>
-          </div>
-          <div class="wide">
-            <dt>Nearest open 24 hours</dt>
-            <dd>
-              {l.clinics.nearest_24h ?? "–"} <span class="num muted">{km(l.clinics.nearest_24h_km)}</span>
-            </dd>
+            <dt>Open 24 hours in {s.municipality?.name ?? "the municipality"}</dt>
+            <dd>{open24.length ? open24.join(", ") : "None on the Department of Health's list"}</dd>
           </div>
         </dl>
         <p class="small muted">
-          Clinics and community health centres mapped in OpenStreetMap, straight-line distance from the area's main
-          centre. "Open 24 hours" is from the Department of Health's list of 24-hour clinics, matched by name, and
-          OSM opening hours; a clinic missing from the map can't be matched. © OpenStreetMap contributors (
-          {lm.clinics.license}).
+          Clinics mapped in OpenStreetMap, straight-line distance from the area's main centre. The map is missing many
+          public clinics, so a low count can mean "not mapped yet". 24-hour clinics and community health centres from
+          the Department of Health's list, by municipality. © OpenStreetMap contributors ({lm?.clinics?.license ?? "ODbL 1.0"}).
         </p>
       </section>
     )}

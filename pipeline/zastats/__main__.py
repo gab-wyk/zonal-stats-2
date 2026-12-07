@@ -22,8 +22,8 @@ climate    summer highs, winter lows and rainfall per area (CHELSA 1981-2010)
 flood      share of each area in the 1-in-100-year river flood zone (JRC GloFAS)
 protests   protest days reported in the news near each area (GDELT)
 commute    driving time to the nearest job centre (OSRM on OpenStreetMap; needs OSRM_URL)
-clinics    nearest clinic and 24-hour clinic per area (OpenStreetMap + Department of Health list)
-water-quality  Blue Drop and Green Drop scores per municipality (Department of Water and Sanitation)
+clinics    mapped clinics per area (OpenStreetMap) and 24-hour clinics per municipality (Department of Health)
+water-quality  2023 Blue Drop scores per water authority (Department of Water and Sanitation)
 satisfaction   how residents rate services, per province and metro (Stats SA General Household Survey)
 check      run sanity checks on the canonical tables
 """

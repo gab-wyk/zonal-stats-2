@@ -1,11 +1,15 @@
-"""Clinics near each area, and the nearest one open 24 hours.
+"""Clinics near each area, and the public clinics open 24 hours in its municipality.
 
-Clinics and community health centres come from OpenStreetMap (the same
-Geofabrik extract as the other OSM steps): ``amenity=clinic`` or
-``healthcare=clinic|centre``. Which are open 24 hours comes from two places:
-the National Department of Health's list of clinics and CHCs open 24 hours
-(a PDF of about 420 names by province and municipality, no coordinates), matched
-to OSM by name within the same province, and OSM's own ``opening_hours=24/7``.
+Clinics come from OpenStreetMap (the same Geofabrik extract as the other OSM
+steps): ``amenity=clinic`` or ``healthcare=clinic``. OSM has only part of
+South Africa's ~3,500 public clinics, plus private medical rooms, so the site
+words these as "mapped clinics".
+
+The National Department of Health lists the clinics and community health
+centres open 24 hours (a PDF of about 420 names by province, district and
+municipality, without coordinates). Matching those names to OSM points found
+only about 20, so instead each 24-hour facility is given its municipality's
+code and an area lists the 24-hour clinics in its municipality (or metro).
 
 The Ideal Clinic status of each facility is not public (the Ideal Clinic site
 shows it only to logged-in health managers), so it is not used.
@@ -70,16 +74,58 @@ def parse_list(text: str) -> pd.DataFrame:
     return df
 
 
+GENERIC = {"", "clinic", "health care", "healthcare", "medical centre", "medical center", "doctor", "doctors"}
+
+METROS = {
+    "Johannesburg MM": "JHB",
+    "Tshwane MM": "TSH",
+    "Ekurhuleni MM": "EKU",
+    "eThekwini MM": "ETH",
+    "Cape Town MM": "CPT",
+    "Mangaung MM": "MAN",
+    "Nelson Mandela Bay MM": "NMA",
+    "NM Bay MM": "NMA",
+    "Buffalo City MM": "BUF",
+}
+# Short municipality names in the Department of Health list (province, name) -> code.
+LIST_ALIASES = {
+    ("Limpopo", "Fetakgomo-Gr Tubatse LM"): "LIM476",
+    ("Mpumalanga", "Chief Albert Luthuli LM"): "MP301",
+    ("North West", "R Moiloa LM"): "NW385",
+    ("Limpopo", "E Motsoaledi LM"): "LIM472",
+    ("Mpumalanga", "Dr JS Moroka LM"): "MP316",
+    ("KwaZulu-Natal", "uMfolozi LM"): "KZN281",
+    ("Mpumalanga", "Emalahleni LM"): "MP312",
+    ("Eastern Cape", "Emalahleni LM"): "EC136",
+    ("KwaZulu-Natal", "Dr N Dlamini Zuma LM"): "KZN436",
+    ("North West", "Mahikeng LM"): "NW383",
+    ("Eastern Cape", "Dr B Naudé LM"): "EC101",
+}
+
+
 def is_clinic(tags: dict[str, str]) -> bool:
-    return tags.get("amenity") == "clinic" or tags.get("healthcare") in ("clinic", "centre")
+    return tags.get("amenity") == "clinic" or tags.get("healthcare") == "clinic"
 
 
-def mark_24h(clinics: pd.DataFrame, listed: pd.DataFrame) -> pd.Series:
-    """True where an OSM clinic is on the 24-hour list (same province, same name) or tagged 24/7."""
-    keys = {(r.province, r.key) for r in listed.itertuples(index=False) if r.key}
-    tagged = clinics["hours"].fillna("").str.replace(" ", "").str.lower().eq("24/7")
-    on_list = [(p, k) in keys for p, k in zip(clinics["province"], clinics["name"].map(norm), strict=True)]
-    return tagged | pd.Series(on_list, index=clinics.index)
+def list_codes(listed: pd.DataFrame, munis: pd.DataFrame) -> pd.Series:
+    """Municipality code for each 24-hour facility (metro from the district, else the local municipality)."""
+    from .water_quality import norm as muni_norm
+
+    by_name: dict[str, set[str]] = {}
+    for r in munis.itertuples(index=False):
+        by_name.setdefault(muni_norm(str(r.name)), set()).add(str(r.code))
+    out = []
+    for r in listed.itertuples(index=False):
+        if r.district in METROS:
+            out.append(METROS[r.district])
+            continue
+        if (r.province, r.subdistrict) in LIST_ALIASES:
+            out.append(LIST_ALIASES[(r.province, r.subdistrict)])
+            continue
+        key = muni_norm(re.sub(r"\bGr\b", "Greater", r.subdistrict))
+        codes = by_name.get(key, set())
+        out.append(next(iter(codes)) if len(codes) == 1 else None)
+    return pd.Series(out, index=listed.index, dtype="object")
 
 
 def nearest(lat: float, lon: float, pts: pd.DataFrame) -> tuple[float | None, str | None]:
@@ -94,13 +140,11 @@ def nearest(lat: float, lon: float, pts: pd.DataFrame) -> tuple[float | None, st
 
 
 def table(clinics: pd.DataFrame, stations: pd.DataFrame) -> pd.DataFrame:
-    named = clinics[clinics["name"].fillna("") != ""]
-    h24 = named[named["is_24h"]]
+    named = clinics[~clinics["name"].fillna("").str.strip().str.lower().isin(GENERIC)]
     rows = []
     inside = clinics.groupby("station_id").size()
     for r in stations.itertuples(index=False):
         km, name = nearest(r.lat, r.lon, named)
-        km24, name24 = nearest(r.lat, r.lon, h24)
         if pd.isna(r.lat):
             near = 0
         else:
@@ -115,8 +159,6 @@ def table(clinics: pd.DataFrame, stations: pd.DataFrame) -> pd.DataFrame:
                 "clinics_near": near,
                 "nearest_name": name,
                 "nearest_km": km,
-                "nearest_24h_name": name24,
-                "nearest_24h_km": km24,
             }
         )
     return pd.DataFrame(rows)
@@ -204,18 +246,15 @@ def run(canonical_dir: Path, raw_dir: Path) -> dict[str, Any]:  # pragma: no cov
     fc = json.loads((canonical_dir / "areas.geojson").read_text())
     stations = pd.read_csv(canonical_dir / "stations.csv")
     clinics = _inside(clinics, fc)
-    clinics["province"] = clinics["station_id"].map(stations.set_index("id")["province"])
     listed = read_list(raw_dir)
-    clinics["is_24h"] = mark_24h(clinics, listed)
+    munis = pd.read_csv(canonical_dir / "municipal_audit.csv")[["code", "name"]].drop_duplicates("code")
+    listed["code"] = list_codes(listed, munis)
+    listed.drop(columns=["key"]).to_csv(canonical_dir / "clinics_24h.csv", index=False)
     out = table(clinics, stations)
     out["fetched"] = datetime.now(UTC).date().isoformat()
     out.to_csv(canonical_dir / "clinics.csv", index=False)
-    matched = {
-        (p, norm(n)) for p, n, h in zip(clinics["province"], clinics["name"], clinics["is_24h"], strict=True) if h
-    }
     return {
         "osm_clinics": len(clinics),
         "list_24h": len(listed),
-        "list_matched": int(sum((r.province, r.key) in matched for r in listed.itertuples(index=False))),
-        "osm_24h": int(clinics["is_24h"].sum()),
+        "list_with_code": int(listed["code"].notna().sum()),
     }

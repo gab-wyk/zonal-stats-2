@@ -21,6 +21,12 @@ import pandas as pd
 NONCOMMERCIAL_ENV = "ZASTATS_NONCOMMERCIAL"
 
 
+def protests_near_km() -> float:
+    from .protests import NEAR_KM
+
+    return NEAR_KM
+
+
 def noncommercial_allowed() -> bool:
     return os.environ.get(NONCOMMERCIAL_ENV, "0").strip().lower() in ("1", "true", "yes")
 
@@ -154,7 +160,7 @@ def by_area(canonical: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[
         meta["protests"] = {
             "from": str(prot["from"].iloc[0]),
             "to": str(prot["to"].iloc[0]),
-            "near_km": 10,
+            "near_km": protests_near_km(),
             "median": _num(prot["days"].median(), 0),
             "source": "The GDELT Project (event database)",
         }
@@ -178,8 +184,6 @@ def by_area(canonical: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[
                     "near": _int(r.get("clinics_near")) or 0,
                     "nearest": _str(r.get("nearest_name")),
                     "nearest_km": _num(r.get("nearest_km")),
-                    "nearest_24h": _str(r.get("nearest_24h_name")),
-                    "nearest_24h_km": _num(r.get("nearest_24h_km")),
                 },
             )
         meta["clinics"] = {"near_km": 5, "source": "OpenStreetMap", "license": "ODbL 1.0"}
@@ -229,3 +233,58 @@ def residents_for(rows: dict[tuple[str, str], dict[str, Any]], muni_code: str | 
         return rows[("metro", muni_code)]
     code = next((k for k, v in PROVINCES.items() if v == province), None)
     return rows.get(("province", code)) if code else None
+
+
+def water_lookup(
+    wq: pd.DataFrame | None, systems: pd.DataFrame | None
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any] | None]:
+    """Blue Drop block per water services authority code, with its supply systems."""
+    if wq is None or wq.empty:
+        return {}, None
+    sys_by: dict[str, list[dict[str, Any]]] = {}
+    if systems is not None and len(systems):
+        for r in systems.dropna(subset=["code"]).to_dict("records"):
+            sys_by.setdefault(str(r["code"]), []).append(
+                {"name": str(r["system"]), "kind": "blue", "score": _num(r.get("blue")), "risk": _num(r.get("bdrr"))}
+            )
+    out = {}
+    for r in wq.dropna(subset=["code"]).to_dict("records"):
+        out[str(r["code"])] = {
+            "wsa": str(r["wsa"]),
+            "blue": _num(r.get("blue_2023")),
+            "blue_2014": _num(r.get("blue_2014")),
+            "blue_risk": None,
+            "green": None,
+            "green_risk": None,
+            "systems": sorted(sys_by.get(str(r["code"]), []), key=lambda x: -(x["score"] or 0)),
+        }
+    meta = {
+        "blue_year": _int(wq["year"].max()),
+        "green_year": None,
+        "median_blue": _num(wq["blue_2023"].median()),
+        "median_green": None,
+        "source": "Department of Water and Sanitation, 2023 Blue Drop report",
+    }
+    return out, meta
+
+
+def water_for(rows: dict[str, dict[str, Any]], muni_code: str | None) -> dict[str, Any] | None:
+    """The WSA that runs an area's water: its own municipality, else its district."""
+    from .water_quality import district_of
+
+    if not muni_code:
+        return None
+    if muni_code in rows:
+        return rows[muni_code]
+    d = district_of(muni_code)
+    return rows.get(d) if d else None
+
+
+def clinics_24h_lookup(listed: pd.DataFrame | None) -> dict[str, list[str]]:
+    """Names of the 24-hour public clinics and CHCs per municipality code."""
+    if listed is None or listed.empty:
+        return {}
+    out: dict[str, list[str]] = {}
+    for r in listed.dropna(subset=["code"]).to_dict("records"):
+        out.setdefault(str(r["code"]), []).append(str(r["name"]))
+    return {k: sorted(v) for k, v in out.items()}

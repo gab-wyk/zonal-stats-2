@@ -117,6 +117,8 @@ def load_area_data(src: Path) -> dict[str, Any]:
         "commute": csv("commute.csv"),
         "clinics": csv("clinics.csv"),
         "water_quality": csv("water_quality.csv"),
+        "water_systems": csv("water_systems.csv"),
+        "clinics_24h": csv("clinics_24h.csv"),
         "satisfaction": csv("satisfaction.csv"),
     }
 
@@ -675,6 +677,10 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
     from .living import residents_for, residents_lookup
 
     resident_rows, meta["residents"] = residents_lookup(canonical.get("satisfaction"))
+    from .living import clinics_24h_lookup, water_for, water_lookup
+
+    open_24h = clinics_24h_lookup(canonical.get("clinics_24h"))
+    water_rows, meta["water_quality"] = water_lookup(canonical.get("water_quality"), canonical.get("water_systems"))
     province_of = canonical["stations"].set_index("id")["province"].to_dict() if "stations" in canonical else {}
     if len(codes):
         by_code = {c: g.sort_values("year") for c, g in audit.groupby("code")} if audit is not None else {}
@@ -702,6 +708,8 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
                 "services": services.get(code),
                 "finance": finance.get(code),
                 "residents": residents_for(resident_rows, code, province_of.get(sid, "")),
+                "water_quality": water_for(water_rows, code),
+                "clinics_24h": open_24h.get(code, []),
             }
     out["meta"] = meta if any(meta.values()) else None
     return out
