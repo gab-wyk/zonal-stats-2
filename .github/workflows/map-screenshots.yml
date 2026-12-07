@@ -5,7 +5,7 @@ name: Map screenshots
 on:
   workflow_dispatch:
   push:
-    branches: [claude/map-icons-1796632504]
+    branches: [claude/nightlights-1796635040]
     paths: ["site/src/**", "site/scripts/map-shots.mjs", ".github/workflows/map-screenshots.yml"]
 
 permissions:
