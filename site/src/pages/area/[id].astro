@@ -4,6 +4,15 @@ import TierBadge from "../../components/TierBadge.astro";
 import Delta from "../../components/Delta.astro";
 import AreaAnalysis from "../../components/AreaAnalysis.astro";
 import AreaExtras from "../../components/AreaExtras.astro";
+import LivingExtras from "../../components/LivingExtras.astro";
+import {
+  commuteLine,
+  environmentLede,
+  environmentNums,
+  internetLine,
+  serviceLede,
+  serviceNums,
+} from "../../lib/living";
 import ProfileMap from "../../components/ProfileMap.astro";
 import Glance from "../../components/Glance.astro";
 import { aroundText, schoolSummary } from "../../lib/extras";
@@ -174,14 +183,22 @@ const safetyNums: KeyNum[] = [
 const people = s.area?.population ? num(Math.round(s.area.population / 100) * 100) : null;
 const livingLede = [
   people ? `About ${people} people live here.` : "",
+  commuteLine(s.living),
+  internetLine(s.living, areaMeta),
   s.access?.length ? aroundText(s.name, s.access) : "",
 ]
   .filter(Boolean)
   .join(" ");
 const near1 = (key: string) => s.access?.find((a) => a.key === key);
 const km = (k: number) => `${num(k, k < 10 ? 1 : 0)} km`;
+const commute = s.living?.commute;
+const fixedDown = s.living?.internet?.fixed_down;
 const livingNums: KeyNum[] = [
   ...(people ? [{ value: people, label: "Residents" }] : []),
+  ...(commute?.hub ? [{ value: `${num(commute.min)} min`, label: `Drive to ${commute.hub}, no traffic` }] : []),
+  ...(fixedDown !== null && fixedDown !== undefined
+    ? [{ value: `${num(fixedDown)} Mbps`, label: "Home internet, average speed test" }]
+    : []),
   ...(near1("hospital")
     ? [{ value: km(near1("hospital")!.km), label: near1("hospital")!.name || "Nearest hospital" }]
     : []),
@@ -197,7 +214,11 @@ const livingNums: KeyNum[] = [
     : near1("mall")
       ? [{ value: km(near1("mall")!.km), label: near1("mall")!.name || "Nearest shopping centre" }]
       : []),
-];
+].slice(0, 3);
+const svcLede = serviceLede(s, areaMeta);
+const svcNums = serviceNums(s, areaMeta);
+const envLede = environmentLede(s, areaMeta);
+const envNums = environmentNums(s);
 const fin = s.municipality?.finance ?? null;
 const water = s.municipality?.services?.find((v) => v.key === "piped_water");
 const cleanRun = audit.length
@@ -774,10 +795,57 @@ const jsonLd = {
           )}
         </section>
 
+        <LivingExtras station={s} areaMeta={areaMeta} part="connect" />
         <AreaExtras station={s} areaMeta={areaMeta} part="access" />
       </div>
     </details>
   </section>
+
+  {envLede && (
+    <section class="topic" aria-labelledby="h-environment">
+      <h2 id="h-environment">Environment</h2>
+      <p class="topic-lede">{envLede}</p>
+      {envNums.length > 0 && (
+        <ul class="key-nums">
+          {envNums.map((k) => (
+            <li>
+              <b class="num">{k.value}</b>
+              <span>{k.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <details class="more">
+        <summary>Air, flood risk and climate in detail</summary>
+        <div class="more-body profile-grid">
+          <LivingExtras station={s} areaMeta={areaMeta} part="environment" />
+        </div>
+      </details>
+    </section>
+  )}
+
+  {svcLede && (
+    <section class="topic" aria-labelledby="h-service-delivery">
+      <h2 id="h-service-delivery">Service delivery</h2>
+      <p class="topic-lede">{svcLede}</p>
+      {svcNums.length > 0 && (
+        <ul class="key-nums">
+          {svcNums.map((k) => (
+            <li>
+              <b class="num">{k.value}</b>
+              <span>{k.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <details class="more">
+        <summary>Protests, water quality, clinics and what residents say</summary>
+        <div class="more-body profile-grid">
+          <LivingExtras station={s} areaMeta={areaMeta} part="services" />
+        </div>
+      </details>
+    </section>
+  )}
 
   <section class="topic" aria-labelledby="h-council">
     <h2 id="h-council">Council and services</h2>

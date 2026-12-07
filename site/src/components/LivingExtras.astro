@@ -1,0 +1,309 @@
+---
+/**
+ * Detail behind the service delivery, environment and getting-connected topics.
+ * Each card renders only when its data exists.
+ */
+import type { AreaMeta, ResidentFigures, Station } from "../lib/types";
+import { num } from "../lib/format";
+import { airWord, residentsWhere } from "../lib/living";
+
+interface Props {
+  station: Station;
+  areaMeta: AreaMeta | null;
+  part: "services" | "environment" | "connect";
+}
+const { station: s, areaMeta, part } = Astro.props;
+const l = s.living ?? null;
+const lm = areaMeta?.living ?? null;
+const r = s.municipality?.residents ?? null;
+const rm = areaMeta?.residents ?? null;
+const wq = s.municipality?.water_quality ?? null;
+const wqm = areaMeta?.water_quality ?? null;
+const muniName = s.municipality?.name ?? "the municipality";
+const compare = (r: ResidentFigures) => (r.level === "metro" ? rm?.metros : rm?.national) ?? null;
+const against = r ? compare(r) : null;
+const problems: { key: keyof ResidentFigures; label: string }[] = [
+  { key: "waste_problem", label: "Irregular or no refuse removal" },
+  { key: "litter", label: "Littering" },
+  { key: "water_pollution", label: "Water pollution" },
+  { key: "air_pollution", label: "Air pollution" },
+  { key: "land_degradation", label: "Land degradation" },
+  { key: "noise", label: "Excessive noise" },
+];
+const serviceRows: { key: keyof ResidentFigures; label: string }[] = [
+  { key: "water_cut_48h", label: "Water cut for 48 hours or more" },
+  { key: "refuse_removed", label: "Refuse collected by council or company" },
+  { key: "public_clinic", label: "Usually go to a public clinic or hospital" },
+  { key: "medical_aid", label: "People on a medical aid" },
+  { key: "workers_30min", label: "Workers commuting more than 30 minutes" },
+];
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${num(v, 0)}%`);
+const km = (k: number | null | undefined) => (k === null || k === undefined ? "–" : `${k < 1 ? "<1" : num(k, k < 10 ? 1 : 0)} km`);
+const riskWord = (v: number | null) =>
+  v === null ? "" : v < 50 ? "low risk" : v < 70 ? "medium risk" : v < 90 ? "high risk" : "critical risk";
+---
+
+{part === "services" && (
+  <>
+    {l?.protests && lm?.protests && (
+      <section class="card" aria-labelledby="h-protests">
+        <h3 id="h-protests">Protests in the news</h3>
+        <dl class="facts">
+          <div>
+            <dt>Protest days</dt>
+            <dd class="num">{num(l.protests.days)}</dd>
+          </div>
+          <div>
+            <dt>Year before</dt>
+            <dd class="num">{l.protests.days_prev !== null ? num(l.protests.days_prev) : "–"}</dd>
+          </div>
+          <div>
+            <dt>Turned violent</dt>
+            <dd class="num">{num(l.protests.violent)}</dd>
+          </div>
+          <div>
+            <dt>About water, power, housing or services</dt>
+            <dd class="num">{num(l.protests.service)}</dd>
+          </div>
+          {l.protests.places.length > 0 && (
+            <div class="wide">
+              <dt>Where</dt>
+              <dd>{l.protests.places.join(", ")}</dd>
+            </div>
+          )}
+        </dl>
+        <p class="small muted">
+          Days with a protest reported at a place within {lm.protests.near_km} km of the area's main centre,{" "}
+          {lm.protests.from} to {lm.protests.to}. More than {num(l.protests.pct ?? 0)}% of areas had fewer; the
+          middle area had {num(lm.protests.median ?? 0)}. From {lm.protests.source}, which codes events from news
+          reports worldwide: big-city protests are better covered than rural ones, and an event placed only at
+          "Johannesburg" or "Durban" counts for every area near that city's centre point. The topic flag reads the
+          article's web address, so it misses some.
+        </p>
+      </section>
+    )}
+
+    {wq && (
+      <section class="card" aria-labelledby="h-wq">
+        <h3 id="h-wq">Tap water and sewage</h3>
+        <dl class="facts">
+          <div>
+            <dt>Blue Drop (drinking water){wqm?.blue_year ? `, ${wqm.blue_year}` : ""}</dt>
+            <dd class="num">{pct(wq.blue)}</dd>
+          </div>
+          <div>
+            <dt>Green Drop (sewage){wqm?.green_year ? `, ${wqm.green_year}` : ""}</dt>
+            <dd class="num">{pct(wq.green)}</dd>
+          </div>
+          <div>
+            <dt>Middle municipality</dt>
+            <dd class="num">
+              {pct(wqm?.median_blue)} / {pct(wqm?.median_green)}
+            </dd>
+          </div>
+        </dl>
+        {wq.systems.length > 0 && (
+          <details>
+            <summary class="small">{wq.systems.length} water and sewage systems in {muniName}</summary>
+            <ul class="small school-more">
+              {wq.systems.map((x) => (
+                <li>
+                  {x.name} ({x.kind === "blue" ? "drinking water" : "sewage"}): {pct(x.score)}
+                  {x.risk !== null ? `, ${riskWord(x.risk)}` : ""}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <p class="small muted">
+          The Department of Water and Sanitation audits each municipality's drinking water (Blue Drop) and sewage
+          treatment (Green Drop): 90% or more earns certification, under 31% is critical. Scores are for{" "}
+          {muniName} as a whole. {wqm?.source}
+        </p>
+      </section>
+    )}
+
+    {r && (
+      <section class="card" aria-labelledby="h-residents">
+        <h3 id="h-residents">What residents say</h3>
+        <p class="small muted">
+          Households in {residentsWhere(r)} ({r.level === "metro" ? "metro" : "province"}), General Household Survey{" "}
+          {rm?.year}, with {r.level === "metro" ? "all metros" : "South Africa"} in brackets.
+        </p>
+        <ul class="amen-list">
+          {serviceRows
+            .filter((row) => r[row.key] !== null)
+            .map((row) => (
+              <li>
+                {row.label}
+                <b class="num">{pct(r[row.key] as number)}</b>
+                <span class="small muted num" style="min-width:3.5rem;text-align:right">
+                  ({pct(against?.[row.key] as number | null)})
+                </span>
+              </li>
+            ))}
+        </ul>
+        <p class="small muted" style="margin-top:.75rem">Say they have a problem with:</p>
+        <ul class="amen-list">
+          {problems
+            .filter((row) => r[row.key] !== null)
+            .map((row) => (
+              <li>
+                {row.label}
+                <b class="num">{pct(r[row.key] as number)}</b>
+                <span class="small muted num" style="min-width:3.5rem;text-align:right">
+                  ({pct(against?.[row.key] as number | null)})
+                </span>
+              </li>
+            ))}
+        </ul>
+        <p class="small muted">
+          The survey is too small to report suburbs, so this is the whole {r.level === "metro" ? "metro" : "province"}.{" "}
+          {rm?.source}.
+        </p>
+      </section>
+    )}
+
+    {l?.clinics && lm?.clinics && (
+      <section class="card" aria-labelledby="h-clinics">
+        <h3 id="h-clinics">Clinics</h3>
+        <dl class="facts">
+          <div>
+            <dt>In the area</dt>
+            <dd class="num">{num(l.clinics.count)}</dd>
+          </div>
+          <div>
+            <dt>Within {lm.clinics.near_km} km</dt>
+            <dd class="num">{num(l.clinics.near)}</dd>
+          </div>
+          <div class="wide">
+            <dt>Nearest clinic</dt>
+            <dd>
+              {l.clinics.nearest ?? "–"} <span class="num muted">{km(l.clinics.nearest_km)}</span>
+            </dd>
+          </div>
+          <div class="wide">
+            <dt>Nearest open 24 hours</dt>
+            <dd>
+              {l.clinics.nearest_24h ?? "–"} <span class="num muted">{km(l.clinics.nearest_24h_km)}</span>
+            </dd>
+          </div>
+        </dl>
+        <p class="small muted">
+          Clinics and community health centres mapped in OpenStreetMap, straight-line distance from the area's main
+          centre. "Open 24 hours" is from the Department of Health's list of 24-hour clinics, matched by name, and
+          OSM opening hours; a clinic missing from the map can't be matched. © OpenStreetMap contributors (
+          {lm.clinics.license}).
+        </p>
+      </section>
+    )}
+  </>
+)}
+
+{part === "environment" && (
+  <>
+    {l?.air && lm?.air && (
+      <section class="card" aria-labelledby="h-air">
+        <h3 id="h-air">Air</h3>
+        <dl class="facts">
+          <div>
+            <dt>Fine particles (PM2.5), {lm.air.year}</dt>
+            <dd class="num">{num(l.air.pm25, 1)} µg/m³</dd>
+          </div>
+          <div>
+            <dt>{lm.air.base_year}</dt>
+            <dd class="num">{l.air.pm25_base !== null ? `${num(l.air.pm25_base, 1)} µg/m³` : "–"}</dd>
+          </div>
+          <div>
+            <dt>Cleaner than</dt>
+            <dd class="num">{l.air.pct !== null ? `${num(100 - l.air.pct)}% of areas` : "–"}</dd>
+          </div>
+        </dl>
+        <p class="small muted">
+          Yearly average of the fine dust and smoke that does most harm to health: {airWord(l.air.pm25)} for South
+          Africa, where the middle area has {num(lm.air.median ?? 0, 1)}. The WHO guideline is {lm.air.who}, South
+          Africa's legal limit 20. Estimated from satellites and ground monitors by {lm.air.source} ({lm.air.license}),
+          about 1 km across, so it smooths over a busy road or a factory next door.
+        </p>
+      </section>
+    )}
+    {(l?.flood || l?.climate) && (
+      <section class="card" aria-labelledby="h-climate">
+        <h3 id="h-climate">Flood risk and climate</h3>
+        <dl class="facts">
+          {l?.flood && lm?.flood && (
+            <div>
+              <dt>Land in a 1-in-{lm.flood.return_period}-year river flood</dt>
+              <dd class="num">
+                {num(l.flood.share, l.flood.share < 10 ? 1 : 0)}%
+                {l.flood.km2 ? <span class="small muted"> ({num(l.flood.km2, 1)} km²)</span> : ""}
+              </dd>
+            </div>
+          )}
+          {l?.climate && (
+            <>
+              <div>
+                <dt>Hottest-month average high</dt>
+                <dd class="num">{num(l.climate.summer_high, 0)}°C</dd>
+              </div>
+              <div>
+                <dt>Coldest-month average low</dt>
+                <dd class="num">{l.climate.winter_low !== null ? `${num(l.climate.winter_low, 0)}°C` : "–"}</dd>
+              </div>
+              <div>
+                <dt>Rain a year</dt>
+                <dd class="num">{l.climate.rain_mm !== null ? `${num(l.climate.rain_mm)} mm` : "–"}</dd>
+              </div>
+            </>
+          )}
+        </dl>
+        <p class="small muted">
+          {lm?.flood &&
+            `Flood zone: ${lm.flood.source} (${lm.flood.license}), about 90 m detail. It models rivers bursting their banks, not flash floods from blocked storm-water drains or the sea. `}
+          {lm?.climate && `Climate: ${lm.climate.period} averages from ${lm.climate.source} (${lm.climate.license}), about 1 km detail.`}
+        </p>
+      </section>
+    )}
+  </>
+)}
+
+{part === "connect" && (l?.commute || l?.internet) && (
+  <section class="card" aria-labelledby="h-connect">
+    <h3 id="h-connect">Commute and internet</h3>
+    <dl class="facts">
+      {l?.commute && (
+        <div class="wide">
+          <dt>Nearest big job centre by road</dt>
+          <dd>
+            {l.commute.hub}{" "}
+            <span class="num muted">
+              {num(l.commute.min)} min{l.commute.km !== null ? `, ${num(l.commute.km, 0)} km` : ""}
+            </span>
+          </dd>
+        </div>
+      )}
+      {l?.internet && (
+        <>
+          <div>
+            <dt>Home internet, download</dt>
+            <dd class="num">{l.internet.fixed_down !== null ? `${num(l.internet.fixed_down)} Mbps` : "–"}</dd>
+          </div>
+          <div>
+            <dt>Upload</dt>
+            <dd class="num">{l.internet.fixed_up !== null ? `${num(l.internet.fixed_up)} Mbps` : "–"}</dd>
+          </div>
+          <div>
+            <dt>Mobile, download</dt>
+            <dd class="num">{l.internet.mobile_down !== null ? `${num(l.internet.mobile_down)} Mbps` : "–"}</dd>
+          </div>
+        </>
+      )}
+    </dl>
+    <p class="small muted">
+      {l?.commute &&
+        "Drive time on OpenStreetMap roads with no traffic, worked out with OSRM; rush hour in the metros often takes 1.5 to 2 times as long. "}
+      {l?.internet && lm?.internet &&
+        `Internet: average of ${num(l.internet.fixed_tests ?? 0)} home and ${num(l.internet.mobile_tests ?? 0)} mobile Speedtest results in ${lm.internet.period} (middle area: ${num(lm.internet.median_fixed ?? 0)} Mbps at home). ${lm.internet.source}, ${lm.internet.license}. Tests show what people's plans deliver, not the fastest line on offer.`}
+    </p>
+  </section>
+)}

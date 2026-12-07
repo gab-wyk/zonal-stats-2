@@ -16,6 +16,15 @@ schools    schools per area and their matric results (Department of Basic Educat
 access     distance to the nearest train station, hospital, mall, university, airport and beach (OSM)
 census-muni  Census 2022 services, housing and education per municipality (Stats SA factsheet)
 munifinance  collection rate, cash coverage and wasteful spending per municipality (Municipal Money)
+internet   fixed and mobile speed-test averages per area (Ookla open data, non-commercial licence)
+air        satellite PM2.5 air pollution per area (WashU ACAG SatPM2.5)
+climate    summer highs, winter lows and rainfall per area (CHELSA 1981-2010)
+flood      share of each area in the 1-in-100-year river flood zone (JRC GloFAS)
+protests   protest days reported in the news near each area (GDELT)
+commute    driving time to the nearest job centre (OSRM on OpenStreetMap; needs OSRM_URL)
+clinics    nearest clinic and 24-hour clinic per area (OpenStreetMap + Department of Health list)
+water-quality  Blue Drop and Green Drop scores per municipality (Department of Water and Sanitation)
+satisfaction   how residents rate services, per province and metro (Stats SA General Household Survey)
 check      run sanity checks on the canonical tables
 """
 
@@ -164,6 +173,30 @@ def cmd_munifinance(args: argparse.Namespace) -> int:
     return 0
 
 
+def _runner(module: str, func: str = "run"):
+    def cmd(args: argparse.Namespace) -> int:
+        import importlib
+
+        mod = importlib.import_module(f".{module}", __package__)
+        print(json.dumps(getattr(mod, func)(args.out, args.raw), indent=2, default=str))
+        return 0
+
+    return cmd
+
+
+NEW_STEPS = {
+    "internet": ("internet", "run"),
+    "air": ("environment", "run_air"),
+    "climate": ("environment", "run_climate"),
+    "flood": ("environment", "run_flood"),
+    "protests": ("protests", "run"),
+    "commute": ("commute", "run"),
+    "clinics": ("clinics", "run"),
+    "water-quality": ("water_quality", "run"),
+    "satisfaction": ("satisfaction", "run"),
+}
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     problems = checks.run(ingest.Canonical.load(args.out))
     for p in problems:
@@ -231,6 +264,11 @@ def main(argv: list[str] | None = None) -> int:
         p = sub.add_parser(name)
         p.add_argument("--raw", type=Path, default=config.RAW_DIR)
         p.set_defaults(func=func)
+
+    for name, (module, func) in NEW_STEPS.items():
+        p = sub.add_parser(name)
+        p.add_argument("--raw", type=Path, default=config.RAW_DIR)
+        p.set_defaults(func=_runner(module, func))
 
     p = sub.add_parser("munifinance")
     p.set_defaults(func=cmd_munifinance)

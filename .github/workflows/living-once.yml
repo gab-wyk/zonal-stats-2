@@ -1,0 +1,57 @@
+name: Living data (temporary)
+# One-off run of the new living-conditions steps on this branch; removed before merge.
+on:
+  push:
+    branches: [claude/project-thread-96sc7p]
+    paths: [.github/workflows/living-once.yml]
+permissions:
+  contents: write
+jobs:
+  living:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y poppler-utils
+      - run: pip install -e ".[areas,population]"
+      - name: OpenStreetMap extract
+        run: python -c "from pathlib import Path; from zastats.amenities import download; download(Path('../data/raw'))"
+      - name: Protests (GDELT)
+        continue-on-error: true
+        run: python -m zastats protests
+      - name: Climate (CHELSA)
+        continue-on-error: true
+        run: python -m zastats climate
+      - name: Flood zones (JRC)
+        continue-on-error: true
+        run: python -m zastats flood
+      - name: Clinics
+        continue-on-error: true
+        run: python -m zastats clinics
+      - name: Road graph (OSRM)
+        continue-on-error: true
+        working-directory: data/raw
+        run: |
+          img=ghcr.io/project-osrm/osrm-backend:v5.27.1
+          docker run --rm -v "$PWD:/data" $img osrm-extract -p /opt/car.lua /data/south-africa-latest.osm.pbf
+          docker run --rm -v "$PWD:/data" $img osrm-partition /data/south-africa-latest.osrm
+          docker run --rm -v "$PWD:/data" $img osrm-customize /data/south-africa-latest.osrm
+          docker run -d --name osrm -p 5000:5000 -v "$PWD:/data" $img osrm-routed --algorithm mld --max-table-size 10000 /data/south-africa-latest.osrm
+          for i in $(seq 1 60); do curl -sf "http://localhost:5000/route/v1/driving/18.42,-33.92;18.50,-33.89" >/dev/null && break; sleep 2; done
+      - name: Commute
+        continue-on-error: true
+        run: python -m zastats commute
+      - name: Commit
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/canonical/*.csv
+          git commit -m "data: living-conditions tables (protests, climate, flood, clinics, commute)" || exit 0
+          git pull --rebase origin claude/project-thread-96sc7p && git push

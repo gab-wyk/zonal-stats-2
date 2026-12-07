@@ -109,6 +109,15 @@ def load_area_data(src: Path) -> dict[str, Any]:
         "access": csv("access.csv"),
         "census_muni": csv("census_muni.csv"),
         "muni_finance": csv("muni_finance.csv"),
+        "internet": csv("internet.csv"),
+        "air": csv("air.csv"),
+        "climate": csv("climate.csv"),
+        "flood": csv("flood.csv"),
+        "protests": csv("protests.csv"),
+        "commute": csv("commute.csv"),
+        "clinics": csv("clinics.csv"),
+        "water_quality": csv("water_quality.csv"),
+        "satisfaction": csv("satisfaction.csv"),
     }
 
 
@@ -475,6 +484,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             "places": profile["places"].get(sid, []),
             "schools": profile["schools"].get(sid),
             "access": profile["access"].get(sid),
+            "living": profile["living"].get(sid),
             "neighbours": [],
         }
         docs[sid] = doc
@@ -567,6 +577,7 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
         "places": {},
         "schools": {},
         "access": {},
+        "living": {},
     }
     meta: dict[str, Any] = {
         "method": None,
@@ -580,6 +591,9 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
 
     out["schools"], meta["schools"] = extras.schools_by_area(canonical.get("schools"))
     out["access"], meta["access"] = extras.access_by_area(canonical.get("access"))
+    from . import living
+
+    out["living"], meta["living"] = living.by_area(canonical)
     services, meta["services"] = extras.services_by_muni(canonical.get("census_muni"))
     finance, meta["finance"] = extras.finance_by_muni(canonical.get("muni_finance"))
 
@@ -658,6 +672,10 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
     if areas is not None and "muni_code" in areas:
         own = areas.dropna(subset=["muni_code"]).set_index("station_id")["muni_code"].astype(str)
         codes = pd.concat([codes[~codes.index.isin(own.index)], own[own != ""]])
+    from .living import residents_for, residents_lookup
+
+    resident_rows, meta["residents"] = residents_lookup(canonical.get("satisfaction"))
+    province_of = canonical["stations"].set_index("id")["province"].to_dict() if "stations" in canonical else {}
     if len(codes):
         by_code = {c: g.sort_values("year") for c, g in audit.groupby("code")} if audit is not None else {}
         if audit is not None and len(audit):
@@ -683,6 +701,7 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
                 else [],
                 "services": services.get(code),
                 "finance": finance.get(code),
+                "residents": residents_for(resident_rows, code, province_of.get(sid, "")),
             }
     out["meta"] = meta if any(meta.values()) else None
     return out
