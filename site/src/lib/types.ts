@@ -112,6 +112,8 @@ export interface IndexRow {
 export interface Place {
   name: string;
   kind: "city" | "town" | "suburb" | "village" | "quarter" | "neighbourhood" | "hamlet";
+  /** inside the area, or (when nothing is) near its main centre */
+  how?: "inside" | "near";
 }
 
 export interface CategoryFigures {

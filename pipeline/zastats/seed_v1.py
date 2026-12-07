@@ -26,6 +26,7 @@ from .ingest import Canonical
 
 V1_COMMIT = "1168c43"
 V1_URL = f"https://github.com/gab-wyk/zonal_intel/blob/{V1_COMMIT}/data/stations.json"
+MIN_MATCH_TOTAL = 100
 MATCH_YEARS = ["2015/16", "2016/17", "2017/18", "2018/19", "2019/20", "2020/21", "2021/22", "2022/23"]
 
 
@@ -39,10 +40,15 @@ def match_v1_ids(canon: Canonical, v1: dict) -> dict[str, str]:
     years = v1["meta"]["trend_full_years"]
     fy = canon.counts[(canon.counts["category"] == config.TOTAL) & (canon.counts["period_type"] == "fy")]
     sig_to_id: dict[tuple, str] = {}
+    seen: dict[tuple, int] = {}
     for sid, grp in fy[fy["period"].isin(MATCH_YEARS)].groupby("station_id"):
         sig = tuple(grp.set_index("period")["count"].reindex(MATCH_YEARS).tolist())
-        if not any(pd.isna(v) for v in sig):
+        # Too few crimes to tell stations apart (all-zero histories match each other: a Cape Town
+        # airport station once matched Weza in KwaZulu-Natal), so such histories never match.
+        if not any(pd.isna(v) for v in sig) and sum(sig) >= MIN_MATCH_TOTAL:
             sig_to_id[sig] = str(sid)
+            seen[sig] = seen.get(sig, 0) + 1
+    sig_to_id = {k: v for k, v in sig_to_id.items() if seen[k] == 1}  # ambiguous: no match
 
     mapping: dict[str, str] = {}
     for st in v1["stations"]:
