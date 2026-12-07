@@ -535,7 +535,6 @@ details > summary {
   gap: 1rem;
 }
 
-
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
