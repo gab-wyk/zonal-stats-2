@@ -446,3 +446,14 @@
     transition: none;
   }
 }
+
+/* Area map layer list. */
+.zmap-note {
+  margin: -0.2rem 0 0.45rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.zl-cats.zl-one {
+  grid-template-columns: 1fr;
+}

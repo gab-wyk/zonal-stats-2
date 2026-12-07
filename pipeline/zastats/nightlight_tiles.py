@@ -43,14 +43,15 @@ STOPS = [
 ]
 
 
-def palette() -> tuple[list[int], bytes]:
+def palette(stops: list | None = None) -> tuple[list[int], bytes]:
     """256-entry RGB palette and alpha table. Index 0 is fully transparent."""
-    pos = np.array([s[0] for s in STOPS])
+    stops = STOPS if stops is None else stops
+    pos = np.array([s[0] for s in stops])
     rgb: list[int] = []
     alpha = bytearray()
     for i in range(256):
         t = 0.0 if i == 0 else (i - 1) / 254
-        rgba = [int(round(np.interp(t, pos, [s[k] for s in STOPS]))) for k in range(1, 5)]
+        rgba = [int(round(np.interp(t, pos, [s[k] for s in stops]))) for k in range(1, 5)]
         if i == 0:
             rgba[3] = 0
         rgb += rgba[:3]
@@ -67,9 +68,9 @@ def to_index(rad: np.ndarray) -> np.ndarray:
     return idx
 
 
-def tile_range(z: int) -> tuple[range, range]:
-    """Tile columns and rows that cover BBOX at zoom z."""
-    w, s, e, n = BBOX
+def tile_range(z: int, bbox: tuple[float, float, float, float] | None = None) -> tuple[range, range]:
+    """Tile columns and rows that cover the box (default BBOX) at zoom z."""
+    w, s, e, n = BBOX if bbox is None else bbox
 
     def tx(lon: float) -> int:
         return int((lon + 180) / 360 * 2**z)
@@ -91,7 +92,7 @@ def pixel_centres(z: int, x: int, y: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def downsample(a: np.ndarray) -> np.ndarray:
-    """Half the resolution by averaging 2x2 blocks (no data counts as dark)."""
+    """Half the resolution by averaging 2x2 blocks (no data counts as zero)."""
     h, w = (a.shape[0] // 2) * 2, (a.shape[1] // 2) * 2
     b = a[:h, :w]
     return b.reshape(h // 2, 2, w // 2, 2).mean(axis=(1, 3), dtype="float32")
@@ -119,26 +120,44 @@ class Grid:
         return out
 
 
-def write_tiles(grid: Grid, out_dir: Path) -> dict[str, int]:
-    """Write the whole pyramid; returns tile counts per zoom."""
+def write_tiles(
+    grid: Grid,
+    out_dir: Path,
+    *,
+    index=None,
+    stops: list | None = None,
+    zooms: tuple[int, int] | None = None,
+    bbox: tuple[float, float, float, float] | None = None,
+    skip_empty: bool = False,
+) -> dict[str, int]:
+    """Write the whole pyramid; returns tile counts per zoom.
+
+    Defaults are this module's night-light scale; the population tiles pass
+    their own. With skip_empty, fully transparent tiles are not written (the
+    map treats a missing tile as empty).
+    """
     from PIL import Image
 
-    rgb, alpha = palette()
+    index = to_index if index is None else index
+    lo, hi = (MIN_ZOOM, MAX_ZOOM) if zooms is None else zooms
+    rgb, alpha = palette(stops)
     counts: dict[str, int] = {}
     level = grid
     # Pick, for each zoom, the coarsest pyramid level still at least as fine as its pixels.
-    levels = {MAX_ZOOM: level}
-    for z in range(MAX_ZOOM - 1, MIN_ZOOM - 1, -1):
+    levels = {hi: level}
+    for z in range(hi - 1, lo - 1, -1):
         level = level.half()
         levels[z] = level
-    for z in range(MIN_ZOOM, MAX_ZOOM + 1):
-        xs, ys = tile_range(z)
+    for z in range(lo, hi + 1):
+        xs, ys = tile_range(z, bbox)
         g = levels[z]
         n = 0
         for x in xs:
             for y in ys:
                 lons, lats = pixel_centres(z, x, y)
-                idx = to_index(g.sample(lons, lats))
+                idx = index(g.sample(lons, lats))
+                if skip_empty and not idx.any():
+                    continue
                 img = Image.fromarray(idx, mode="P")
                 img.putpalette(rgb)
                 path = out_dir / str(z) / str(x) / f"{y}.png"

@@ -5,9 +5,6 @@ name: Night-light map tiles
 # run this by hand after the night-lights summary is refreshed.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/nightlights-1796635040]
-    paths: ["pipeline/zastats/nightlight_tiles.py", ".github/workflows/nightlight-tiles.yml"]
 
 permissions:
   contents: write

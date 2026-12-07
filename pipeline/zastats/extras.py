@@ -100,6 +100,8 @@ def schools_by_area(schools: pd.DataFrame | None) -> tuple[dict[str, Any], dict[
                     "learners": _int(r.learners),
                     "pass_pct": _num(r.nsc_pct),
                     "wrote": _int(r.nsc_wrote),
+                    "lon": _coord(getattr(r, "lon", None)),
+                    "lat": _coord(getattr(r, "lat", None)),
                 }
                 for r in listed.itertuples(index=False)
             ],
@@ -113,6 +115,10 @@ def schools_by_area(schools: pd.DataFrame | None) -> tuple[dict[str, Any], dict[
         "source": "Department of Basic Education: schools masterlist and NSC school performance report",
     }
     return out, meta
+
+
+def _coord(v: Any) -> float | None:
+    return _num(v, 5)
 
 
 def access_by_area(access: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
