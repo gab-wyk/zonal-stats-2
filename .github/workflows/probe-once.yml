@@ -1,0 +1,49 @@
+name: Probe sources (temporary)
+on:
+  push:
+    branches: [claude/project-thread-96sc7p]
+    paths: [.github/workflows/probe-once.yml]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe
+        continue-on-error: true
+        run: |
+          set +e
+          mkdir -p probe && cd probe
+          sudo apt-get -qq install -y poppler-utils >/dev/null
+          UA="Mozilla/5.0 (X11; Linux x86_64) za-stats data pipeline"
+          head() { echo "== $1"; curl -sIL -m 60 -A "$UA" "$1" | grep -iE "^HTTP|content-length|content-type|last-modified"; }
+          {
+          head http://data.gdeltproject.org/events/20261201.export.CSV.zip
+          head http://data.gdeltproject.org/events/20251201.export.CSV.zip
+          curl -s -m 30 http://data.gdeltproject.org/gdeltv2/lastupdate.txt
+          head https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/bio/CHELSA_bio5_1981-2010_V.2.1.tif
+          head https://geodata.ucdavis.edu/climate/worldclim/2_1/base/wc2.1_30s_bio.zip
+          head https://download.geofabrik.de/africa/south-africa-latest.osm.pbf
+          } > heads.txt 2>&1
+          curl -sL -m 60 -A "$UA" https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-GLOFAS/flood_hazard/tile_extents.geojson -o jrc_tiles.geojson
+          curl -sL -m 60 -A "$UA" https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-GLOFAS/flood_hazard/RP100/ | grep -o 'href="[^"]*"' | head -400 > jrc_rp100.txt
+          curl -sL -m 60 -A "$UA" https://www.dws.gov.za/ -o dws_home.html
+          grep -oi 'href="[^"]*"' dws_home.html | grep -i "drop\|iris\|report" > dws_links.txt
+          for u in https://ws.dws.gov.za/IRIS/ https://ws.dws.gov.za/iris/releases/ https://ws.dws.gov.za/iris/mywater.aspx https://www.dws.gov.za/Projects/BlueDrop/ https://www.dws.gov.za/Projects/GreenDrop/ https://www.dws.gov.za/Documents/ ; do echo "== $u"; curl -sL -m 60 -A "$UA" "$u" | grep -oi 'href="[^"]*"' | grep -iv "\.css\|\.js" | head -150; done > dws_more.txt 2>&1
+          curl -sL -m 60 -A "$UA" https://www.idealhealthfacility.org.za/ -o ideal.html
+          for s in $(grep -o 'src="[^"]*\.js[^"]*"' ideal.html | sed 's/src="//;s/"$//'); do
+            case "$s" in http*) u="$s";; /*) u="https://www.idealhealthfacility.org.za$s";; *) u="https://www.idealhealthfacility.org.za/$s";; esac
+            echo "== $u"; curl -sL -m 60 -A "$UA" "$u" | grep -oE "(url|href|get|post)[^;]{0,200}(Dashboard|dashboard|Api|api|Facility|facility|Status|status)[^;]{0,200}" | head -60
+          done > ideal_js.txt 2>&1
+          for f in P0318/P03182025.pdf P03182/P031822025.pdf P03183/P031832025.pdf; do
+            n=$(basename $f .pdf); curl -sL -m 120 -A "$UA" "https://www.statssa.gov.za/publications/$f" -o $n.pdf && pdftotext -layout $n.pdf $n.txt; rm -f $n.pdf
+          done
+          curl -sL -m 120 -A "$UA" "https://www.health.gov.za/wp-content/uploads/2026/07/CLINICS-AND-PHCs-OPENED-24-HOURS.pdf" -o c24.pdf && pdftotext -layout c24.pdf clinics24.txt; rm -f c24.pdf
+          ls -la
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add probe && git commit -m "probe: source checks (temporary)" && git push
