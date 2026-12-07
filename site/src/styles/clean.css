@@ -427,3 +427,26 @@ details.more[open] > summary::after {
 .zmap .maplibregl-ctrl-attrib a {
   text-decoration: underline;
 }
+
+@media (max-width: 640px) {
+  .site-header .inner {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+  }
+  .site-header nav {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 1rem;
+  }
+  .site-header nav a {
+    white-space: nowrap;
+  }
+  .glance-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .key-nums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
