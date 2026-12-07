@@ -19,8 +19,8 @@ test("area profile shows key figures, map controls and a chart", async ({ page }
   await page.goto("./area/sandton/");
   await expect(page.getByRole("list", { name: "Scorecard" })).toBeVisible();
   await expect(page.getByText("Violent crime", { exact: true }).first()).toBeVisible();
-  await expect(page.getByLabel("Colour areas by")).toBeVisible();
-  await expect(page.getByLabel("Colour areas by")).toHaveValue("none");
+  await expect(page.getByLabel("Shade the map by")).toHaveValue("none");
+  await expect(page.locator(".zmap-profile [data-measure]")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "People and place" })).toBeVisible();
   await expect(page.locator("canvas#trend")).toBeVisible();
   await expect(page.getByRole("table").first()).toBeVisible();
@@ -33,8 +33,8 @@ test("area profile shows the analysis: findings, expected, peers and trends", as
   await expect(page.getByRole("heading", { name: "Actual against expected" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Compared with the most similar areas" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ten-year trends" })).toBeVisible();
-  await expect(page.getByLabel("Colour areas by").locator('option[value="excess"]')).toHaveText(
-    "Crime vs expected",
+  await expect(page.getByLabel("Shade the map by").locator('option[value="pop"]')).toHaveText(
+    "Where people live",
   );
 });
 

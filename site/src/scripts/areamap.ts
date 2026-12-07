@@ -20,6 +20,7 @@ import { dataUrl, areaUrl, url } from "../lib/paths";
 import { containingArea } from "../lib/geo";
 import { labelPoint } from "../lib/polylabel";
 import { amenitySvg } from "../lib/mapicons";
+import { LANDUSE, POI_GROUPS, POI_OTHER, humanise, schoolColor, type LayerClass } from "../lib/maplayers";
 import {
   CLUSTERS,
   CLUSTER_NAMES,
@@ -39,6 +40,7 @@ import {
 import {
   buildStyle,
   DARK,
+  FONT,
   FONT_BOLD,
   LIGHT,
   SLOT_FILL,
@@ -377,29 +379,51 @@ interface LightMeta {
   stops: [number, number, number, number, number][];
 }
 
-let lightPromise: Promise<LightMeta | null> | undefined;
+const rasterMetas = new Map<string, Promise<LightMeta | null>>();
+/** A raster tile set's meta.json (pipeline: nightlight-tiles, population-tiles), or null. */
+function loadRasterMeta(name: string): Promise<LightMeta | null> {
+  let p = rasterMetas.get(name);
+  if (!p) {
+    p = fetch(url(`tiles/${name}/meta.json`))
+      .then((r) => (r.ok ? (r.json() as Promise<LightMeta>) : null))
+      .catch(() => null);
+    rasterMetas.set(name, p);
+  }
+  return p;
+}
 function loadLightMeta(): Promise<LightMeta | null> {
-  lightPromise ??= fetch(url("tiles/ntl/meta.json"))
-    .then((r) => (r.ok ? (r.json() as Promise<LightMeta>) : null))
-    .catch(() => null);
-  return lightPromise;
+  return loadRasterMeta("ntl");
 }
 
-/** A dark veil and the light raster above it, hidden until "Night-time activity" is picked. */
-function addLightLayers(map: MlMap, meta: LightMeta) {
-  const tiles = new URL(url("tiles/ntl/{z}/{x}/{y}.png"), window.location.href).href.replace(
+/** A hidden raster layer from one of our tile sets, under the outlines and labels. */
+function addRaster(map: MlMap, name: string, meta: LightMeta, attribution: string, opacity = 1) {
+  const tiles = new URL(url(`tiles/${name}/{z}/{x}/{y}.png`), window.location.href).href.replace(
     /%7B(\w)%7D/g,
     "{$1}",
   );
-  map.addSource("ntl", {
+  map.addSource(name, {
     type: "raster",
     tiles: [tiles],
     tileSize: 256,
     minzoom: meta.minzoom,
     maxzoom: meta.maxzoom,
     bounds: meta.bounds,
-    attribution: "Night light: MindEarth SUPR-NTL (CC BY 4.0)",
+    attribution,
   });
+  map.addLayer(
+    {
+      id: name,
+      type: "raster",
+      source: name,
+      layout: { visibility: "none" },
+      paint: { "raster-resampling": "linear", "raster-fade-duration": 0, "raster-opacity": opacity },
+    },
+    SLOT_LINES,
+  );
+}
+
+/** A dark veil and the light raster above it, hidden until "Night-time activity" is picked. */
+function addLightLayers(map: MlMap, meta: LightMeta) {
   map.addLayer(
     {
       id: "night-veil",
@@ -409,16 +433,7 @@ function addLightLayers(map: MlMap, meta: LightMeta) {
     },
     SLOT_LINES,
   );
-  map.addLayer(
-    {
-      id: "ntl",
-      type: "raster",
-      source: "ntl",
-      layout: { visibility: "none" },
-      paint: { "raster-resampling": "linear", "raster-fade-duration": 0 },
-    },
-    SLOT_LINES,
-  );
+  addRaster(map, "ntl", meta, "Night light: MindEarth SUPR-NTL (CC BY 4.0)");
 }
 
 const ROAD_DIM = 0.28;
@@ -441,12 +456,20 @@ function lightView(map: MlMap, on: boolean) {
   }
 }
 
-function renderLightLegend(root: HTMLElement | null, meta: LightMeta) {
+interface RasterKey {
+  caption: string;
+  ticks: number[];
+  note: string;
+  /** What the colours sit on, for the bar. */
+  under: string;
+}
+
+function renderRasterLegend(root: HTMLElement | null, meta: LightMeta, k: RasterKey) {
   if (!root) return;
   const lo = Math.log10(meta.low);
   const span = Math.log10(meta.high) - lo;
   const wrap = el("div", "zl-grad");
-  wrap.append(el("p", "zl-caption", `Light at night, ${meta.year}, nW/cm²/sr (log scale)`));
+  wrap.append(el("p", "zl-caption", k.caption));
   const bar = el("div", "zl-light");
   bar.setAttribute("aria-hidden", "true");
   const grad = meta.stops
@@ -455,17 +478,30 @@ function renderLightLegend(root: HTMLElement | null, meta: LightMeta) {
         `rgba(${r},${g},${b},${(Math.max(a, 40) / 255).toFixed(2)}) ${Math.round(t * 100)}%`,
     )
     .join(", ");
-  bar.style.background = `linear-gradient(90deg, ${grad}), #070b18`;
+  bar.style.background = `linear-gradient(90deg, ${grad}), ${k.under}`;
   wrap.append(bar);
   const ticks = el("div", "zl-lticks");
-  for (const v of [1, 10, 100]) {
-    const t = el("span", undefined, String(v));
+  for (const v of k.ticks) {
+    const t = el("span", undefined, fmt.format(v));
     t.style.left = `${((Math.log10(v) - lo) / span) * 100}%`;
     ticks.append(t);
   }
   wrap.append(ticks);
-  wrap.append(el("p", "zl-rest", "Dark: no measurable light. Hover an area for its rank."));
+  wrap.append(el("p", "zl-rest", k.note));
   root.replaceChildren(wrap);
+}
+
+function lightKey(meta: LightMeta, note: string): RasterKey {
+  return {
+    caption: `Light at night, ${meta.year}, nW/cm²/sr (log scale)`,
+    ticks: [1, 10, 100],
+    note,
+    under: "#070b18",
+  };
+}
+
+function renderLightLegend(root: HTMLElement | null, meta: LightMeta) {
+  renderRasterLegend(root, meta, lightKey(meta, "Dark: no measurable light. Hover an area for its rank."));
 }
 
 function addAreaLayers(map: MlMap, fc: Areas, p: Palette, opts: Layers) {
@@ -739,8 +775,10 @@ function homeControl(label: string, onClick: () => void) {
 }
 
 const PIN_LAYERS = ["pins", "pins-icon"];
-function onPin(map: MlMap, point: { x: number; y: number }): boolean {
-  const layers = PIN_LAYERS.filter((l) => map.getLayer(l));
+/** Point layers that take the pointer before the area under them. */
+const POINT_LAYERS = [...PIN_LAYERS, "schools", "osm-poi"];
+function onPin(map: MlMap, point: { x: number; y: number }, among = POINT_LAYERS): boolean {
+  const layers = among.filter((l) => map.getLayer(l) && map.getLayoutProperty(l, "visibility") !== "none");
   return layers.length > 0 && map.queryRenderedFeatures([point.x, point.y], { layers }).length > 0;
 }
 
@@ -923,10 +961,9 @@ export interface ProfileOptions extends MeasureUi {
   id: string;
   lat: number | null;
   lon: number | null;
-  initial: MeasureKey;
   tip: HTMLElement | null;
-  /** Line in the key that states this area's own value. */
-  self: HTMLElement | null;
+  /** The key panel, which holds the layer checkboxes. */
+  panel: HTMLElement | null;
   /** The amenities checkbox; its box is hidden until there are points. */
   pins: HTMLInputElement | null;
   /** Category colours and names, in the pipeline's category order. */
@@ -962,17 +999,232 @@ async function loadPins(id: string, wanted: boolean): Promise<Pin[]> {
   }
 }
 
+type Shade = "none" | "pop" | "ntl";
+
+const SHADE_BLURB: Record<Shade, string> = {
+  none: "Streets, land use and every mapped place. Shade the map to see where people live or how bright it is at night.",
+  pop: "People per km² in 100 m squares (WorldPop 2025, fitted to Census counts and building footprints). Blank: no homes mapped.",
+  ntl: "Light seen from space at night (SUPR-NTL, about 140 m pixels): where people live, work and have power and street lights.",
+};
+
+interface SchoolRow {
+  name: string;
+  phase: string;
+  sector: string;
+  learners: number | null;
+  pass_pct: number | null;
+  wrote: number | null;
+  lon: number | null;
+  lat: number | null;
+}
+
+async function loadSchools(id: string): Promise<SchoolRow[]> {
+  try {
+    const r = await fetch(dataUrl(`stations/${encodeURIComponent(id)}.json`));
+    if (!r.ok) return [];
+    const doc = (await r.json()) as { schools?: { list?: SchoolRow[] } | null };
+    return (doc.schools?.list ?? []).filter((s) => s.lon !== null && s.lat !== null);
+  } catch {
+    return [];
+  }
+}
+
+/** ["match", ["get", "class"], [...classes], colour, ..., fallback] for grouped classes. */
+function classColor(groups: LayerClass[], fallback: string): ExpressionSpecification {
+  const e: unknown[] = ["match", ["get", "class"]];
+  const seen = new Set<string>();
+  for (const g of groups) {
+    const cls = g.classes.filter((c) => !seen.has(c));
+    cls.forEach((c) => seen.add(c));
+    if (cls.length) e.push(cls, g.color);
+  }
+  e.push(fallback);
+  return e as ExpressionSpecification;
+}
+
+/** Land use under the relief, so hills still read through it. */
+function addLanduse(map: MlMap, p: Palette) {
+  const classes = LANDUSE.flatMap((g) => g.classes);
+  map.addLayer(
+    {
+      id: "landuse",
+      type: "fill",
+      source: "omt",
+      "source-layer": "landuse",
+      minzoom: 9,
+      filter: ["in", ["get", "class"], ["literal", classes]],
+      paint: {
+        "fill-color": classColor(LANDUSE, "rgba(0,0,0,0)"),
+        "fill-opacity": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          9,
+          0,
+          10.5,
+          p.dark ? 0.3 : 0.42,
+          15,
+          p.dark ? 0.24 : 0.32,
+        ],
+        "fill-antialias": false,
+      },
+    },
+    "relief",
+  );
+}
+
+const OSM_LAYERS = ["osm-poi", "osm-poi-label"];
+/** Every point of interest in the OpenMapTiles vectors, as small dots, named close in. */
+function addOsmPlaces(map: MlMap, p: Palette) {
+  const color = classColor(POI_GROUPS, POI_OTHER);
+  map.addLayer(
+    {
+      id: "osm-poi",
+      type: "circle",
+      source: "omt",
+      "source-layer": "poi",
+      minzoom: 13,
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 2.2, 16, 4.2, 18, 5.5],
+        "circle-color": color,
+        "circle-stroke-color": p.dark ? "#0e1318" : "#ffffff",
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 16, 1.2],
+        "circle-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.5, 0.95],
+        "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.5, 1],
+      },
+    },
+    "label-waterway",
+  );
+  map.addLayer(
+    {
+      id: "osm-poi-label",
+      type: "symbol",
+      source: "omt",
+      "source-layer": "poi",
+      minzoom: 15.5,
+      filter: ["has", "name"],
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": FONT,
+        "text-size": 10.5,
+        "text-offset": [0, 0.7],
+        "text-anchor": "top",
+        "text-max-width": 8,
+        "symbol-sort-key": ["coalesce", ["get", "rank"], 99],
+        "text-padding": 4,
+      },
+      paint: {
+        "text-color": color,
+        "text-halo-color": p.halo,
+        "text-halo-width": 1.5,
+      },
+    },
+    "label-waterway",
+  );
+}
+
+const SCHOOL_LAYERS = ["schools", "schools-label"];
+function addSchools(map: MlMap, schools: SchoolRow[], p: Palette) {
+  map.addSource("schools", {
+    type: "geojson",
+    data: {
+      type: "FeatureCollection",
+      features: schools.map((s) => ({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [s.lon ?? 0, s.lat ?? 0] },
+        properties: { ...s, color: schoolColor(s.pass_pct), big: s.pass_pct !== null ? 1 : 0 },
+      })),
+    },
+  });
+  map.addLayer({
+    id: "schools",
+    type: "circle",
+    source: "schools",
+    paint: {
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        9,
+        ["+", 2.5, ["*", 1.5, ["get", "big"]]],
+        15,
+        ["+", 6, ["*", 2, ["get", "big"]]],
+      ],
+      "circle-color": ["get", "color"],
+      "circle-stroke-color": p.dark ? "#0e1318" : "#ffffff",
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 9, 1, 15, 2],
+    },
+  });
+  map.addLayer({
+    id: "schools-label",
+    type: "symbol",
+    source: "schools",
+    minzoom: 13.5,
+    layout: {
+      "text-field": ["get", "name"],
+      "text-font": FONT_BOLD,
+      "text-size": 11,
+      "text-offset": [0, 1],
+      "text-anchor": "top",
+      "text-max-width": 9,
+      "text-optional": true,
+    },
+    paint: { "text-color": p.text, "text-halo-color": p.halo, "text-halo-width": 1.6 },
+  });
+}
+
+function schoolTip(s: SchoolRow): Node[] {
+  const out: Node[] = [el("strong", undefined, s.name)];
+  const kind = [s.sector === "independent" ? "Independent" : "Public", s.phase].join(" ");
+  out.push(
+    el(
+      "span",
+      "zt-sub",
+      s.learners ? `${kind} school, ${fmt.format(s.learners)} learners` : `${kind} school`,
+    ),
+  );
+  if (s.pass_pct !== null) {
+    const v = el("span", "zt-val");
+    const sw = el("i", "zl-sw zl-dot");
+    sw.style.background = schoolColor(s.pass_pct);
+    v.append(
+      sw,
+      document.createTextNode(
+        `Matric pass ${Math.round(s.pass_pct)}%${s.wrote ? ` of ${fmt.format(s.wrote)}` : ""}`,
+      ),
+    );
+    out.push(v);
+  }
+  return out;
+}
+
+/** Wire one "show this layer" checkbox in the panel. */
+function toggle(panel: HTMLElement | null, name: string, map: MlMap, layers: string[]) {
+  const input = panel?.querySelector<HTMLInputElement>(`input[data-toggle="${name}"]`);
+  const box = panel?.querySelector<HTMLElement>(`[data-box="${name}"]`);
+  if (!input) return;
+  if (box) box.hidden = false;
+  const apply = () => {
+    for (const l of layers)
+      if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", input.checked ? "visible" : "none");
+    box?.classList.toggle("off", !input.checked);
+  };
+  input.addEventListener("change", apply);
+  apply();
+}
+
 async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
-  const [ml, fc, rows, points, light] = await Promise.all([
+  const [ml, fc, rows, points, light, pop, schools] = await Promise.all([
     maplibre(),
     loadAreas(),
     indexById(),
     loadPins(opts.id, opts.pinLabels.length > 0),
-    loadLightMeta(),
+    loadRasterMeta("ntl"),
+    loadRasterMeta("pop"),
+    loadSchools(opts.id),
   ]);
   container.replaceChildren();
   const p = palette();
-  const noData = p.dark ? NO_DATA.dark : NO_DATA.light;
   const self = fc.features.find((f) => f.properties.id === opts.id);
   const near: [[number, number], [number, number]] | null =
     opts.lat !== null && opts.lon !== null
@@ -992,7 +1244,13 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
   const byId = new Map(fc.features.map((f) => [f.properties.id, f]));
 
   map.on("load", () => {
-    addAreaLayers(map, fc, p, { labelZoom: 0, opacity: [5, 0.82, 10, 0.6, 13, 0.4] });
+    // Outlines only: a figure that is one number per area says nothing about
+    // where things are inside it, so this map has no area colours.
+    addAreaLayers(map, fc, p, { labelZoom: 0, opacity: [5, 0, 10, 0] });
+    map.setPaintProperty("areas-fill", "fill-color", "rgba(0,0,0,0)");
+    map.setFilter("areas-nodata", NOTHING);
+    addLanduse(map, p);
+    if (pop) addRaster(map, "pop", pop, "Population: WorldPop 2025 (CC BY 4.0)", p.dark ? 0.8 : 0.72);
     if (light) addLightLayers(map, light);
     // Outside the area: a veil, so the area stands out but its neighbours stay legible.
     const mask = self ? maskOf(self.geometry) : null;
@@ -1033,34 +1291,37 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
     // The area's own name is the page title; label only its neighbours.
     map.setFilter("area-label", ["!=", ["get", "id"], opts.id]);
 
-    let key: MeasureKey = opts.initial;
-    let cls: Classified | undefined;
-    const selfProps = self?.properties;
-    // At rest the key points at this area's own class and says its value.
-    const rest = () => {
-      if (opts.self && key === "none") opts.self.replaceChildren();
-      if (!cls || !selfProps || key === "none") return;
-      markLegend(opts.legend, cls.classOf(selfProps));
-      if (opts.self) {
-        const sw = el("i", "zl-sw");
-        if (hasValue(selfProps, key) || key === "cluster") sw.style.background = cls.colorOf(selfProps);
-        else sw.classList.add("zl-hatch");
-        opts.self.replaceChildren(sw, el("span", undefined, `This area: ${shortValue(selfProps, key)}`));
-      }
+    addOsmPlaces(map, p);
+    toggle(opts.panel, "landuse", map, ["landuse"]);
+    toggle(opts.panel, "osm", map, OSM_LAYERS);
+    if (schools.length) {
+      addSchools(map, schools, p);
+      toggle(opts.panel, "schools", map, SCHOOL_LAYERS);
+    }
+
+    // Shading: none, population or night light.
+    const shades: Shade[] = ["none"];
+    if (pop) shades.push("pop");
+    if (light) shades.push("ntl");
+    const select = opts.select;
+    if (select) for (const o of [...select.options]) if (!shades.includes(o.value as Shade)) o.remove();
+    const shade = (s: Shade) => {
+      if (map.getLayer("pop")) map.setLayoutProperty("pop", "visibility", s === "pop" ? "visible" : "none");
+      lightView(map, s === "ntl");
+      if (opts.blurb) opts.blurb.textContent = SHADE_BLURB[s];
+      if (s === "pop" && pop)
+        renderRasterLegend(opts.legend, pop, {
+          caption: `People per km², ${pop.year} (log scale)`,
+          ticks: [100, 1000, 10000],
+          note: "Blank: nobody lives there (farms, veld, industry, parks).",
+          under: p.dark ? "#1a2026" : "#ffffff",
+        });
+      else if (s === "ntl" && light)
+        renderRasterLegend(opts.legend, light, lightKey(light, "Dark: no measurable light."));
+      else opts.legend?.replaceChildren();
     };
-    key = wireMeasures(
-      map,
-      fc,
-      opts,
-      (opts.select?.value as MeasureKey | undefined) ?? opts.initial,
-      noData,
-      (k, c) => {
-        key = k;
-        cls = c;
-        rest();
-      },
-      light,
-    );
+    select?.addEventListener("change", () => shade(select.value as Shade));
+    shade(((select?.value as Shade | undefined) ?? "none") as Shade);
 
     const hover = new FeatureState(map, "hover");
     map.on("mousemove", "areas-fill", (e: MapLayerMouseEvent) => {
@@ -1071,23 +1332,46 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
       const mine = props.id === opts.id;
       map.getCanvas().style.cursor = mine ? "" : "pointer";
       hover.set(mine ? undefined : f.id);
-      tip.show(
-        e.point,
-        tipContent(props, rows.get(props.id), key, cls, mine ? "This area" : "Click to open"),
-      );
-      if (cls) markLegend(opts.legend, cls.classOf(props));
+      if (mine) tip.hide();
+      else tip.show(e.point, tipContent(props, rows.get(props.id), "none", undefined, "Click to open"));
     });
     map.on("mouseleave", "areas-fill", () => {
       map.getCanvas().style.cursor = "";
       hover.set(undefined);
       tip.hide();
-      rest();
     });
     map.on("click", "areas-fill", (e: MapLayerMouseEvent) => {
       if (onPin(map, e.point)) return;
       const id = String(e.features?.[0]?.id ?? "");
       if (id && id !== opts.id) window.location.assign(areaUrl(id));
     });
+
+    // Points: schools, then OSM places; amenity icons are wired in addPins.
+    map.on("mousemove", "schools", (e: MapLayerMouseEvent) => {
+      const props = e.features?.[0]?.properties as Record<string, unknown> | undefined;
+      if (!props) return;
+      const s = schools.find(
+        (x) => x.name === props.name && Math.abs((x.lon ?? 0) - Number(props.lon)) < 1e-6,
+      );
+      if (!s) return;
+      hover.set(undefined);
+      tip.show(e.point, schoolTip(s));
+    });
+    map.on("mouseleave", "schools", () => tip.hide());
+    map.on("mousemove", "osm-poi", (e: MapLayerMouseEvent) => {
+      if (onPin(map, e.point, [...PIN_LAYERS, "schools"])) return;
+      const props = e.features?.[0]?.properties as
+        { name?: string; class?: string; subclass?: string } | undefined;
+      if (!props) return;
+      hover.set(undefined);
+      const what = humanise(props.subclass || props.class || "");
+      const v = el("span", "zt-val");
+      const sw = el("i", "zl-sw zl-dot");
+      sw.style.background = POI_GROUPS.find((g) => g.classes.includes(props.class ?? ""))?.color ?? POI_OTHER;
+      v.append(sw, document.createTextNode(what));
+      tip.show(e.point, [el("strong", undefined, props.name || what), v]);
+    });
+    map.on("mouseleave", "osm-poi", () => tip.hide());
 
     if (points.length && opts.pins) void addPins(map, points, opts, p, tip, hover);
   });

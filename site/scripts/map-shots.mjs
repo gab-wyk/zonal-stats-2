@@ -15,17 +15,19 @@ const SHOTS = [
   ["home-johannesburg-crime", "#by=rate&area=hillbrow", ".zmap-explore", {}],
   ["home-hotspots", "#by=cluster", ".zmap-explore", { hover: [0.7, 0.3] }],
   ["area-sea-point", "area/sea-point/", ".zmap-profile", { hover: [0.75, 0.3] }],
-  ["area-soweto-crime-vs-expected", "area/moroka/", ".zmap-profile", { measure: "excess" }],
+  ["area-soweto-people", "area/moroka/", ".zmap-profile", { shade: "pop" }],
   ["area-rural-makhanda", "area/makhanda/", ".zmap-profile", {}],
   ["home-national-dark", "", ".zmap-explore", { dark: true }],
   ["area-westville", "area/westville/", ".zmap-profile", {}],
   ["area-westville-zoomed", "area/westville/", ".zmap-profile", { zoomIn: 2 }],
   ["area-westville-zoomed-dark", "area/westville/", ".zmap-profile", { zoomIn: 2, dark: true }],
-  ["area-westville-crime", "area/westville/", ".zmap-profile", { measure: "rate" }],
+  ["area-westville-people", "area/westville/", ".zmap-profile", { shade: "pop" }],
+  ["area-westville-street", "area/westville/", ".zmap-profile", { zoomIn: 3 }],
+  ["area-sea-point-street", "area/sea-point/", ".zmap-profile", { zoomIn: 2 }],
   ["home-lights", "#by=lights", ".zmap-explore", { hover: [0.62, 0.42] }],
   ["home-lights-johannesburg", "#by=lights&area=hillbrow", ".zmap-explore", {}],
   ["home-lights-cape-town", "#by=lights&area=sea-point", ".zmap-explore", {}],
-  ["area-westville-lights", "area/westville/", ".zmap-profile", { measure: "lights" }],
+  ["area-westville-lights", "area/westville/", ".zmap-profile", { shade: "ntl" }],
   ["area-sea-point-phone", "area/sea-point/", ".zmap-profile", { phone: true }],
 ];
 
@@ -50,6 +52,7 @@ for (const [name, path, sel, o] of SHOTS) {
   await page.waitForSelector(`${sel} canvas.maplibregl-canvas`, { timeout: 30_000 });
   await page.waitForTimeout(6_000); // map style and layers
   if (o.measure) await map.locator("select[data-measure]").selectOption(o.measure);
+  if (o.shade) await map.locator("select[data-shade]").selectOption(o.shade);
   for (let i = 0; i < (o.zoomIn ?? 0); i++) {
     await map.getByRole("button", { name: "Zoom in" }).click();
     await page.waitForTimeout(700);
