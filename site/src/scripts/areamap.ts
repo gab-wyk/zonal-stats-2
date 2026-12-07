@@ -1084,6 +1084,8 @@ function addOsmPlaces(map: MlMap, p: Palette) {
       source: "omt",
       "source-layer": "poi",
       minzoom: 13,
+      // Unnamed points are mostly private pools and gates: clutter, not places.
+      filter: ["has", "name"],
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 2.2, 16, 4.2, 18, 5.5],
         "circle-color": color,
