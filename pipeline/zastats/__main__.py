@@ -5,6 +5,7 @@ update     ingest any new workbooks in a folder (skips ones already ingested)
 fetch      download the newest SAPS workbooks into data/raw
 build      write site/public/data from the canonical tables
 nightlights  summarise SUPR-NTL night-time light around each station
+nightlight-tiles  map tiles of SUPR-NTL light over South Africa
 areas      precinct boundaries and Census 2022 population (Stats SA police districts)
 amenities  OpenStreetMap amenities per precinct (needs areas; --reassign reuses saved points)
 places     towns and suburbs inside each area (OpenStreetMap; needs areas)
@@ -82,6 +83,14 @@ def cmd_build(args: argparse.Namespace) -> int:
 def cmd_nightlights(args: argparse.Namespace) -> int:
     out = nightlights.run(args.out)
     print(f"Wrote {out}")
+    return 0
+
+
+def cmd_nightlight_tiles(args: argparse.Namespace) -> int:
+    from . import nightlight_tiles
+
+    meta = nightlight_tiles.run(args.tiles)
+    print(json.dumps(meta["tiles"]), meta["year"])
     return 0
 
 
@@ -177,6 +186,10 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("nightlights")
     p.set_defaults(func=cmd_nightlights)
+
+    p = sub.add_parser("nightlight-tiles")
+    p.add_argument("--tiles", type=Path, default=config.REPO_ROOT / "site" / "public" / "tiles" / "ntl")
+    p.set_defaults(func=cmd_nightlight_tiles)
 
     p = sub.add_parser("areas")
     p.add_argument("--approximate", action="store_true", help="offline: nearest-station areas instead")
