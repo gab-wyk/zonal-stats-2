@@ -84,6 +84,103 @@ export interface AreaMeta {
     median: { collection_rate: number | null; cash_months: number | null };
     source: string;
   } | null;
+  living?: LivingMeta | null;
+  residents?: {
+    year: number;
+    national: ResidentFigures | null;
+    metros: ResidentFigures | null;
+    source: string;
+  } | null;
+  water_quality?: WaterQualityMeta | null;
+}
+
+export interface LivingMeta {
+  internet?: {
+    period: string;
+    median_fixed: number | null;
+    median_mobile: number | null;
+    source: string;
+    license: string;
+  };
+  air?: {
+    year: number;
+    base_year: number;
+    median: number | null;
+    who: number;
+    source: string;
+    license: string;
+  };
+  climate?: { period: string; source: string; license: string };
+  flood?: { return_period: number; source: string; license: string };
+  protests?: { from: string; to: string; near_km: number; median: number | null; source: string };
+  commute?: { source: string; license: string };
+  clinics?: { near_km: number; source: string; license: string };
+}
+
+export interface Living {
+  internet?: {
+    fixed_down: number | null;
+    fixed_up: number | null;
+    fixed_latency: number | null;
+    fixed_tests: number | null;
+    mobile_down: number | null;
+    mobile_tests: number | null;
+    fixed_pct: number | null;
+  };
+  air?: { pm25: number; pm25_base: number | null; pct: number | null };
+  climate?: { summer_high: number; winter_low: number | null; rain_mm: number | null };
+  flood?: { share: number; km2: number | null };
+  protests?: {
+    days: number;
+    days_prev: number | null;
+    violent: number;
+    service: number;
+    places: string[];
+    pct: number | null;
+  };
+  commute?: { hub: string | null; min: number; km: number | null };
+  clinics?: {
+    count: number;
+    near: number;
+    nearest: string | null;
+    nearest_km: number | null;
+  };
+}
+
+/** Stats SA General Household Survey indicators, for a metro or a province (percent of households). */
+export interface ResidentFigures {
+  level: "metro" | "province";
+  name: string;
+  waste_problem: number | null;
+  litter: number | null;
+  water_pollution: number | null;
+  air_pollution: number | null;
+  land_degradation: number | null;
+  noise: number | null;
+  refuse_removed: number | null;
+  workers_30min: number | null;
+  public_clinic: number | null;
+  medical_aid: number | null;
+  water_cut_48h: number | null;
+}
+
+export interface WaterQualityMeta {
+  blue_year: number | null;
+  green_year: number | null;
+  median_blue: number | null;
+  median_green: number | null;
+  source: string;
+}
+
+export interface WaterQuality {
+  /** The water services authority: the area's own municipality, or its district. */
+  wsa: string;
+  blue: number | null;
+  blue_2014: number | null;
+  blue_risk: number | null;
+  green: number | null;
+  green_risk: number | null;
+  systems: { name: string; kind: "blue" | "green"; score: number | null; risk: number | null }[];
 }
 
 export interface SchoolRow {
@@ -258,9 +355,14 @@ export interface Station extends Omit<IndexRow, "aliases" | "places"> {
     audit: { year: number; label: string; code: string; url: string }[];
     services?: ServiceItem[] | null;
     finance?: MuniFinance | null;
+    residents?: ResidentFigures | null;
+    water_quality?: WaterQuality | null;
+    /** Public clinics and CHCs open 24 hours in the municipality (Department of Health list). */
+    clinics_24h?: string[];
   } | null;
   schools?: SchoolsFigures | null;
   access?: AccessItem[] | null;
+  living?: Living | null;
   neighbours: Neighbour[];
 }
 

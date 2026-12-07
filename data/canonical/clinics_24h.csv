@@ -1,0 +1,423 @@
+province,district,subdistrict,name,code
+Free State,Mangaung MM,Bloemfontein SD,Batho Clinic,MAN
+Free State,Mangaung MM,Botshabelo SD,W Mandela (Botsha) Clinic,MAN
+Free State,T Mofutsanyana DM,Maluti-a-Phofung LM,Mphatlalatsane Clinic,FS194
+Gauteng,Ekurhuleni MM,Ekurhuleni S2 SD,Goba Clinic,EKU
+Gauteng,Johannesburg MM,Johannesburg B SD,Randburg Clinic,JHB
+Gauteng,Johannesburg MM,Johannesburg B SD,Westbury Clinic,JHB
+Gauteng,Johannesburg MM,Johannesburg F SD,Jeppe Clinic,JHB
+Gauteng,Johannesburg MM,Johannesburg F SD,Malvern Clinic,JHB
+Gauteng,Sedibeng DM,Lesedi LM,Vischuil Clinic,GT423
+Gauteng,Tshwane MM,Tshwane 4 SD,Olievenhout Ext 13 Clinic,TSH
+Gauteng,Tshwane MM,Tshwane 7 SD,Ekangala Clinic,TSH
+KwaZulu-Natal,Amajuba DM,Dannhauser LM,Ladybank Clinic,KZN254
+KwaZulu-Natal,Amajuba DM,Emadlangeni LM,Niemeyer Gateway,KZN253
+KwaZulu-Natal,Amajuba DM,Newcastle LM,Madadeni 7 Clinic,KZN252
+KwaZulu-Natal,Amajuba DM,Newcastle LM,Madadeni Gateway,KZN252
+KwaZulu-Natal,Amajuba DM,Newcastle LM,Mndozo Clinic,KZN252
+KwaZulu-Natal,Amajuba DM,Newcastle LM,Osizweni 1 Clinic,KZN252
+KwaZulu-Natal,Amajuba DM,Newcastle LM,Osizweni 2 Clinic,KZN252
+KwaZulu-Natal,Amajuba DM,Newcastle LM,Osizweni 3 Clinic,KZN252
+KwaZulu-Natal,Amajuba DM,Newcastle LM,Stafford Clinic,KZN252
+KwaZulu-Natal,eThekwini MM,eThekwini MM Sub,Lindelani Clinic,ETH
+KwaZulu-Natal,eThekwini MM,eThekwini MM Sub,Mpumalanga Clinic,ETH
+KwaZulu-Natal,eThekwini MM,eThekwini MM Sub,Ntshongweni Clinic,ETH
+KwaZulu-Natal,eThekwini MM,eThekwini MM Sub,Peaceville Clinic,ETH
+KwaZulu-Natal,eThekwini MM,eThekwini MM Sub,Prince Mshiyeni Gateway,ETH
+KwaZulu-Natal,eThekwini MM,eThekwini MM Sub,Umzomuhle (Uml H) Clinic,ETH
+KwaZulu-Natal,Harry Gwala DM,Dr N Dlamini Zuma LM,Sokhela Clinic,KZN436
+KwaZulu-Natal,Harry Gwala DM,Gr Kokstad LM,EG Usher Gateway,KZN433
+KwaZulu-Natal,Harry Gwala DM,Gr Kokstad LM,Kokstad Clinic,KZN433
+KwaZulu-Natal,iLembe DM,KwaDukuza LM,Ballito Clinic,KZN292
+KwaZulu-Natal,iLembe DM,KwaDukuza LM,Glenhills Clinic,KZN292
+KwaZulu-Natal,iLembe DM,KwaDukuza LM,Groutville Clinic,KZN292
+KwaZulu-Natal,iLembe DM,KwaDukuza LM,Mpumelelo Clinic,KZN292
+KwaZulu-Natal,iLembe DM,KwaDukuza LM,Nandi Clinic,KZN292
+KwaZulu-Natal,iLembe DM,KwaDukuza LM,Shakaskraal Clinic,KZN292
+KwaZulu-Natal,iLembe DM,Mandeni LM,Macambini Clinic,KZN291
+KwaZulu-Natal,iLembe DM,Mandeni LM,Ndulinde Clinic,KZN291
+KwaZulu-Natal,iLembe DM,Mandeni LM,Ohwebede Clinic,KZN291
+KwaZulu-Natal,iLembe DM,Maphumulo LM,Maphumulo Clinic,KZN294
+KwaZulu-Natal,King Cetshwayo DM,City of uMhlathuze LM,Isiboniso Clinic,KZN282
+KwaZulu-Natal,King Cetshwayo DM,City of uMhlathuze LM,Mabamba Clinic,KZN282
+KwaZulu-Natal,King Cetshwayo DM,City of uMhlathuze LM,Meerensee Clinic,KZN282
+KwaZulu-Natal,King Cetshwayo DM,City of uMhlathuze LM,Richards Bay Clinic,KZN282
+KwaZulu-Natal,King Cetshwayo DM,Mthonjaneni LM,KwaMbiza Clinic,KZN285
+KwaZulu-Natal,King Cetshwayo DM,Mthonjaneni LM,KwaYanguye Clinic,KZN285
+KwaZulu-Natal,King Cetshwayo DM,Mthonjaneni LM,Ndundulu Clinic,KZN285
+KwaZulu-Natal,King Cetshwayo DM,Mthonjaneni LM,Nogajuka Clinic,KZN285
+KwaZulu-Natal,King Cetshwayo DM,Mthonjaneni LM,Nomponjwana Clinic,KZN285
+KwaZulu-Natal,King Cetshwayo DM,Nkandla LM,Ewangu Clinic,KZN286
+KwaZulu-Natal,King Cetshwayo DM,Nkandla LM,Ndabaningi Clinic,KZN286
+KwaZulu-Natal,King Cetshwayo DM,Nkandla LM,Nxamalala Clinic (Esh),KZN286
+KwaZulu-Natal,King Cetshwayo DM,uMfolozi LM,Dondotha Clinic,KZN281
+KwaZulu-Natal,King Cetshwayo DM,uMfolozi LM,Umbonambi Clinic,KZN281
+KwaZulu-Natal,King Cetshwayo DM,uMlalazi LM,Ekuphumuleni Clinic,KZN284
+KwaZulu-Natal,King Cetshwayo DM,uMlalazi LM,Mathungela Clinic,KZN284
+KwaZulu-Natal,King Cetshwayo DM,uMlalazi LM,Ngudwini Clinic,KZN284
+KwaZulu-Natal,King Cetshwayo DM,uMlalazi LM,Ntumeni Clinic,KZN284
+KwaZulu-Natal,King Cetshwayo DM,uMlalazi LM,Osungulweni Clinic,KZN284
+KwaZulu-Natal,King Cetshwayo DM,uMlalazi LM,Samungu Clinic,KZN284
+KwaZulu-Natal,Ugu DM,Umdoni LM,Dududu Clinic,KZN212
+KwaZulu-Natal,uMgungundlovu DM,Mkhambathini LM,Embo Clinic,KZN226
+KwaZulu-Natal,uMgungundlovu DM,Msunduzi LM,Central City Clinic,KZN225
+KwaZulu-Natal,uMgungundlovu DM,Msunduzi LM,Mafakathini Clinic,KZN225
+KwaZulu-Natal,uMgungundlovu DM,Msunduzi LM,Mpumuza Clinic,KZN225
+KwaZulu-Natal,uMgungundlovu DM,Msunduzi LM,Songonzima Clinic,KZN225
+KwaZulu-Natal,uMgungundlovu DM,Richmond LM,Richmond Clinic,KZN227
+KwaZulu-Natal,uMgungundlovu DM,uMshwathi LM,Efaye Clinic,KZN221
+KwaZulu-Natal,uMgungundlovu DM,uMshwathi LM,Gcumisa Clinic,KZN221
+KwaZulu-Natal,Umkhanyakude DM,Mtubatuba LM,Nkundusi Clinic,KZN275
+KwaZulu-Natal,Umkhanyakude DM,Mtubatuba LM,Somkhele Clinic,KZN275
+KwaZulu-Natal,Umkhanyakude DM,uMhlabuyalingana LM,Bhekabantu Clinic,KZN271
+KwaZulu-Natal,Umkhanyakude DM,uMhlabuyalingana LM,KwaNdaba Clinic,KZN271
+KwaZulu-Natal,Umkhanyakude DM,uMhlabuyalingana LM,Mahlungulu Clinic,KZN271
+KwaZulu-Natal,Umkhanyakude DM,uMhlabuyalingana LM,Maputa Clinic,KZN271
+KwaZulu-Natal,Umkhanyakude DM,uMhlabuyalingana LM,Mboza Clinic,KZN271
+KwaZulu-Natal,Umkhanyakude DM,uMhlabuyalingana LM,Phelandaba Clinic,KZN271
+KwaZulu-Natal,Umkhanyakude DM,uMhlabuyalingana LM,Thengane Clinic,KZN271
+KwaZulu-Natal,Umkhanyakude DM,uMhlabuyalingana LM,Zama Zama Clinic,KZN271
+KwaZulu-Natal,Umzinyathi DM,Nquthu LM,C Johnson Mem Gateway,KZN242
+KwaZulu-Natal,Umzinyathi DM,Nquthu LM,Hlathi Dam Clinic,KZN242
+KwaZulu-Natal,Umzinyathi DM,Nquthu LM,Nkande Clinic,KZN242
+KwaZulu-Natal,Uthukela DM,Inkosi Langalibalele LM,AE Haviland Clinic,KZN237
+KwaZulu-Natal,Zululand DM,AbaQulusi LM,Bhekezulu Clinic,KZN263
+KwaZulu-Natal,Zululand DM,AbaQulusi LM,Makhwela Clinic,KZN263
+KwaZulu-Natal,Zululand DM,AbaQulusi LM,Mason Str Clinic,KZN263
+KwaZulu-Natal,Zululand DM,eDumbe LM,Friesgewacht Clinic,KZN261
+KwaZulu-Natal,Zululand DM,eDumbe LM,Hartland Clinic,KZN261
+KwaZulu-Natal,Zululand DM,eDumbe LM,Luneburg Clinic,KZN261
+KwaZulu-Natal,Zululand DM,eDumbe LM,Ophuzana Clinic,KZN261
+KwaZulu-Natal,Zululand DM,eDumbe LM,Princess Mhlosheni Clinic,KZN261
+KwaZulu-Natal,Zululand DM,Nongoma LM,Buxedene Clinic,KZN265
+KwaZulu-Natal,Zululand DM,Ulundi LM,Mashona Clinic,KZN266
+KwaZulu-Natal,Zululand DM,Ulundi LM,Nhlungwana Clinic,KZN266
+KwaZulu-Natal,Zululand DM,uPhongolo LM,Itshelejuba Gateway,KZN262
+KwaZulu-Natal,Zululand DM,uPhongolo LM,Ncotshane Clinic,KZN262
+KwaZulu-Natal,Zululand DM,uPhongolo LM,Pongola Clinic,KZN262
+Limpopo,Capricorn DM,Blouberg LM,Ambergate Clinic,LIM351
+Limpopo,Capricorn DM,Blouberg LM,Buffelshoek Clinic (Blou),LIM351
+Limpopo,Capricorn DM,Blouberg LM,Grootdraai Clinic,LIM351
+Limpopo,Capricorn DM,Blouberg LM,Indermark Clinic,LIM351
+Limpopo,Capricorn DM,Blouberg LM,Kromhoek Clinic,LIM351
+Limpopo,Capricorn DM,Blouberg LM,Lesfontein Clinic,LIM351
+Limpopo,Capricorn DM,Blouberg LM,Seakamela Clinic,LIM351
+Limpopo,Capricorn DM,Lepelle-Nkumpi LM,Ledwaba Clinic,LIM355
+Limpopo,Capricorn DM,Lepelle-Nkumpi LM,Mafefe Clinic,LIM355
+Limpopo,Capricorn DM,Lepelle-Nkumpi LM,Mashite Clinic,LIM355
+Limpopo,Capricorn DM,Lepelle-Nkumpi LM,Mathabatha Clinic,LIM355
+Limpopo,Capricorn DM,Lepelle-Nkumpi LM,Moletlane Clinic,LIM355
+Limpopo,Capricorn DM,Lepelle-Nkumpi LM,Mphahlele Clinic,LIM355
+Limpopo,Capricorn DM,Lepelle-Nkumpi LM,Parliament Clinic,LIM355
+Limpopo,Capricorn DM,Lepelle-Nkumpi LM,Rakgoatha Clinic,LIM355
+Limpopo,Capricorn DM,Lepelle-Nkumpi LM,Slypsteen Clinic,LIM355
+Limpopo,Capricorn DM,Molemole LM,Eisleben Clinic,LIM353
+Limpopo,Capricorn DM,Molemole LM,Makgato Clinic,LIM353
+Limpopo,Capricorn DM,Molemole LM,Mogodi Clinic,LIM353
+Limpopo,Capricorn DM,Polokwane LM,A Mamabolo Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Dikgale Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Makanye Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Mamotshwa Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Mankweng Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Maraba Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Moletjie Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Mothiba Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Mushubaba Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Nobody Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Perskebult Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Phuti Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Sebayeng Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Seshego II Clinic,LIM354
+Limpopo,Capricorn DM,Polokwane LM,Seshego III Clinic,LIM354
+Limpopo,Mopani DM,Ba-Phalaborwa LM,Mahale Clinic,LIM334
+Limpopo,Mopani DM,Ba-Phalaborwa LM,Mashishimale Clinic,LIM334
+Limpopo,Mopani DM,Ba-Phalaborwa LM,Namakgale A Clinic,LIM334
+Limpopo,Mopani DM,Ba-Phalaborwa LM,Seloane Clinic,LIM334
+Limpopo,Mopani DM,Greater Giyani LM,Bochabelo Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Hlaneki Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Kremetart Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Makhuva Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Mapayeni Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Matsotsosela Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Mhlava Willem Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Ndengeza Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Shikhumba Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Shitlakati Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Shivulani Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Skimming Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Thomo Clinic,LIM331
+Limpopo,Mopani DM,Greater Giyani LM,Zava Clinic,LIM331
+Limpopo,Mopani DM,Greater Letaba LM,Bellevue Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Bolobedu Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Charlie Rangaan Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Duiwelskloof Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Kgapane Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Lebaka Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Mamaila Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Mamanyoha Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Maphalle Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Matswi Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Meedingen Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Middelwater Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Pheeha Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Raphahlelo Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Rotterdam Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Seapole Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Sekgopo Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Senobela Clinic,LIM332
+Limpopo,Mopani DM,Greater Letaba LM,Shotong Clinic,LIM332
+Limpopo,Mopani DM,Greater Tzaneen LM,Carlotta Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Dan Village Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Hugo Nkabinde Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Jamela Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Khujwana Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Lenyenye Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Lephepane Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Madumane Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Mamitwa Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Mariveni Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Mawa Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Mogapeng Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Mogoboya Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Moime Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Mokgwathi Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Morapalala Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Morutji Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Motupa Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Muhlaba Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Nyavana Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Ooghoek Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Tzaneen Clinic,LIM333
+Limpopo,Mopani DM,Greater Tzaneen LM,Zangoma Clinic,LIM333
+Limpopo,Mopani DM,Maruleng LM,Bismarck Clinic,LIM335
+Limpopo,Mopani DM,Maruleng LM,Calais Clinic,LIM335
+Limpopo,Mopani DM,Maruleng LM,Hoedspruit Clinic,LIM335
+Limpopo,Mopani DM,Maruleng LM,Lorraine Clinic,LIM335
+Limpopo,Mopani DM,Maruleng LM,Mabins Clinic,LIM335
+Limpopo,Mopani DM,Maruleng LM,Sekororo Clinic,LIM335
+Limpopo,Mopani DM,Maruleng LM,Sophia/Sekwai Clinic,LIM335
+Limpopo,Mopani DM,Maruleng LM,The Oaks Clinic,LIM335
+Limpopo,Mopani DM,Maruleng LM,Turkey Clinic,LIM335
+Limpopo,Sekhukhune DM,E Motsoaledi LM,Dikgalaopeng Clinic,LIM472
+Limpopo,Sekhukhune DM,E Motsoaledi LM,Groblersdal Clinic,LIM472
+Limpopo,Sekhukhune DM,E Motsoaledi LM,Magukubjane Clinic,LIM472
+Limpopo,Sekhukhune DM,E Motsoaledi LM,Matsepe Clinic,LIM472
+Limpopo,Sekhukhune DM,E Motsoaledi LM,Motetema Clinic,LIM472
+Limpopo,Sekhukhune DM,E Motsoaledi LM,Moutse East Clinic,LIM472
+Limpopo,Sekhukhune DM,E Motsoaledi LM,Philadelphia Gateway,LIM472
+Limpopo,Sekhukhune DM,E Motsoaledi LM,Roossenekal Clinic,LIM472
+Limpopo,Sekhukhune DM,Ephraim Mogale LM,Elandskraal Clinic,LIM471
+Limpopo,Sekhukhune DM,Ephraim Mogale LM,Makeepsvlei Clinic,LIM471
+Limpopo,Sekhukhune DM,Ephraim Mogale LM,Marble Hall Clinic,LIM471
+Limpopo,Sekhukhune DM,Ephraim Mogale LM,Toitskraal Clinic,LIM471
+Limpopo,Sekhukhune DM,Ephraim Mogale LM,Vlaakplaas Clinic,LIM471
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Boschkloof Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Eerstegeluk Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Mahubahube Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Makofane Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Mankotsane Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Mashabela Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Mohlaletse Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Motlolo Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Mphanama Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Naboomkoppies Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Nchabeleng Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Nkoana Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Paulus Masha Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Phasha Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Praktiseer Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Riba Clinic,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Selala Clinic,LIM476
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Eensaam Clinic,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Madibong Clinic,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Magalies Clinic,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Mamone Clinic,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Manganeng Clinic,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Marishane Clinic,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Marulaneng Clinic (Makhu),LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Phaahla Clinic,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Phokoane Clinic,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Probeerin Clinic,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Rietfontein Clinic Ngwari,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Schoonoord Clinic,LIM473
+Limpopo,Sekhukhune DM,Makhuduthamaga LM,Tshehlwaneng Clinic,LIM473
+Limpopo,Vhembe DM,Collins Chabane LM,De Hoop Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Helderwater Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Kuruleni Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Makahlule Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Masakona Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Matiyani Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Mtititi Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Mukhomi Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Nghezimani Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Ntlhaveni C Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Ntlhaveni D Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Ntlhaveni E Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Peninghotsa Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Tlangelani Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Tshimbupfe Clinic,LIM345
+Limpopo,Vhembe DM,Collins Chabane LM,Vyeboom Clinic,LIM345
+Limpopo,Vhembe DM,Makhado LM,Beaconsfield Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Ha-mutsha Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Khomela Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Kutama Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,L Trichardt Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Manyima Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Mashamba Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Matsa Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Mbokota Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Mudimeli Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Muila Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Mulima Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Muwaweni Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Nkhensani Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Nthabalala Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Phadzima Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Rabali Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Riverplaats Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Sereni Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Straighthardt Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Tshakhuma Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Tshikuwi Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Valdezia Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Vhambelani Maelula Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Vuvha Clinic,LIM344
+Limpopo,Vhembe DM,Makhado LM,Wayeni Clinic,LIM344
+Limpopo,Vhembe DM,Musina LM,Manenzhe Clinic,LIM341
+Limpopo,Vhembe DM,Musina LM,Mulala Clinic,LIM341
+Limpopo,Vhembe DM,Musina LM,Shakadza Clinic,LIM341
+Limpopo,Vhembe DM,Musina LM,Tshipise Clinic,LIM341
+Limpopo,Vhembe DM,Musina LM,Tshiungani Clinic,LIM341
+Limpopo,Vhembe DM,Thulamela LM,Damani Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Duvhuledza Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Dzingahe Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Dzwerani Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Fondwe Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Gondeni Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Guyuni Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Khakhu Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Lambani Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Lwamondo Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Madala Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Matavhela Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Mbilwi Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Muledane Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Murangoni Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Rambuda Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Sterkstroom Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Thondotshivhase Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Tshififi Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Tshifudi Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Tshikundamalema Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Tshilidzi Gateway,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Tshixwadza Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Tswinga Clinic,LIM343
+Limpopo,Vhembe DM,Thulamela LM,Vhurivhuri Clinic,LIM343
+Limpopo,Waterberg DM,Bela-Bela LM,Warmbaths Clinic,LIM366
+Limpopo,Waterberg DM,Lephalale LM,Abbotspoort Clinic,LIM362
+Limpopo,Waterberg DM,Lephalale LM,Lephalale Clinic,LIM362
+Limpopo,Waterberg DM,Mogalakwena LM,Bavaria Clinic,LIM367
+Limpopo,Waterberg DM,Mogalakwena LM,Chalema Clinic,LIM367
+Limpopo,Waterberg DM,Mogalakwena LM,Mankuwe Clinic,LIM367
+Limpopo,Waterberg DM,Mogalakwena LM,Phafola Clinic,LIM367
+Limpopo,Waterberg DM,Mogalakwena LM,Rebone Clinic,LIM367
+Limpopo,Waterberg DM,Mogalakwena LM,Segole Clinic,LIM367
+Limpopo,Waterberg DM,Mogalakwena LM,Tiberius Clinic,LIM367
+Limpopo,Waterberg DM,Thabazimbi LM,Chromite Clinic,LIM361
+Limpopo,Waterberg DM,Thabazimbi LM,Dwaalboom Clinic,LIM361
+Limpopo,Waterberg DM,Thabazimbi LM,Regorogile 1 Clinic,LIM361
+Limpopo,Waterberg DM,Thabazimbi LM,Rooiberg Clinic,LIM361
+Limpopo,Waterberg DM,Thabazimbi LM,Swartklip Clinic,LIM361
+Mpumalanga,Ehlanzeni DM,Bushbuckridge LM,Lillydale Clinic,MP325
+Mpumalanga,Ehlanzeni DM,Bushbuckridge LM,Marite Clinic,MP325
+Mpumalanga,Ehlanzeni DM,Nkomazi LM,Masibekela Clinic,MP324
+Mpumalanga,Ehlanzeni DM,Nkomazi LM,Mgobodi Clinic,MP324
+Mpumalanga,Ehlanzeni DM,Nkomazi LM,Ntunda Clinic,MP324
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Badplaas Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Betty'sgoed Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Diepdale Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Eerstehoek Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Fernie 1 Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Fernie 2 Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Glenmore Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Hartebeeskop Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Kromdraai Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Lochiel Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Mooiplaas Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Nhlazatshe 6 Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Nhlazatshe Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Silobela Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Swallowsnest Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Tjakastad Clinic,MP301
+Mpumalanga,G Sibande DM,Chief Albert Luthuli LM,Vlakplaas Clinic,MP301
+Mpumalanga,G Sibande DM,Dipaleseng LM,Nthoroane Clinic,MP306
+Mpumalanga,G Sibande DM,Govan Mbeki LM,Lebohang Clinic,MP307
+Mpumalanga,G Sibande DM,Lekwa LM,Lilian Mambakazi Clinic,MP305
+Mpumalanga,G Sibande DM,Lekwa LM,Winifred Maboa Clinic,MP305
+Mpumalanga,G Sibande DM,Mkhondo LM,Entombe Clinic,MP303
+Mpumalanga,G Sibande DM,Mkhondo LM,Iswepe Clinic,MP303
+Mpumalanga,G Sibande DM,Mkhondo LM,KwaNgema Clinic,MP303
+Mpumalanga,Nkangala DM,Dr JS Moroka LM,Diphalane Clinic,MP316
+Mpumalanga,Nkangala DM,Dr JS Moroka LM,Mmametlhake Clinic,MP316
+Mpumalanga,Nkangala DM,Dr JS Moroka LM,Nokaneng Clinic,MP316
+Mpumalanga,Nkangala DM,Dr JS Moroka LM,Pieterskraal Clinic,MP316
+Mpumalanga,Nkangala DM,Dr JS Moroka LM,Seabe Clinic,MP316
+Mpumalanga,Nkangala DM,Emalahleni LM,Empumelelweni Clinic,MP312
+Mpumalanga,Nkangala DM,Victor Khanye LM,Botleng Clinic,MP311
+Mpumalanga,Nkangala DM,Victor Khanye LM,Botleng Ext 3 Clinic,MP311
+North West,Bojanala Platinum DM,Kgetlengrivier LM,Reagile Clinic,NW374
+North West,Bojanala Platinum DM,Moretele LM,Lebotloane Clinic,NW371
+North West,Bojanala Platinum DM,Moretele LM,Moretele Clinic,NW371
+North West,Bojanala Platinum DM,Moses Kotane LM,Bakubung Clinic,NW375
+North West,Bojanala Platinum DM,Moses Kotane LM,Baleema Clinic,NW375
+North West,Bojanala Platinum DM,Moses Kotane LM,Khayakulu Clinic,NW375
+North West,Bojanala Platinum DM,Moses Kotane LM,Lincoe Clinic,NW375
+North West,Bojanala Platinum DM,Moses Kotane LM,Modderkuil Clinic,NW375
+North West,Bojanala Platinum DM,Moses Kotane LM,Sandfontein Clinic,NW375
+North West,Bojanala Platinum DM,Moses Kotane LM,Sesobe Clinic,NW375
+North West,Bojanala Platinum DM,Rustenburg LM,Bethanie Clinic,NW373
+North West,Bojanala Platinum DM,Rustenburg LM,Boitekong Clinic,NW373
+North West,Bojanala Platinum DM,Rustenburg LM,Ikemeleng Clinic,NW373
+North West,Bojanala Platinum DM,Rustenburg LM,Luka Clinic,NW373
+North West,Bojanala Platinum DM,Rustenburg LM,Monakato Clinic,NW373
+North West,Bojanala Platinum DM,Rustenburg LM,Seraleng Clinic,NW373
+North West,Bojanala Platinum DM,Rustenburg LM,Sunrisepark Clinic,NW373
+North West,Bojanala Platinum DM,Rustenburg LM,Tlaseng Clinic,NW373
+North West,Dr K Kaunda DM,City of Matlosana LM,Jouberton Clinic,NW403
+North West,Dr K Kaunda DM,City of Matlosana LM,Khuma Clinic,NW403
+North West,Dr K Kaunda DM,Maquassi Hills LM,S Mogaetsho Clinic,NW404
+North West,Ngaka Modiri Molema DM,Ditsobotla LM,Matile Clinic,NW384
+North West,Ngaka Modiri Molema DM,Mahikeng LM,Lonely Park Clinic,NW383
+North West,Ngaka Modiri Molema DM,R Moiloa LM,Braklaagte Clinic,NW385
+North West,Ngaka Modiri Molema DM,R Moiloa LM,Driefontein Clinic,NW385
+North West,Ngaka Modiri Molema DM,R Moiloa LM,Gopane Clinic,NW385
+North West,Ngaka Modiri Molema DM,R Moiloa LM,Groot Marico Clinic,NW385
+North West,Ngaka Modiri Molema DM,R Moiloa LM,Lehurutshe Clinic,NW385
+North West,Ngaka Modiri Molema DM,R Moiloa LM,Lekgophung Clinic,NW385
+North West,Ngaka Modiri Molema DM,R Moiloa LM,Lobatla Clinic,NW385
+North West,Ngaka Modiri Molema DM,R Moiloa LM,Motswedi Clinic,NW385
+North West,Ngaka Modiri Molema DM,R Moiloa LM,Supingstad Clinic,NW385
+North West,Ngaka Modiri Molema DM,Tswaing LM,Vriesgewacht Clinic,NW382
+North West,Ruth Segomotsi Mompati DM,Greater Taung LM,Taung Gateway,NW394
+North West,Ruth Segomotsi Mompati DM,Kagisano-Molopo LM,Phaposane Clinic,NW397
+North West,Ruth Segomotsi Mompati DM,Kagisano-Molopo LM,Tlapeng (Ganyesa) Clinic,NW397
+North West,Ruth Segomotsi Mompati DM,Kagisano-Molopo LM,Tseoge Clinic,NW397
+North West,Ruth Segomotsi Mompati DM,Lekwa-Teemane LM,Christiana Town Clinic,NW396
+North West,Ruth Segomotsi Mompati DM,Mamusa LM,Ipelegeng Clinic,NW393
+North West,Ruth Segomotsi Mompati DM,Naledi LM,Colridge Clinic,FS164
+Gauteng,Ekurhuleni MM,Ekurhuleni N2 SD,M Moodley Mem CDC,EKU
+Gauteng,Sedibeng DM,Emfuleni LM,Bophelong CDC (Emf),GT421
+Gauteng,Sedibeng DM,Emfuleni LM,Empilisweni CDC,GT421
+Eastern Cape,C Hani DM,Emalahleni LM,Ngonyama CHC,EC136
+Eastern Cape,C Hani DM,Engcobo LM,Ngcobo CHC,
+Eastern Cape,Sarah Baartman DM,Dr B Naudé LM,Graaff-Reinet Day Hosp,EC101
+Gauteng,Johannesburg MM,Johannesburg G SD,Ennerdale X8 CHC,JHB
+Gauteng,Johannesburg MM,Johannesburg G SD,Lenasia CHC,JHB
+Gauteng,Tshwane MM,Tshwane 6 SD,Eersterust CHC,TSH
+KwaZulu-Natal,eThekwini MM,eThekwini MM Sub,Cato Manor CHC,ETH
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,HC Boshoff CHC,LIM476
+Limpopo,Sekhukhune DM,Fetakgomo-Gr Tubatse LM,Penge CHC,LIM476
+North West,Ngaka Modiri Molema DM,R Moiloa LM,Borakalalo CHC,NW385
+Northern Cape,J T Gaetsewe DM,Ga-Segonyana LM,Kagiso CHC,NC452
+Northern Cape,Namakwa DM,Richtersveld LM,Martha Griffiths CHC,NC061
+Western Cape,Cape Town MM,CT Klipfontein SD,H Park CHC,CPT
