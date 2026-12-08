@@ -1,0 +1,309 @@
+/**
+ * Build-time helpers for the printable area report (pages/area/[id]/report.astro): where each key
+ * figure sits among all areas, the strengths and watch-outs drawn from them, practical questions
+ * to ask before signing, and a small locator map drawn as plain SVG so it prints without tiles.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { measureOf, shareBelow, spreadOf } from "./dist";
+import type { KeyNum } from "./living";
+import { polylabel } from "./polylabel";
+import { getScorecards, type Scorecard } from "./scores";
+import type { Station } from "./types";
+
+/** A key figure placed among all areas. pos: share of areas with a lower figure (0-100). */
+export interface PlacedFig extends KeyNum {
+  pos: number | null;
+  /** 0-100, higher is better; null where higher is neither better nor worse. */
+  better: number | null;
+  text: string;
+  tone: "good" | "poor" | "fair";
+}
+
+export function place(k: KeyNum): PlacedFig {
+  const blank = { ...k, pos: null, better: null, text: "", tone: "fair" as const };
+  if (!k.dist || k.v === null || k.v === undefined) return blank;
+  const sp = spreadOf(k.dist);
+  if (!sp) return blank;
+  const m = measureOf(k.dist);
+  const pos = Math.max(1, Math.min(99, shareBelow(sp, k.v)));
+  if (m.better === null) {
+    const hi = Math.round(pos);
+    return {
+      ...k,
+      pos,
+      better: null,
+      text: hi >= 50 ? `Higher than ${hi}% of areas` : `Lower than ${100 - hi}% of areas`,
+      tone: "fair",
+    };
+  }
+  const better = Math.round(m.better === "high" ? pos : 100 - pos);
+  return {
+    ...k,
+    pos,
+    better,
+    text: better >= 50 ? `Better than ${better}% of areas` : `Worse than ${100 - better}% of areas`,
+    tone: better >= 60 ? "good" : better <= 40 ? "poor" : "fair",
+  };
+}
+
+export interface Point {
+  /** What the point is about, used to pick a question to ask. */
+  key: string;
+  head: string;
+  text: string;
+}
+
+const RATING_TEXT: Partial<Record<keyof Scorecard, { label: string; good: string; poor: string }>> = {
+  violent: {
+    label: "Violent crime",
+    good: "Murder, serious assault, armed robbery and carjacking are rare here for South Africa.",
+    poor: "Murder, serious assault, armed robbery and carjacking are more common here than in most areas.",
+  },
+  property: {
+    label: "Burglary and car crime",
+    good: "Home burglary and theft from cars are low for South Africa.",
+    poor: "Home burglary and theft from cars are higher than in most areas.",
+  },
+  direction: {
+    label: "Crime trend",
+    good: "Crime is falling.",
+    poor: "Crime is rising.",
+  },
+  convenience: {
+    label: "Everyday amenities",
+    good: "Shops, clinics, schools and transport are close at hand.",
+    poor: "Few shops, clinics, schools or transport stops in and around the area.",
+  },
+  gov: {
+    label: "Municipal finances",
+    good: "The municipality's books are in order.",
+    poor: "The municipality's accounts failed the Auditor-General's audit or were late.",
+  },
+};
+
+/**
+ * Strengths and watch-outs: the scorecard readings and key figures furthest from the middle of
+ * the national spread. At most `n` of each, strongest first.
+ */
+export function highlights(card: Scorecard, figs: PlacedFig[], n = 4): { good: Point[]; watch: Point[] } {
+  const cands: (Point & { tone: "good" | "poor"; strength: number })[] = [];
+  for (const [key, t] of Object.entries(RATING_TEXT)) {
+    const r = card[key as "violent"];
+    if (!t) continue;
+    if (!r || r.tone === "fair" || r.tone === "neutral") continue;
+    // Crime readings: high percentile = more crime. Others: high = better.
+    const crime = key === "violent" || key === "property" || key === "direction";
+    const goodness = crime ? 100 - r.pct : r.pct;
+    cands.push({
+      key,
+      head: `${t.label}: ${r.word.toLowerCase()}.`,
+      text: r.tone === "good" ? t.good : t.poor,
+      tone: r.tone,
+      // Ratings outrank single figures at the same distance from the middle.
+      strength: Math.abs(goodness - 50) + 8,
+    });
+  }
+  for (const f of figs) {
+    if (f.better === null || !f.dist) continue;
+    if (f.better > 15 && f.better < 85) continue;
+    cands.push({
+      key: f.dist,
+      head: `${f.label}: ${f.value}.`,
+      text: `${f.text}.`,
+      tone: f.better >= 85 ? "good" : "poor",
+      strength: Math.abs(f.better - 50),
+    });
+  }
+  const pick = (tone: "good" | "poor") => {
+    const seen = new Set<string>();
+    return cands
+      .filter((c) => c.tone === tone)
+      .sort((a, b) => b.strength - a.strength)
+      .filter((c) => (seen.has(c.key) ? false : (seen.add(c.key), true)))
+      .slice(0, n)
+      .map(({ key, head, text }) => ({ key, head, text }));
+  };
+  return { good: pick("good"), watch: pick("poor") };
+}
+
+/** Practical checks for a buyer or tenant, led by this area's watch-outs. */
+const QUESTIONS: Record<string, string> = {
+  violent: "Walk the street after dark, and ask neighbours how safe the walk to transport and shops feels.",
+  property:
+    "Ask what security the home has (gates, alarm, off-street parking) and how many break-ins the street has had this year.",
+  "rate-burglary": "Ask how many break-ins the street has had this year, and what security the home has.",
+  "rate-car-theft": "Check for off-street or secure parking: theft from cars is the main crime here.",
+  direction: "Ask neighbours or the local community policing forum what has changed in the last year or two.",
+  convenience: "Time the trip to the nearest shops, clinic and school without a car.",
+  commute: "Do the trip to work at rush hour before you sign: the figure here assumes no traffic.",
+  internet: "Check which fibre or LTE networks reach the exact address; speeds vary street by street.",
+  hospital: "Note the nearest hospital and emergency service, and how long they take to reach.",
+  clinic: "Find the nearest public clinic and its hours.",
+  protests: "Ask about service-delivery protests and road closures on routes you will use.",
+  blue: "Ask neighbours how often the tap water is cut or not safe to drink; budget for a filter or tank if needed.",
+  "water-cuts": "Ask neighbours how often the water goes off, and for how long; consider a tank.",
+  flood: "Ask whether the home or street has flooded, and check the municipality's flood lines.",
+  pm25: "Ask about smoke from fires or industry nearby, especially in winter.",
+  gov: "Ask how quickly the municipality fixes water, power and road faults here.",
+  collection: "Ask how quickly the municipality fixes water, power and road faults here.",
+  cash: "Ask how quickly the municipality fixes water, power and road faults here.",
+  "piped-water": "Check that the home has piped water inside, and how reliable it is.",
+  matric: "Visit the schools you would use: area pass rates hide big differences between schools.",
+};
+
+export function questions(watch: Point[], n = 5): string[] {
+  const out: string[] = [];
+  for (const w of watch) {
+    const q = QUESTIONS[w.key];
+    if (q && !out.includes(q)) out.push(q);
+  }
+  const general = [
+    "Look at the exact street, not only the area: crime and services vary block by block.",
+    "Ask the seller or landlord for recent municipal bills, to check rates and service charges.",
+    "Visit on a weekday evening and on a weekend to hear what the area is like.",
+  ];
+  for (const g of general) if (out.length < n) out.push(g);
+  return out.slice(0, n);
+}
+
+// ---- locator map ------------------------------------------------------------------------------
+
+type Ring = [number, number][];
+interface Feature {
+  properties: { id: string; name: string };
+  geometry: { type: "Polygon"; coordinates: Ring[] } | { type: "MultiPolygon"; coordinates: Ring[][] };
+}
+let features: Feature[] | undefined;
+function areaFeatures(): Feature[] {
+  if (!features) {
+    const dir = join(process.cwd(), "public", "data");
+    features = (JSON.parse(readFileSync(join(dir, "areas.geojson"), "utf-8")) as { features: Feature[] })
+      .features;
+  }
+  return features;
+}
+const polys = (f: Feature): Ring[][] =>
+  f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+
+export interface MapShape {
+  id: string;
+  d: string;
+  self: boolean;
+  tone: "good" | "fair" | "poor" | "none";
+  label: { x: number; y: number; name: string } | null;
+  /** Projected size of the largest part, to rank labels. */
+  size: number;
+}
+export interface ReportMap {
+  w: number;
+  h: number;
+  shapes: MapShape[];
+  /** Scale bar: length in map units and its label. */
+  bar: { px: number; km: number };
+}
+
+/**
+ * The area and everything around it, shaded by violent crime. Equirectangular projection scaled by
+ * cos(latitude), which is accurate enough at this size.
+ */
+export function reportMap(s: Station, w = 360, h = 300): ReportMap | null {
+  const all = areaFeatures();
+  const me = all.find((f) => f.properties.id === s.id);
+  if (!me) return null;
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of polys(me))
+    for (const [x, y] of p[0]!) {
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+  const k = Math.cos((((y0 + y1) / 2) * Math.PI) / 180);
+  // Pad so the neighbours show: the area takes roughly the middle half of the frame.
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  let spanX = (x1 - x0) * k * 2.8;
+  let spanY = (y1 - y0) * 2.8;
+  if (spanX / spanY > w / h) spanY = (spanX * h) / w;
+  else spanX = (spanY * w) / h;
+  const scale = w / spanX;
+  const px = (x: number) => (w / 2 + (x - cx) * k * scale).toFixed(1);
+  const py = (y: number) => (h / 2 - (y - cy) * scale).toFixed(1);
+  const bx0 = cx - spanX / k / 2;
+  const bx1 = cx + spanX / k / 2;
+  const by0 = cy - spanY / 2;
+  const by1 = cy + spanY / 2;
+
+  const cards = getScorecards();
+  const neighbours = new Set(s.neighbours.map((n) => n.id));
+  const shapes: MapShape[] = [];
+  for (const f of all) {
+    const ps = polys(f);
+    const hit = ps.some((p) =>
+      p[0]!.some(([x, y]) => x >= bx0 - 0.3 && x <= bx1 + 0.3 && y >= by0 - 0.3 && y <= by1 + 0.3),
+    );
+    if (!hit) continue;
+    let inView = false;
+    const d = ps
+      .map((p) =>
+        p
+          .map((ring) => {
+            for (const [x, y] of ring) if (x >= bx0 && x <= bx1 && y >= by0 && y <= by1) inView = true;
+            return `M${ring.map(([x, y]) => `${px(x)},${py(y)}`).join("L")}Z`;
+          })
+          .join(""),
+      )
+      .join("");
+    // Polygons that wrap the frame without a vertex inside it still count when they hold its centre.
+    if (!inView && !ps.some((p) => inside([cx, cy], p[0]!))) continue;
+    const self = f.properties.id === s.id;
+    const v = cards.get(f.properties.id)?.violent;
+    const tone = v ? (v.tone === "good" ? "good" : v.tone === "poor" ? "poor" : "fair") : "none";
+    let label: MapShape["label"] = null;
+    const biggest = ps.reduce((a, b) => (ringArea(b[0]!) > ringArea(a[0]!) ? b : a));
+    const size = ringArea(biggest[0]!);
+    if (self || neighbours.has(f.properties.id)) {
+      const [lx, ly] = polylabel(biggest as [number, number][][]);
+      const X = Number(px(lx));
+      const Y = Number(py(ly));
+      if (X > 20 && X < w - 20 && Y > 10 && Y < h - 10) label = { x: X, y: Y, name: f.properties.name };
+    }
+    shapes.push({ id: f.properties.id, d, self, tone, label, size });
+  }
+  // Drop labels that would overlap one already placed: the area's own first, then larger areas.
+  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  for (const sh of [...shapes].sort((a, b) => Number(b.self) - Number(a.self) || b.size - a.size)) {
+    if (!sh.label) continue;
+    const half = (sh.label.name.length * (sh.self ? 7 : 4.6)) / 2;
+    const box = { x0: sh.label.x - half, x1: sh.label.x + half, y0: sh.label.y - 7, y1: sh.label.y + 7 };
+    if (placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) sh.label = null;
+    else placed.push(box);
+  }
+  // Draw the area itself last so its outline sits on top.
+  shapes.sort((a, b) => Number(a.self) - Number(b.self));
+
+  // A round scale bar about a fifth of the width.
+  const kmPerUnit = 111.32; // km per degree of latitude
+  const kmAcross = spanY * kmPerUnit * (w / h);
+  const target = kmAcross / 5;
+  const mag = 10 ** Math.floor(Math.log10(target));
+  const km = [1, 2, 5, 10].map((m) => m * mag).find((x) => x >= target * 0.6) ?? mag * 10;
+  return { w, h, shapes, bar: { px: (km / kmAcross) * w, km } };
+}
+
+function ringArea(r: Ring): number {
+  let a = 0;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j]![0] - r[i]![0]) * (r[j]![1] + r[i]![1]);
+  return Math.abs(a / 2);
+}
+
+function inside([x, y]: [number, number], r: Ring): boolean {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i]!;
+    const [xj, yj] = r[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}

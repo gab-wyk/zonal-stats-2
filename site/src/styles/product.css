@@ -561,7 +561,7 @@ h2[id] {
   max-width: 52rem;
 }
 
-/* ---- Area report (A4) ------------------------------------------------------- */
+/* ---- Area report: see report.css ---------------------------------------------- */
 .report-tools {
   display: flex;
   justify-content: space-between;
@@ -569,122 +569,6 @@ h2[id] {
   gap: 1rem;
   max-width: 210mm;
   margin: 0 auto 1rem;
-}
-.report-sheet {
-  max-width: 210mm;
-  margin: 0 auto;
-  padding: 14mm;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-}
-.report-sheet h1 {
-  font-size: 2rem;
-  margin: 0.75rem 0 0.15rem;
-}
-.report-sheet h2 {
-  font-size: 1.05rem;
-  margin: 0 0 0.5rem;
-}
-.report-sheet h3 {
-  font-size: 0.9rem;
-  margin: 0.75rem 0 0.35rem;
-}
-.report-sheet .verdict-line {
-  font-size: 1.05rem;
-}
-.report-sheet .score-detail {
-  font-size: 0.75rem;
-}
-.report-sheet .scorecard {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-.report-sheet .score {
-  padding: 0.55rem 0.7rem 0.7rem;
-}
-.report-sheet .score-word {
-  font-size: 1.1rem;
-}
-.report-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  border-bottom: 2px solid var(--accent);
-  padding-bottom: 0.4rem;
-}
-.report-brand {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.2rem;
-}
-.report-brand span {
-  color: var(--accent);
-}
-.report-brand small {
-  font-weight: 500;
-  color: var(--ink-2);
-  margin-left: 0.4rem;
-  font-size: 0.85rem;
-}
-.report-cols {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 1.25rem;
-  margin-top: 1rem;
-}
-.report-cols table {
-  font-size: 0.82rem;
-}
-.report-cols .facts {
-  font-size: 0.85rem;
-}
-.spark {
-  margin: 0.75rem 0 0;
-  color: var(--accent);
-}
-.spark svg {
-  width: 100%;
-  height: auto;
-}
-.report-amen {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.2rem 1.25rem;
-  font-size: 0.82rem;
-}
-.report-amen li {
-  display: flex;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--grid);
-}
-.report-facts th {
-  font-weight: 500;
-  color: var(--ink-2);
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 0.82rem;
-}
-.report-foot {
-  margin-top: 1rem;
-  border-top: 1px solid var(--border);
-  padding-top: 0.5rem;
-  font-size: 0.72rem;
-}
-.report-foot p {
-  margin: 0 0 0.25rem;
-}
-@media (max-width: 700px) {
-  .report-cols,
-  .report-sheet .scorecard {
-    grid-template-columns: 1fr;
-  }
-  .report-sheet {
-    padding: 1rem;
-  }
 }
 
 @media print {
@@ -714,19 +598,6 @@ h2[id] {
   main {
     padding: 0 !important;
     max-width: none;
-  }
-  .report-sheet {
-    border: 0;
-    box-shadow: none;
-    max-width: none;
-    width: 210mm;
-    min-height: 297mm;
-  }
-  .report-sheet .scorecard {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .report-cols {
-    grid-template-columns: 1.2fr 1fr;
   }
   * {
     -webkit-print-color-adjust: exact;
