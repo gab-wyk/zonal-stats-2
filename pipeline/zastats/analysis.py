@@ -917,10 +917,11 @@ def findings(
     for c in a["clusters"]:
         k = c["key"]
         label = SHORT[k].lower()
+        art = "an" if label[:1] in "aeiou" else "a"
         text = {
-            "hot": f"{name} sits in a {label} hotspot: it and the areas around it all have high {label} rates.",
+            "hot": f"{name} sits in {art} {label} hotspot: it and the areas around it all have high {label} rates.",
             "cold": f"{name} sits in a cluster of low {label} rates, together with the areas around it.",
-            "high-outlier": f"{name} is a {label} outlier: its rate is high while the areas around it are low.",
+            "high-outlier": f"{name} is {art} {label} outlier: its rate is high while the areas around it are low.",
             "low-outlier": f"{name} has low {label} rates although the areas around it are high.",
         }.get(c["type"])
         if text:

@@ -25,7 +25,7 @@ const { id, name, lat, lon, pinColors, pinLabels } = Astro.props;
 const opts = JSON.stringify({ id, lat, lon, pinColors, pinLabels });
 ---
 
-<section class="zmap zmap-profile" aria-label={`Map of ${name}`} data-opts={opts}>
+<div class="zmap zmap-profile" data-opts={opts}>
   <div class="zmap-stage">
     <div
       id="area-map"
@@ -46,7 +46,7 @@ const opts = JSON.stringify({ id, lat, lon, pinColors, pinLabels });
         <option value="pop">Where people live</option>
         <option value="ntl">Light at night</option>
       </select>
-      <p class="zmap-blurb" data-blurb>
+      <p class="zmap-blurb" data-blurb aria-live="polite">
         {SHADE_BLURB}
       </p>
       <div data-legend></div>
@@ -114,7 +114,7 @@ const opts = JSON.stringify({ id, lat, lon, pinColors, pinLabels });
     </div>
     <div class="zmap-tip" data-tip hidden aria-hidden="true"></div>
   </div>
-</section>
+</div>
 
 <script>
   import { lazyProfile, type ProfileOptions } from "../scripts/areamap";

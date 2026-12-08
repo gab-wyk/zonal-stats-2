@@ -31,6 +31,8 @@ Chart.register(
   ScatterController,
   Tooltip,
 );
+Chart.defaults.font.family = '"Libre Franklin", "Helvetica Neue", Arial, sans-serif';
+Chart.defaults.color = "#4f4b43";
 
 const nf = new Intl.NumberFormat("en-ZA");
 
@@ -138,7 +140,18 @@ export function scatterChart(
     title: { display: true, text: title, color: ink2 },
     grid: { color: grid },
     border: { display: false },
-    ticks: { color: ink2, callback: (v: string | number) => nf.format(Number(v)) },
+    // Label only the powers of ten, so log axes don't stack labels on top of each other.
+    ticks: {
+      color: ink2,
+      maxRotation: 0,
+      autoSkip: false,
+      callback: (v: string | number) => {
+        const n = Number(v);
+        if (!(n > 0)) return "";
+        const m = n / 10 ** Math.floor(Math.log10(n) + 1e-9);
+        return Math.abs(m - 1) < 1e-6 ? nf.format(n) : "";
+      },
+    },
   });
   return new Chart(canvas, {
     type: "scatter",

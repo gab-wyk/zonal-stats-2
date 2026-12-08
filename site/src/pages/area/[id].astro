@@ -130,7 +130,16 @@ const alt = (ids: string[]) =>
     ? []
     : ids
         .map((id) => ({ id, v: safety(id), row: indexById.get(id), c: cards.get(id) }))
-        .filter((x) => x.v !== null && x.row && x.c && x.v < mine - 5)
+        // Lower overall, and no worse on either kind of crime, so the list never contradicts its heading.
+        .filter(
+          (x) =>
+            x.v !== null &&
+            x.row &&
+            x.c &&
+            x.v < mine - 5 &&
+            x.c.violent!.pct <= card.violent!.pct &&
+            x.c.property!.pct <= card.property!.pct,
+        )
         .sort((a, b) => a.v! - b.v!)
         .slice(0, 4);
 const saferPeers = alt((s.analysis?.peers?.areas ?? []).map((p) => p.id));
@@ -362,7 +371,7 @@ const jsonLd = {
       <ul class="key-nums">
         {safetyNums.map((k) => (
           <li>
-            <b class="num">{k.value}</b>
+            <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(k.value) }]}>{k.value}</b>
             <span>{k.label}</span>
           </li>
         ))}
@@ -683,7 +692,7 @@ const jsonLd = {
       <ul class="key-nums">
         {livingNums.map((k) => (
           <li>
-            <b class="num">{k.value}</b>
+            <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(k.value) }]}>{k.value}</b>
             <span>{k.label}</span>
           </li>
         ))}
@@ -810,7 +819,7 @@ const jsonLd = {
         <ul class="key-nums">
           {envNums.map((k) => (
             <li>
-              <b class="num">{k.value}</b>
+              <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(k.value) }]}>{k.value}</b>
               <span>{k.label}</span>
             </li>
           ))}
@@ -833,7 +842,7 @@ const jsonLd = {
         <ul class="key-nums">
           {svcNums.map((k) => (
             <li>
-              <b class="num">{k.value}</b>
+              <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(k.value) }]}>{k.value}</b>
               <span>{k.label}</span>
             </li>
           ))}
@@ -855,7 +864,7 @@ const jsonLd = {
       <ul class="key-nums">
         {councilNums.map((k) => (
           <li>
-            <b class="num">{k.value}</b>
+            <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(k.value) }]}>{k.value}</b>
             <span>{k.label}</span>
           </li>
         ))}

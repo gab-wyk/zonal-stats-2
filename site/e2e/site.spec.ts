@@ -151,7 +151,9 @@ test("area page shows a plain summary, safer alternatives and an embeddable scor
   await page.goto("./area/sea-point/");
   await expect(page.locator(".rating")).toHaveCount(5);
   await expect(page.getByText(/The biggest problem is theft from cars/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Like Sea Point, with less crime" })).toBeVisible();
+  // Sea Point has no neighbour or peer that is lower on both kinds of crime; Sandton does.
+  await page.goto("./area/sandton/");
+  await expect(page.getByRole("heading", { name: "Like Sandton, with less crime" })).toBeVisible();
   await page.goto("./area/sea-point/embed/");
   await expect(page.getByRole("link", { name: /Full profile on za-stats/ })).toBeVisible();
 });

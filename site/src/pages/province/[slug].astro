@@ -60,9 +60,9 @@ const districts = [...new Set(rows.map((r) => r.district))].sort();
                 </div>
               )}
             </td>
-            <td class="small muted">{r.district}</td>
+            <td class="small muted">{r.district.replace(/ District$/, "")}</td>
             <td>
-              <TierBadge tier={r.tier} score={r.score} />
+              <TierBadge tier={r.tier} />
             </td>
             <td class="r num">{num(r.total)}</td>
             <td class="r">

@@ -13,12 +13,12 @@ const description =
 <Base title="For estate agents" description={description}>
   <section class="hero hero-small">
     <p class="eyebrow">For estate agents and property professionals</p>
-    <h1>Answer "is it safe?" before the buyer asks</h1>
+    <h1>Answer “is it safe?” before the buyer asks</h1>
     <p class="lede">
       Every buyer and tenant asks about crime, schools and shops. Give them an honest, sourced answer for any
       of South Africa's {num(meta.station_count)} areas, on one page with your name on it.
     </p>
-    <p>
+    <p class="btn-row">
       <a class="btn primary" href="#waitlist">
         Join the Pro waitlist
       </a>{" "}
@@ -68,8 +68,9 @@ const description =
       </a>
     </div>
     <div class="card plan plan-pro">
-      <p class="plan-flag">Coming soon</p>
-      <h3>Pro</h3>
+      <h3>
+        Pro <span class="plan-flag">Coming soon</span>
+      </h3>
       <p class="price">
         R249 <small>a month per agent</small>
       </p>
@@ -96,7 +97,7 @@ const description =
       </a>
     </div>
   </div>
-  <p class="small muted">
+  <p class="small muted plan-note">
     Prices exclude VAT. Pro is not available yet; joining the waitlist commits you to nothing.
   </p>
 

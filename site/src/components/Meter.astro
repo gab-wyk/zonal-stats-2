@@ -1,0 +1,21 @@
+---
+/**
+ * The one rating mark used everywhere: five flat segments, one lit. For good/bad
+ * readings the lit segment is further right the better the area does; for neutral
+ * readings (night-time activity) it is simply low to high.
+ */
+interface Props {
+  /** 0-4, which fifth. */
+  level: number;
+  tone?: string;
+  label: string;
+}
+const { level, tone = "fair", label } = Astro.props;
+const at = Math.max(0, Math.min(4, Math.round(level)));
+---
+
+<span class:list={["meter", `tone-${tone}`]} role="img" aria-label={label}>
+  {[0, 1, 2, 3, 4].map((i) => (
+    <i class:list={{ on: i === at }} />
+  ))}
+</span>
