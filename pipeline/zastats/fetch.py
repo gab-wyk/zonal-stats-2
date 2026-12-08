@@ -20,6 +20,7 @@ import functools
 import re
 import ssl
 import tempfile
+import warnings
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -78,6 +79,9 @@ def _load_certs(data: bytes) -> list[x509.Certificate]:
     try:
         return [x509.load_der_x509_certificate(data)]
     except ValueError:
+        pass
+    with warnings.catch_warnings():  # Sectigo's .p7c is BER, not strict DER; cryptography reads it with a warning
+        warnings.simplefilter("ignore", UserWarning)
         return pkcs7.load_der_pkcs7_certificates(data)
 
 
