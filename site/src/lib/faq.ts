@@ -3,6 +3,8 @@ import { num } from "./format";
 import type { Scorecard } from "./scores";
 import type { AreaMeta, Station } from "./types";
 import { aroundText, schoolSummary } from "./extras";
+import { validCollection } from "./living";
+import { crimeShare } from "./scale";
 
 export interface Qa {
   q: string;
@@ -17,20 +19,30 @@ export function areaFaq(
   c: Scorecard,
   placeNames: string[],
   latestYear: string,
-  areaCount: number,
+  _areaCount: number,
   areaMeta: AreaMeta | null = null,
 ): Qa[] {
   const out: Qa[] = [];
 
-  if (c.violent || c.property) {
+  if (c.status.status === "no_data") {
+    out.push({
+      q: `Is ${s.name} safe?`,
+      a: `SAPS publishes no crime figures for ${s.name}, so we can't say. The station's figures are blank or zero every year, which usually means it was merged with a neighbouring station or renamed. Ask the local community policing forum, and check the streets you care about in person.`,
+    });
+  } else if (c.status.status === "too_small") {
+    out.push({
+      q: `Is ${s.name} safe?`,
+      a: `Too few people live in ${s.name} to rate crime per resident fairly: one or two cases would swing any rate. The area page lists the cases SAPS recorded. Check the streets you care about in person.`,
+    });
+  } else if (c.violent || c.property) {
     const bits: string[] = [];
     if (c.violent)
       bits.push(
-        `Violent crime (murder, rape, serious assault, armed robbery and carjacking) is ${c.violent.word.toLowerCase()} for South Africa: per resident, lower than in ${Math.min(99, 100 - c.violent.pct)}% of the country's ${num(areaCount)} areas.`,
+        `Violent crime (murder, rape, serious assault, armed robbery and carjacking) is ${c.violent.word.toLowerCase()} for South Africa: per resident, ${crimeShare(c.violent.pct).toLowerCase()} of the country's rated areas.`,
       );
     if (c.property)
       bits.push(
-        `Home burglary and theft from cars are ${c.property.word.toLowerCase()}: lower than in ${Math.min(99, 100 - c.property.pct)}% of areas.`,
+        `Recorded home burglary and theft from cars are ${c.property.word.toLowerCase()}: ${crimeShare(c.property.pct).toLowerCase()}.`,
       );
     if (c.direction) bits.push(c.direction.detail);
     if (c.visitorCaveat)
@@ -44,21 +56,18 @@ export function areaFaq(
   }
 
   const life: string[] = [];
-  if (s.area?.population)
+  const pop = s.area?.population;
+  if (pop)
     life.push(
-      `About ${num(Math.round(s.area.population / 100) * 100)} people live in the ${s.name} area${s.area.density ? ` (${num(s.area.density)} per km²)` : ""}.`,
-    );
-  if (c.lively)
-    life.push(
-      `It is ${c.lively.word.toLowerCase()} at night: ${c.lively.detail.charAt(0).toLowerCase()}${c.lively.detail.slice(1)}`,
+      `About ${num(pop < 1000 ? Math.max(10, Math.round(pop / 10) * 10) : Math.round(pop / 100) * 100)} people live in the ${s.name} area${s.area?.density ? ` (${num(s.area.density)} per km²)` : ""}.`,
     );
   if (c.convenience && s.amenities) {
     const get = (k: string) => s.amenities?.counts.find((x) => x.key === k);
-    const sch = get("schools");
     const food = get("food");
     const health = get("health");
+    const transport = get("transport");
     life.push(
-      `Everyday amenities are ${c.convenience.word.toLowerCase()}: OpenStreetMap shows ${num((sch?.in_area ?? 0) + (sch?.near ?? 0))} schools, ${num((food?.in_area ?? 0) + (food?.near ?? 0))} food shops and ${num((health?.in_area ?? 0) + (health?.near ?? 0))} clinics or hospitals in and around it.`,
+      `Everyday places are ${c.convenience.word.toLowerCase()} for South Africa: OpenStreetMap shows ${num((food?.in_area ?? 0) + (food?.near ?? 0))} food shops, ${num((health?.in_area ?? 0) + (health?.near ?? 0))} clinics or hospitals and ${num((transport?.in_area ?? 0) + (transport?.near ?? 0))} transport stops in and around it.`,
     );
   }
   if (life.length) out.push({ q: `What is it like to live in ${s.name}?`, a: life.join(" ") });
@@ -99,9 +108,10 @@ export function areaFaq(
     if (s.municipality?.name) bits.push(`${s.name} falls under ${s.municipality.name}.`);
     if (audit) bits.push(`Its ${audit.year} audit by the Auditor-General: ${audit.label.toLowerCase()}.`);
     const fin = s.municipality?.finance;
-    if (fin?.collection_rate !== null && fin?.collection_rate !== undefined)
+    const collected = validCollection(fin);
+    if (collected !== null)
       bits.push(
-        `In ${fin.year} it collected ${num(Math.min(fin.collection_rate, 150), 0)}% of what it billed for rates and services${fin.cash_months !== null ? ` and held ${num(fin.cash_months, 1)} months of cash` : ""}.`,
+        `In ${fin!.year} it collected ${num(collected, 0)}% of what it billed for rates and services${fin!.cash_months !== null ? ` and held ${num(fin!.cash_months, 1)} months of cash` : ""}.`,
       );
     const water = s.municipality?.services?.find((v) => v.key === "piped_water");
     const power = s.municipality?.services?.find((v) => v.key === "electricity");

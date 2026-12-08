@@ -12,11 +12,11 @@ export function num(value: number | null | undefined, digits = 0): string {
     : nf.format(Math.round(value));
 }
 
-/** 0.1234 -> "+12.3%"; null -> "–". */
+/** 0.1234 -> "+12,3%" (South African decimal comma, like every other number on the site); null -> "–". */
 export function pct(change: number | null | undefined, digits = 1): string {
   if (change === null || change === undefined || !Number.isFinite(change)) return "–";
-  const v = (change * 100).toFixed(digits);
-  return `${change > 0 ? "+" : change < 0 ? "−" : ""}${v.replace("-", "")}%`;
+  const v = num(Math.abs(change * 100), digits);
+  return `${change > 0 ? "+" : change < 0 ? "−" : ""}${v}%`;
 }
 
 export type Direction = "up" | "down" | "flat" | "none";

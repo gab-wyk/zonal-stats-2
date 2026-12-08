@@ -1,12 +1,12 @@
 ---
 import Base from "../layouts/Base.astro";
-import { categoryLabel, getMeta } from "../lib/data";
+import { getMeta } from "../lib/data";
 import { monthRange, num } from "../lib/format";
 import { url } from "../lib/paths";
+import { MIN_RANKED_RESIDENTS, MIN_RATED_RESIDENTS, MIN_RATED_SCHOOLS } from "../lib/scale";
+import { VIOLENT_WEIGHTS } from "../lib/scores";
 
 const meta = getMeta();
-const weights = Object.entries(meta.model.weights);
-const tiers = meta.model.tiers;
 const partial = meta.partial;
 const saps = meta.sources.filter((s) => s.id.startsWith("saps-"));
 const v1 = meta.sources.find((s) => s.id === "v1-seed");
@@ -37,7 +37,7 @@ const jsonLd = {
 
 <Base
   title="Sources and methods"
-  description="Where za-stats gets its data (SAPS, Stats SA, DBE, IEC, OpenStreetMap, MindEarth, Municipal Money) and how rates, models, trends, hotspots and safety tiers are computed."
+  description="Where za-stats gets its data (SAPS, Stats SA, DBE, IEC, OpenStreetMap, MindEarth, Municipal Money) and how ratings, rates, models, trends and hotspots are computed."
   jsonLd={jsonLd}
 >
   <article style="max-width:46rem">
@@ -75,18 +75,19 @@ const jsonLd = {
       </p>
     )}
 
-    <h2 id="scorecard">How the scorecard works</h2>
+    <h2 id="scorecard">How the ratings work</h2>
     <p>
-      Every area page opens with six readings. Each one is a <strong>percentile</strong>: where the area sits
-      among all {num(meta.station_count)} areas, so "Low" always means "lower than most of South Africa",
-      never a judgement that an area is safe or unsafe. There is deliberately no single overall score: what
-      matters differs from person to person, so the <a href={url("finder/")}>area finder</a> lets you weigh
-      the readings yourself.
+      Every area page opens with five ratings. Search, compare, the province lists, the finder and the
+      printable report use the same five, in the same words; there is no other safety scale on the site.
+      Crime, schools and shops are <strong>percentiles</strong>: where the area sits among South Africa's
+      rated areas, so "Low" means "lower than most of South Africa", never a judgement that an area is safe or
+      unsafe. The council rating is a category. There is no single overall score: what matters differs from
+      person to person, so the <a href={url("finder/")}>area finder</a> lets you weigh the ratings yourself.
     </p>
     <table>
       <thead>
         <tr>
-          <th>Reading</th>
+          <th>Rating</th>
           <th>What goes in</th>
           <th>Words</th>
         </tr>
@@ -95,97 +96,92 @@ const jsonLd = {
         <tr>
           <td>Violent crime</td>
           <td>
-            Murder, rape, serious assault, armed robbery and carjacking per resident, each smoothed for small
-            populations (empirical Bayes), averaged and ranked against every area
+            Murder, rape, armed robbery, serious assault and carjacking per resident, each smoothed for small
+            populations (empirical Bayes) and divided by the national rate, then combined with fixed weights:
+            murder {VIOLENT_WEIGHTS["murder"]}, rape {VIOLENT_WEIGHTS["rape"]}, armed robbery{" "}
+            {VIOLENT_WEIGHTS["robbery-aggravating"]}, serious assault and carjacking 1. The combined figure is
+            ranked against every rated area
           </td>
           <td>Very low (best fifth) · Low · Average · High · Very high (worst fifth)</td>
         </tr>
         <tr>
-          <td>Burglary and car crime</td>
-          <td>Home burglary and theft from cars per resident, same method</td>
+          <td>Break-ins and car crime</td>
+          <td>
+            Home burglary and theft from cars per resident, same method, equal weights. These are crimes
+            reported to the police: where few homes are insured, many go unreported, so a low figure can mean
+            under-reporting rather than safety
+          </td>
           <td>Same fifths</td>
         </tr>
         <tr>
-          <td>Crime trend</td>
+          <td>Schools</td>
           <td>
-            The tested ten-year trend in serious crime (Theil–Sen slope, Mann–Kendall test) and whether the
-            last 12 months moved more than normal ups and downs
+            The combined matric pass rate of the area's schools, ranked against other areas. Rated only where
+            at least {MIN_RATED_SCHOOLS} schools wrote matric; otherwise "Too few to rate"
           </td>
-          <td>Improving · Steady · Worsening; "lately" when only the last year moved</td>
+          <td>Low · Below average · Average · Good · Very good</td>
         </tr>
         <tr>
-          <td>Everyday amenities</td>
+          <td>Shops and services</td>
           <td>
-            Schools, clinics, pharmacies, food shops, transport stops, parks and libraries mapped in
-            OpenStreetMap in and around the area, on a log scale so a hundred bus stops can't outweigh having
-            no clinic
+            Clinics, pharmacies, food shops, transport stops, parks and libraries mapped in OpenStreetMap in
+            and around the area, on a log scale so a hundred bus stops can't outweigh having no clinic.
+            Schools are not counted here: they have their own rating
           </td>
           <td>Sparse · Limited · Fair · Good · Excellent</td>
         </tr>
         <tr>
-          <td>Night-time activity</td>
-          <td>Satellite night-light within 5 km of the area's main centre (MindEarth SUPR-NTL)</td>
-          <td>Very quiet to Very busy; neither is good or bad</td>
-        </tr>
-        <tr>
-          <td>Municipal finances</td>
-          <td>The municipality's latest Auditor-General outcome</td>
-          <td>Clean audit · Sound, with findings · Qualified · Failed · Accounts late</td>
+          <td>Council</td>
+          <td>
+            The municipality's latest Auditor-General outcome. In the metros, where Stats SA's household
+            survey measures it, a sound audit is marked down when one household in five or more had its water
+            cut for two days or more
+          </td>
+          <td>Clean audit · Sound, with findings · Qualified · Failed · Accounts late (a category)</td>
         </tr>
       </tbody>
     </table>
     <p>
-      Under each reading, the same figure is also given within the area's own city (for the eight metros) or
-      province, so an area can be "average" nationally but among the better ones locally. Busy centres with
-      many visitors and few residents carry a note: per-resident figures overstate the risk to the people who
-      live there.
+      The area page and the report also give the <strong>crime trend</strong>, a category: the tested ten-year
+      trend in recorded serious crime (Theil–Sen slope, Mann–Kendall test), and whether the latest 12 months
+      moved more than normal ups and downs. Each statement names its window. Under the crime and shops
+      ratings, the same figure is given within the area's own city (for the eight metros) or province.
     </p>
+
+    <h2 id="not-rated">Areas that are not rated</h2>
+    <ul>
+      <li>
+        <strong>Fewer than {num(MIN_RATED_RESIDENTS)} residents.</strong> One or two cases would swing any
+        rate per resident, so these areas get no ratings and no verdict, only the counts SAPS recorded.
+      </li>
+      <li>
+        <strong>No SAPS figures.</strong> Some stations report nothing, or zero every year, usually because
+        they were merged or renamed. Their pages say so and point to the neighbouring station that probably
+        records their crime. We never show missing figures as zero crime.
+      </li>
+      <li>
+        <strong>Business districts, harbours and airports.</strong> Far more people work, shop or travel
+        through them than live in them, so crime per resident reads high. Their pages carry a note, and they
+        are left out of rankings and the finder. Rankings and the finder also leave out areas with fewer than{" "}
+        {num(MIN_RANKED_RESIDENTS)} residents.
+      </li>
+      <li>
+        <strong>Areas that take in a whole town centre and many suburbs</strong> carry a note too: one figure
+        covers very different streets.
+      </li>
+    </ul>
     <div class="callout">
-      <strong>Free, and nothing sold.</strong> za-stats needs no account, shows no data behind a paywall, and
-      never sells or shares anything about its visitors. Saved areas stay in your own browser.
+      <strong>Free for home-seekers.</strong> za-stats needs no account and shows no ads, and every area page
+      and report is free. Estate agents will be able to pay for reports with their own branding. We never sell
+      or share anything about visitors; saved areas stay in your own browser.
     </div>
 
-    <h2>Risk score and tiers</h2>
-    <p>Each area gets a severity-weighted count of crimes recorded in {meta.latest_year}:</p>
-    <div class="card num" style="font-family:ui-monospace,monospace;font-size:.9rem">
-      score ={" "}
-      {weights.map(([k, w], i) => (
-        <span>
-          {i > 0 && " + "}
-          {w}×{categoryLabel(k).toLowerCase()}
-        </span>
-      ))}
-    </div>
-    <p style="margin-top:1rem">
-      That count is divided by the area's residents and smoothed for small populations (empirical Bayes, see
-      below). The <strong>risk score</strong> (0 to 100) is the share of areas with a lower smoothed rate per
-      resident. Tiers are the score's fifths, so each holds about one area in five:
+    <h2>Municipal and metro figures</h2>
+    <p>
+      Census 2022 did not publish household services below municipal level, and Stats SA's household survey
+      only covers metros and provinces. Those figures describe the whole council, so area pages label them
+      with the council's name and compare them with other councils, not with other areas.
     </p>
-    <table>
-      <thead>
-        <tr>
-          <th>Tier</th>
-          <th class="r">Score</th>
-        </tr>
-      </thead>
-      <tbody>
-        {tiers.map((t, i) => (
-          <tr>
-            <td>
-              <span class={`tier tier-${t.key}`}>{t.label}</span>
-            </td>
-            <td class="r num">
-              {t.min}–{tiers[i + 1] ? tiers[i + 1]!.min - 1 : 100}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    <div class="callout">
-      <strong>Residents are not everyone who is there.</strong> City centres, malls and highway stops draw
-      many visitors, so crime per resident runs high there. The analysis below shows how far each area is from
-      what its night-time activity and amenities would predict, which takes much of that into account.
-    </div>
 
     <h2 id="analysis">How the analysis works</h2>
     <p>
@@ -200,8 +196,9 @@ const jsonLd = {
         Crimes per 100,000 residents, from Census 2022 counted for each area. The 95% range is an exact
         Poisson interval: the spread that chance alone would give. Small populations make rates jumpy, so
         rankings use <em>empirical Bayes</em> rates (Marshall's method): each rate is pulled towards the
-        national rate in proportion to how little evidence its population provides. A village with 3 murders
-        among 2,000 people does not outrank a township with 200 among 80,000 on luck alone.
+        national rate in proportion to how little evidence its population provides. A village with 1 murder
+        among 500 people (200 per 100 000) does not outrank a township with 150 among 80 000 (188 per 100 000)
+        on luck alone.
       </dd>
       <dt>Actual against expected</dt>
       <dd>
@@ -209,9 +206,9 @@ const jsonLd = {
         population density, night-time light, lit land near the area's main centre, mapped amenities per
         resident and the province. The model gives each area an expected count, and its actual count is placed
         in the model's predictive distribution. "Well above expected" means a count the model would see less
-        than one time in ten for an area like this. What is left over points to things the data does not
-        measure: policing, gangs, local economy, history. Model coefficients and fit are on the{" "}
-        <a href={url("analysis/")}>national analysis page</a>.
+        than one time in ten for an area like this. The model leaves out income and unemployment, so a gap
+        between actual and expected says only that something it doesn't measure is different, not what. Model
+        coefficients and fit are on the <a href={url("analysis/")}>national analysis page</a>.
       </dd>
       <dt>Similar areas</dt>
       <dd>
@@ -313,8 +310,10 @@ const jsonLd = {
         whose coordinates fall inside the area's outline, with its sector, phase, fee status and learner
         count. Matric results are the school's own figures from the DBE's National Senior Certificate school
         performance report. The area's pass rate is all its passes over all its candidates; areas with fewer
-        than 50 candidates are not ranked. A pass rate counts passes, not marks, and schools that hold weaker
-        learners back in grade 11 can look better than they are.
+        than 50 candidates or fewer than {MIN_RATED_SCHOOLS} matric schools are not rated. Independent schools
+        that write the IEB exams are not in the DBE report, and many children go to school outside their own
+        area. A pass rate counts passes, not marks, and schools that hold weaker learners back in grade 11 can
+        look better than they are.
       </li>
       <li>
         <strong>Services.</strong> The share of households in the municipality with piped water, a flush
@@ -352,8 +351,9 @@ const jsonLd = {
         area's water (its own municipality, or the district), and of each supply system.
       </li>
       <li>
-        <strong>What residents say.</strong> Stats SA's General Household Survey, published for each metro and
-        province only: areas in a metro get the metro's figures, others their province's.
+        <strong>Household survey.</strong> Stats SA's General Household Survey, published for each metro and
+        province only: areas in a metro show the metro's figures, others their province's, labelled with its
+        name.
       </li>
       <li>
         <strong>Air, flood and climate.</strong> Averages over the area's outline of satellite PM2.5 (about 1
@@ -406,7 +406,7 @@ const jsonLd = {
       </li>
       <li>
         Tap water: Department of Water and Sanitation, 2023 Blue Drop report (via the Internet Archive).
-        24-hour clinics: National Department of Health. What residents say: Statistics South Africa, General
+        24-hour clinics: National Department of Health. Household survey: Statistics South Africa, General
         Household Survey selected development indicators for provinces (P0318.2) and metros (P0318.3).
       </li>
       <li>

@@ -3,7 +3,7 @@ import Base from "../../layouts/Base.astro";
 import RankList from "../../components/RankList.astro";
 import { getMeta } from "../../lib/data";
 import { num } from "../../lib/format";
-import { groups, MIN_RESIDENTS, rankLists } from "../../lib/rankings";
+import { groups, MIN_RESIDENTS, rankLists, rankPool } from "../../lib/rankings";
 import { url } from "../../lib/paths";
 
 export function getStaticPaths() {
@@ -13,9 +13,10 @@ export function getStaticPaths() {
 const { slug } = Astro.params as { slug: string };
 const g = groups().find((x) => x.slug === slug)!;
 const lists = rankLists(g.ids);
+const pool = rankPool(g.ids).length;
 const meta = getMeta();
-const title = `Safest and best-served areas in ${g.name}, ${meta.latest_year}`;
-const description = `Ranked: the ${g.name} areas with the lowest violent crime, lowest burglary and car crime, most improved and best served, from SAPS ${meta.latest_year} figures per resident.`;
+const title = `${g.name} areas ranked: violent crime, schools and amenities, ${meta.latest_year}`;
+const description = `The ${g.name} areas with the lowest violent crime per resident, the clearest fall in crime and the most everyday places nearby, from SAPS ${meta.latest_year} figures and public data.`;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "ItemList",
@@ -32,11 +33,12 @@ const jsonLd = {
   <nav aria-label="Breadcrumb" class="small muted crumbs">
     <a href={url("rankings/")}>Rankings</a> › {g.name}
   </nav>
-  <h1>Best areas in {g.name}</h1>
+  <h1>{g.name}: areas ranked</h1>
   <p class="lede">
-    {num(g.ids.length)} areas, ranked on crime per resident ({meta.latest_year}), ten-year trend and everyday
-    amenities. Areas with fewer than {num(MIN_RESIDENTS)} residents, such as business districts, are left out:
-    visitors would skew their figures.
+    {num(pool)} of {g.name}'s {num(g.ids.length)} areas, ranked on crime per resident ({meta.latest_year}),
+    the ten-year trend and everyday places nearby. Left out: business districts, harbours and airports, where
+    visitors far outnumber residents, areas with fewer than {num(MIN_RESIDENTS)} residents, and areas SAPS
+    publishes no figures for.
   </p>
   <div class="grid grid-2">
     {lists.map((l) => (
@@ -44,7 +46,7 @@ const jsonLd = {
     ))}
   </div>
   <p class="small muted" style="margin-top:2rem">
-    "Lower than X% of SA" compares the area with all {num(meta.station_count)} areas in South Africa.{" "}
+    "Lower than in X% of SA" compares the area with every rated area in South Africa.{" "}
     <a href={url("about/")}>How the numbers work</a>.
   </p>
 </Base>

@@ -132,7 +132,7 @@ test("saving an area puts it on the home page", async ({ page }) => {
 
 test("rankings and agents pages render", async ({ page }) => {
   await page.goto("./rankings/cape-town/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Best areas in Cape Town");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cape Town: areas ranked");
   await expect(page.getByRole("heading", { name: "Lowest violent crime" })).toBeVisible();
   await page.goto("./agents/");
   await expect(page.getByRole("heading", { name: "Pricing" })).toBeVisible();
@@ -143,17 +143,19 @@ test("area finder ranks areas for a preset and keeps it in the URL", async ({ pa
   await page.getByRole("button", { name: "Families" }).click();
   await page.getByLabel("Where").selectOption({ label: "Cape Town" });
   await expect(page).toHaveURL(/for=families/);
-  await expect(page.getByRole("status")).toContainText("out of 64 areas");
+  await expect(page.getByRole("status")).toContainText(/out of \d+ areas/);
   await expect(page.locator("#finder-results li").first()).toContainText("% match");
 });
 
 test("area page shows a plain summary, safer alternatives and an embeddable scorecard", async ({ page }) => {
   await page.goto("./area/sea-point/");
   await expect(page.locator(".rating")).toHaveCount(5);
-  await expect(page.getByText(/The biggest problem is theft from cars/)).toBeVisible();
-  // Sea Point has no neighbour or peer that is lower on both kinds of crime; Sandton does.
-  await page.goto("./area/sandton/");
-  await expect(page.getByRole("heading", { name: "Like Sandton, with less crime" })).toBeVisible();
+  await expect(
+    page.getByText(/The biggest problem is theft from cars: [\d\s]+ per 100 000 residents/),
+  ).toBeVisible();
+  // Sea Point has no neighbour or peer that is lower on both kinds of crime; Randburg does.
+  await page.goto("./area/randburg/");
+  await expect(page.getByRole("heading", { name: "Like Randburg, with less crime" })).toBeVisible();
   await page.goto("./area/sea-point/embed/");
   await expect(page.getByRole("link", { name: /Full profile on za-stats/ })).toBeVisible();
 });
@@ -171,6 +173,43 @@ test("area page shows schools, getting around and council services", async ({ pa
   await expect(page.locator("#services").getByText("Bills collected")).toBeVisible();
   await page.getByText("What are the schools like in Sea Point?").click();
   await expect(page.getByText(/Highest matric pass rates/)).toBeVisible();
+});
+
+test("an area SAPS publishes nothing for gets no safety rating and points to its neighbour", async ({
+  page,
+}) => {
+  await page.goto("./area/weza/");
+  await expect(page.locator(".area-verdict")).toContainText("SAPS publishes no crime figures for Weza");
+  await expect(page.getByText(/Crime here is probably recorded at/).first()).toBeVisible();
+  await expect(page.locator(".rb")).toHaveCount(0);
+});
+
+test("search finds every Soweto area and shows the area page's words", async ({ page }) => {
+  await page.goto("./");
+  await page.getByLabel("Suburb, town or address").fill("Soweto");
+  await expect(page.locator(".result-group")).toContainText("Soweto is covered by");
+  await expect(page.getByRole("link", { name: /Moroka/ })).toBeVisible();
+  await expect(page.locator(".result").first()).toContainText(
+    /Violent crime (very low|low|average|high|very high)/,
+  );
+  await expect(page.locator(".results")).not.toContainText(/Critical|Elevated|Moderate/);
+});
+
+test("compare shows the ratings side by side, with residents and rates per resident", async ({ page }) => {
+  await page.goto("./compare/?ids=sea-point,moroka");
+  await expect(page.getByRole("rowheader", { name: "Residents (Census 2022)" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Violent crime" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Murder" })).toBeVisible();
+  await expect(page.locator("#out")).not.toContainText(/National rank|Overall crime level/);
+});
+
+test("the finder asks where first and says when its data fails", async ({ page }) => {
+  await page.goto("./finder/");
+  await expect(page.getByRole("status")).toContainText("Choose a city or province");
+  await expect(page.locator("#finder-results li")).toHaveCount(0);
+  await page.route(/finder-data\.json/, (route) => route.abort());
+  await page.goto("./finder/?in=all");
+  await expect(page.getByRole("status")).toContainText("didn't load");
 });
 
 test("home page map has a measure picker and a key", async ({ page }) => {

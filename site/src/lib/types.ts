@@ -274,7 +274,16 @@ export interface IndexRow {
   aliases: string[];
   /** Towns and suburbs inside the area (OpenStreetMap), for search. */
   places?: string[];
+  /** "ok", or why the area is not rated. Absent in older data: read with lib/scale.ts statusOf(). */
+  data_status?: DataStatus;
+  /** Set for business districts, ports, airports and commercial nodes. */
+  nonresidential?: Nonresidential | null;
+  /** For areas without figures: the nearest station that has them. */
+  neighbour?: string | null;
 }
+
+export type DataStatus = "ok" | "no_data" | "too_small";
+export type Nonresidential = "cbd" | "port" | "airport" | "commercial";
 
 export interface Place {
   name: string;

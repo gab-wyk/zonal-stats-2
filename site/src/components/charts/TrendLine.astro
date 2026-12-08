@@ -1,7 +1,8 @@
 ---
 /**
- * Serious crime a year in one area against the average area in its province:
- * one count axis, two lines named at their ends, a hover label per year.
+ * Serious crime a year in one area against its province as a whole, per 100,000 residents
+ * (Census 2022 residents for every year), or as plain counts for areas too small to rate:
+ * one axis, two lines named at their ends, a hover label per year.
  */
 import { num } from "../../lib/format";
 
@@ -10,9 +11,13 @@ interface Props {
   province: string;
   years: string[];
   series: (number | null)[];
+  /** The province's figure in the same unit; empty to draw the area alone. */
   provinceAvg: (number | null)[];
+  /** "rate": per 100,000 residents; "count": cases. */
+  unit?: "rate" | "count";
 }
-const { name, province, years, series, provinceAvg } = Astro.props;
+const { name, province, years, series, provinceAvg, unit = "rate" } = Astro.props;
+const perRes = unit === "rate";
 const W = 100;
 const H = 100;
 const vals = [...series, ...provinceAvg].filter((v): v is number => v !== null);
@@ -60,10 +65,10 @@ const shown = years
 <figure
   class="tl"
   role="img"
-  aria-label={`Serious crimes a year in ${name}, ${years[0]} to ${years.at(-1)}, against the average area in ${province}. The figures are in the table under "Every crime".`}
+  aria-label={`Serious crimes ${perRes ? "per 100,000 residents " : ""}a year in ${name}, ${years[0]} to ${years.at(-1)}${lastP >= 0 ? `, against ${province} as a whole` : ""}. The counts are in the table under "Every crime".`}
 >
   <figcaption class="chart-title">
-    Serious crime a year, {years[0]} to {years.at(-1)}
+    Serious crime {perRes ? "per 100 000 residents" : "cases"} a year, {years[0]} to {years.at(-1)}
   </figcaption>
   <div class="tl-frame">
     <div class="tl-y" aria-hidden="true">
@@ -87,7 +92,7 @@ const shown = years
         <path d={path(series)} class="mine" vector-effect="non-scaling-stroke" />
         {years.map((yr, i) => (
           <rect x={x(i) - W / n / 2} width={W / n} y="0" height={H} class="hit">
-            <title>{`${yr}: ${name} ${num(series[i])}, ${province} average ${num(provinceAvg[i])}`}</title>
+            <title>{`${yr}: ${name} ${num(series[i])}${lastP >= 0 ? `, ${province} ${num(provinceAvg[i])}` : ""}`}</title>
           </rect>
         ))}
       </svg>
@@ -95,9 +100,11 @@ const shown = years
       <span class="tl-end mine" style={`top:${lm}%`}>
         {name}
       </span>
-      <span class="tl-end prov" style={`top:${lp}%`}>
-        {province} average
-      </span>
+      {lastP >= 0 && (
+        <span class="tl-end prov" style={`top:${lp}%`}>
+          {province}
+        </span>
+      )}
     </div>
     <div class="tl-x" aria-hidden="true">
       {shown.map(({ yr, i }) => (

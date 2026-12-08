@@ -14,15 +14,16 @@ const national = rankLists(
   getIndex().map((r) => r.id),
   10,
 );
-const description = `The safest, most improved and best-served areas in South Africa and in each metro and province, ranked from SAPS ${meta.latest_year} crime per resident and free public data.`;
+const description = `South African areas ranked by violent crime per resident, the trend in recorded crime and everyday places nearby, for each metro and province, from SAPS ${meta.latest_year} figures and public data.`;
 ---
 
-<Base title={`South Africa's safest and best-served areas, ${meta.latest_year}`} description={description}>
+<Base title={`South African areas ranked, ${meta.latest_year}`} description={description}>
   <h1>Rankings</h1>
   <p class="lede">
-    Where crime per resident is lowest, where it has fallen the most, and where everyday amenities are
-    closest, across South Africa's {num(meta.station_count)} areas. Areas with fewer than {num(MIN_RESIDENTS)}{" "}
-    residents are left out.
+    Where violent crime per resident is lowest, where recorded crime has fallen most clearly, and where
+    everyday places are closest. Business districts, harbours and airports, areas with fewer than{" "}
+    {num(MIN_RESIDENTS)} residents and areas without SAPS figures are left out. National lists favour quiet
+    rural places where little is recorded: a city or province list is a fairer comparison.
   </p>
 
   <h2>By city</h2>

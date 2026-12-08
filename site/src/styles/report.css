@@ -73,6 +73,22 @@
   color: var(--soft);
   margin-left: 2mm;
 }
+/* Sample agent branding (?sample=agent on the agents page link): a made-up agency. */
+.rp-agent {
+  font-size: 7.5pt;
+  line-height: 1.35;
+  color: var(--ink-2);
+  border-left: 2px solid var(--ink);
+  padding-left: 2mm;
+}
+.rp-agent b {
+  font-family: var(--serif);
+  font-size: 10pt;
+  color: var(--ink);
+}
+.rp-agent span {
+  color: var(--soft);
+}
 .rp-foot {
   margin-top: auto;
   border-top: 1px solid var(--rule);
