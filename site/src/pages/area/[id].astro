@@ -217,7 +217,7 @@ const jsonLd = {
         class="btn primary"
         data-save={s.id}
         data-name={s.name}
-        data-where={`${s.district}, ${s.province}`}
+        data-where={`${districtLabel(s.district)}, ${s.province}`}
         aria-pressed="false"
         hidden
       >
@@ -253,17 +253,6 @@ const jsonLd = {
       {ownPlaces.filter((p) => p.kind === "suburb").length} suburbs. Its figures are one average over all of
       them, so a quiet suburb and the busy centre get the same ratings.
     </p>
-  )}
-
-  {hasMap && (
-    <ProfileMap
-      id={s.id}
-      name={s.name}
-      lat={s.lat}
-      lon={s.lon}
-      pinColors={AMENITY_COLORS}
-      pinLabels={s.amenities ? amenityLabels.map((c) => c.label) : []}
-    />
   )}
 
   <section class="topic" aria-labelledby="h-safety">
@@ -542,6 +531,17 @@ const jsonLd = {
       </details>
     )}
   </section>
+
+  {hasMap && (
+    <ProfileMap
+      id={s.id}
+      name={s.name}
+      lat={s.lat}
+      lon={s.lon}
+      pinColors={AMENITY_COLORS}
+      pinLabels={s.amenities ? amenityLabels.map((c) => c.label) : []}
+    />
+  )}
 
   {s.schools && (
     <section class="topic" aria-labelledby="h-schools">

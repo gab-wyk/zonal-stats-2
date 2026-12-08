@@ -50,7 +50,7 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
         word: s.schools ? "Too few to rate" : "No schools",
         tone: "none",
         note: s.schools
-          ? `${m?.schools ?? 0} of ${num(s.schools.count)} wrote matric; ${MIN_RATED_SCHOOLS} needed`
+          ? `${m?.schools ?? 0} of ${num(s.schools.count)} schools wrote matric; a rating needs ${MIN_RATED_SCHOOLS}`
           : undefined,
       };
   const hospital = s.access?.find((a) => a.key === "hospital");

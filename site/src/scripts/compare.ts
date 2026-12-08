@@ -205,7 +205,11 @@ export async function initCompare(): Promise<void> {
           const span = el("span");
           span.append(
             el("b", undefined, num(r.rate, r.rate < 10 ? 1 : 0)),
-            el("div", "small muted", `${times(r.rate, r.national)}; ${num(r.count)} cases`),
+            el(
+              "div",
+              "small muted",
+              `${times(r.rate, r.national)}; ${num(r.count)} ${r.count === 1 ? "case" : "cases"}`,
+            ),
           );
           return span;
         },

@@ -104,7 +104,7 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
       dist: "clinic",
       v: c.nearest_km,
     });
-  return out.slice(0, 4);
+  return out.slice(0, 3);
 }
 
 /** Air quality in words: the WHO guideline is 5 µg/m³ a year; South Africa's own standard is 20. */
@@ -166,7 +166,7 @@ export function environmentNums(s: Station): KeyNum[] {
       value: `${n0(l.climate.rain_mm)} mm`,
       label: "Rain a year",
     });
-  return out.slice(0, 4);
+  return out.slice(0, 3);
 }
 
 /** "25 min", "1 h 40 min". */

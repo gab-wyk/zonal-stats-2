@@ -168,9 +168,11 @@ export function verdict(f: VerdictFacts): string {
       `SAPS recorded ${num(f.total)} serious crimes in ${f.name}${f.year ? ` in ${f.year}` : ""}, but there is no Census population for this area yet, so crime can't be rated per resident.`,
     );
   out.push(safetySentence(f), standoutSentence(f));
+  // Three sentences at most: the reader came for a short answer.
+  const room = 3 - out.filter(Boolean).length;
   const more = extras(f)
     .filter((x) => x.strength >= 25)
-    .slice(0, f.nonres ? 1 : 2)
+    .slice(0, Math.max(0, room))
     .map((x) => x.text);
   out.push(...more);
   return out.filter(Boolean).join(" ");

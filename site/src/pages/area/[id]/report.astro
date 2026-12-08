@@ -11,6 +11,7 @@ import { monthLabel, monthRange, num } from "../../../lib/format";
 import { shortLabel } from "../../../lib/labels";
 import { verdict } from "../../../lib/scores";
 import { glanceTiles } from "../../../lib/glance";
+import { districtLabel } from "../../../lib/scale";
 import { schoolSummary } from "../../../lib/extras";
 import { areaTopics } from "../../../lib/topics";
 import { highlights, place, questions, reportMap, type PlacedFig } from "../../../lib/report";
@@ -240,7 +241,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
       <div class="rp-title">
         <h1>{s.name}</h1>
         <p class="rp-where">
-          {s.district}, {s.province}
+          {districtLabel(s.district)}, {s.province}
           {s.area?.area_km2 ? ` · ${num(s.area.area_km2, s.area.area_km2 < 10 ? 1 : 0)} km²` : ""}
         </p>
         {ownPlaces.length > 0 && (

@@ -167,7 +167,10 @@ export function getScorecards(): Map<string, Scorecard> {
   for (const [id, s] of stations) {
     const a = amenityRaw(s);
     // Too few residents to rate: left out of the reference spread too, so they can't distort it.
-    if (areaStatus(s).status !== "ok") continue;
+    const st = areaStatus(s).status;
+    // Areas without SAPS figures still have shops and clinics to rate.
+    if (st === "no_data" && a !== null) amenRaw.set(id, a);
+    if (st !== "ok") continue;
     const v = rateIndex(s, VIOLENT_WEIGHTS);
     if (v !== null) violentRaw.set(id, v);
     const p = rateIndex(s, PROPERTY_WEIGHTS);
@@ -231,11 +234,9 @@ export function getScorecards(): Map<string, Scorecard> {
             },
       gov: rated || st.status === "no_data" ? govReading(s) : null,
       schools: rated || st.status === "no_data" ? schoolsReading(s) : null,
+      // Not light alone: in townships much of the light is high-mast street lighting, not visitors.
       visitorCaveat:
-        rated &&
-        (st.nonres !== null ||
-          (lights ?? 0) >= 90 ||
-          ((lights ?? 0) >= 80 && (s.area?.density_pct ?? 100) < 60)),
+        rated && (st.nonres !== null || ((lights ?? 0) >= 80 && (s.area?.density_pct ?? 100) < 60)),
       mixed: rated && isMixed(s),
     });
   }
@@ -364,6 +365,7 @@ export function getScorecard(id: string): Scorecard {
       lively: null,
       gov: null,
       schools: null,
+      // Not light alone: in townships much of the light is high-mast street lighting, not visitors.
       visitorCaveat: false,
       mixed: false,
     }
