@@ -12,13 +12,13 @@
 
 @font-face {
   font-family: "Newsreader";
-  src: url("/zonal-stats-2/fonts/newsreader.woff2") format("woff2");
+  src: url("/fonts/newsreader.woff2") format("woff2");
   font-weight: 400 600;
   font-display: swap;
 }
 @font-face {
   font-family: "Libre Franklin";
-  src: url("/zonal-stats-2/fonts/libre-franklin.woff2") format("woff2");
+  src: url("/fonts/libre-franklin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
 }

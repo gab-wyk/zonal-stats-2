@@ -1,0 +1,23 @@
+---
+/**
+ * Renamed areas: /area/<old id>/, /area/<old id>/embed/ and /area/<old id>/report/
+ * forward to the area's current id (see lib/redirects.ts), so links and embeds never break.
+ */
+import Redirect from "../../layouts/Redirect.astro";
+import { getIndex } from "../../lib/data";
+import { areaUrl } from "../../lib/paths";
+import { AREA_SUBPAGES, aliasTargets } from "../../lib/redirects";
+
+export function getStaticPaths() {
+  return [...aliasTargets(getIndex())].flatMap(([old, id]) =>
+    AREA_SUBPAGES.map((sub) => ({
+      params: { old: `${old}${sub ? `/${sub.replace(/\/$/, "")}` : ""}` },
+      props: { target: `${areaUrl(id)}${sub}` },
+    })),
+  );
+}
+
+const { target } = Astro.props as { target: string };
+---
+
+<Redirect target={target} />

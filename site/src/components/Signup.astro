@@ -2,8 +2,14 @@
 /**
  * Email sign-up (area alerts, agent waitlist). Posts a plain HTML form to the endpoint in
  * PUBLIC_SIGNUP_URL (any form service: Formspree, Buttondown, MailerLite...). With no endpoint
- * configured, it says the list is coming instead of showing a form that goes nowhere.
+ * configured, it offers an email link instead (PUBLIC_SIGNUP_EMAIL), so the call to action is
+ * never a dead end.
  */
+import { url } from "../lib/paths";
+
+// TODO(owner): set PUBLIC_SIGNUP_URL (a form endpoint) or PUBLIC_SIGNUP_EMAIL (an inbox you read)
+// in the deploy workflow. Until then this placeholder is used; .invalid addresses never deliver.
+const PLACEHOLDER_SIGNUP_EMAIL = "waitlist@za-stats.invalid";
 interface Props {
   list: "alerts" | "agents";
   area?: { id: string; name: string };
@@ -13,7 +19,14 @@ interface Props {
 }
 const { list, area, title, blurb, button } = Astro.props;
 const endpoint = import.meta.env.PUBLIC_SIGNUP_URL as string | undefined;
+const email = (import.meta.env.PUBLIC_SIGNUP_EMAIL as string | undefined) || PLACEHOLDER_SIGNUP_EMAIL;
 const fid = `signup-${list}${area ? `-${area.id}` : ""}`;
+const subject = list === "agents" ? "za-stats Pro waitlist" : `za-stats updates: ${area?.name ?? "my areas"}`;
+const body =
+  list === "agents"
+    ? "Please add me to the za-stats Pro waitlist.\n\nName:\nAgency:\nAreas I sell in:\n"
+    : `Please email me when the figures for ${area?.name ?? "my areas"} change.\n`;
+const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 ---
 
 <section class="signup" aria-labelledby={`${fid}-h`}>
@@ -40,15 +53,19 @@ const fid = `signup-${list}${area ? `-${area.id}` : ""}`;
         {button}
       </button>
       <p class="small muted">
-        One email when there's news. Unsubscribe any time. We never share your address.
+        One email when there's news. Unsubscribe any time. We never share your address.{" "}
+        <a href={url("privacy/")}>Privacy</a>
       </p>
     </form>
   ) : (
-    <p class="signup-soon">
-      <strong>Coming soon.</strong>{" "}
-      {list === "agents"
-        ? "The waitlist opens shortly."
-        : "Until then, save areas to keep them on your home page in this browser."}
+    <p class="signup-form signup-mail">
+      <a class="btn primary" href={mailto}>
+        {button}
+      </a>
+      <span class="small muted">
+        Opens your email app with a short message to send. We use your address only for this.{" "}
+        <a href={url("privacy/")}>Privacy</a>
+      </span>
     </p>
   )}
 </section>

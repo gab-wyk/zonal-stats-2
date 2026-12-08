@@ -1,0 +1,89 @@
+---
+import Base from "../layouts/Base.astro";
+import { url } from "../lib/paths";
+
+const signup = Boolean(import.meta.env.PUBLIC_SIGNUP_URL);
+const analytics = import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined;
+---
+
+<Base
+  title="Privacy"
+  description="What za-stats does with your data: no cookies, no account, no tracking. What stays in your browser, which outside services your browser talks to, and your rights under POPIA."
+>
+  <article style="max-width:46rem">
+    <h1>Privacy</h1>
+    <p class="lede">
+      za-stats has no accounts, sets no cookies and shows no ads. You can use every page without telling us
+      anything.
+    </p>
+
+    <h2>What stays in your browser</h2>
+    <ul>
+      <li>
+        <strong>Saved areas.</strong> When you press “Save area”, its id and name are kept in your browser's
+        local storage (under the key <code>za-stats:saved</code>) so they can appear on the home page. They
+        are never sent to us. Clear them by removing them from the home page or by clearing this site's data
+        in your browser.
+      </li>
+      <li>Nothing else is stored. There are no cookies, no fingerprinting and no advertising identifiers.</li>
+    </ul>
+
+    <h2>Outside services your browser talks to</h2>
+    <p>
+      The site is a set of static pages. A few features fetch from other services, directly from your browser:
+    </p>
+    <ul>
+      <li>
+        <strong>Address search</strong> sends the address you type to
+        <a href="https://nominatim.openstreetmap.org">OpenStreetMap Nominatim</a> (OpenStreetMap Foundation,
+        UK) to find where it is. Typing a suburb or town name is answered on the page and sends nothing. See
+        the
+        <a href="https://osmfoundation.org/wiki/Privacy_Policy">OSMF privacy policy</a>.
+      </li>
+      <li>
+        <strong>Maps</strong> load street tiles, labels and fonts from
+        <a href="https://openfreemap.org">OpenFreeMap</a> and terrain tiles from the AWS Open Data terrain
+        tiles (Amazon S3), only when you open or scroll to a map. Like any web request, these reveal your IP
+        address and the map area shown to those services.
+      </li>
+      <li>
+        Our pages are hosted on GitHub Pages, which keeps standard server logs (IP address, page, time) under
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+          GitHub's privacy statement
+        </a>
+        .
+      </li>
+      {analytics && (
+        <li>
+          <strong>Page-view counts</strong> are kept with a cookie-free analytics service that stores no
+          personal data and does not follow you across sites.
+        </li>
+      )}
+    </ul>
+
+    <h2>If you give us your email address</h2>
+    <p>
+      {signup
+        ? "The area-update and agent-waitlist forms send your email address (and the area or list you chose) to our form provider."
+        : "The area-update and agent-waitlist buttons open your own email app; nothing is sent unless you send that email."}{" "}
+      We use the address only to send what you asked for, keep it only while you are subscribed, never sell or
+      share it, and delete it when you unsubscribe or ask us to.
+    </p>
+
+    <h2>Your rights (POPIA)</h2>
+    <p>
+      Under the Protection of Personal Information Act you may ask what personal information we hold about
+      you, have it corrected or deleted, and object to its use. Ask by replying to any email from us or
+      through the sign-up contact on the <a href={url("agents/")}>agents page</a>. You may also complain to
+      the
+      <a href="https://inforegulator.org.za">Information Regulator</a>.
+    </p>
+
+    <h2>The data on this site</h2>
+    <p>
+      Area figures are public statistics about places, not about people. Where they come from and under which
+      licences is on <a href={url("licences/")}>Data licences</a> and{" "}
+      <a href={url("about/")}>Sources and methods</a>.
+    </p>
+  </article>
+</Base>

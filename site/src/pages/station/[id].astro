@@ -1,29 +1,19 @@
 ---
-// Old /station/<id>/ links (and v1 bookmarks) forward to the area page.
+// Old /station/<id>/ links (and v1 bookmarks) forward to the area page, renamed stations included.
+import Redirect from "../../layouts/Redirect.astro";
 import { getIndex } from "../../lib/data";
 import { areaUrl } from "../../lib/paths";
+import { aliasTargets } from "../../lib/redirects";
 
 export function getStaticPaths() {
-  return getIndex().map((row) => ({ params: { id: row.id } }));
+  const index = getIndex();
+  return [
+    ...index.map((row) => ({ params: { id: row.id }, props: { to: row.id } })),
+    ...[...aliasTargets(index)].map(([old, id]) => ({ params: { id: old }, props: { to: id } })),
+  ];
 }
 
-const { id } = Astro.params as { id: string };
-const target = areaUrl(id);
-const canonical = new URL(target, Astro.site).href;
+const { to } = Astro.props as { to: string };
 ---
 
-<!doctype html>
-<html lang="en-ZA">
-  <head>
-    <meta charset="utf-8" />
-    <title>Moved</title>
-    <meta name="robots" content="noindex" />
-    <link rel="canonical" href={canonical} />
-    <meta http-equiv="refresh" content={`0;url=${target}`} />
-  </head>
-  <body>
-    <p>
-      This page has moved to <a href={target}>{canonical}</a>.
-    </p>
-  </body>
-</html>
+<Redirect target={areaUrl(to)} />
