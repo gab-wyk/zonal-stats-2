@@ -221,7 +221,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
     </button>
   </div>
 
-  <div class="rp">
+  <div class="rp" role="region" aria-label={`${s.name} area report, two A4 pages`} tabindex="0">
     <!-- ================================ page 1 ================================ -->
     <article class="rp-page">
       <header class="rp-head">
