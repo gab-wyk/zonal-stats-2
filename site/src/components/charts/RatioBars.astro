@@ -1,0 +1,181 @@
+---
+/**
+ * Main crimes against the national average per resident: one bar each, a
+ * reference line at "same as the average area", the multiple at the bar's end.
+ * Bars to the right of the line are worse than average.
+ */
+import { num } from "../../lib/format";
+
+export interface RatioRow {
+  label: string;
+  /** Area rate / national rate. */
+  ratio: number;
+  count: number | null;
+}
+interface Props {
+  name: string;
+  rows: RatioRow[];
+  caption: string;
+}
+const { name, rows, caption } = Astro.props;
+// Log scale centred on 1x, so "half" and "double" sit the same distance from the line.
+const extreme = Math.max(4, ...rows.map((r) => Math.max(r.ratio, 1 / Math.max(r.ratio, 0.01))));
+const lim = Math.min(Math.log2(extreme), 5);
+const pos = (r: number) => 50 + (Math.max(-lim, Math.min(lim, Math.log2(Math.max(r, 0.01)))) / lim) * 50;
+const word = (r: number) =>
+  r >= 1.15 ? `${num(r, r < 10 ? 1 : 0)}×` : r <= 0.87 ? `${num(r, r < 0.1 ? 2 : 1)}×` : "≈1×";
+const k = 2 ** Math.floor(lim);
+---
+
+<figure
+  class="rb"
+  role="img"
+  aria-label={`${name}: ${rows.map((r) => `${r.label} ${num(r.ratio, 1)} times the national average`).join("; ")}.`}
+>
+  <figcaption class="chart-title">{caption}</figcaption>
+  <ul>
+    {rows.map((r) => {
+      const at = pos(r.ratio);
+      const worse = r.ratio > 1;
+      return (
+        <li title={`${r.label}: ${num(r.count)} cases, ${num(r.ratio, 2)}× the average area`}>
+          <span class="rb-label">{r.label}</span>
+          <span class="rb-track">
+            <span
+              class:list={["rb-bar", worse ? "worse" : "better"]}
+              style={worse ? `left:50%;width:${at - 50}%` : `left:${at}%;width:${50 - at}%`}
+            />
+            <span
+              class:list={["rb-val", { inside: worse && at > 82 }]}
+              style={
+                worse
+                  ? at > 82
+                    ? `right:calc(${100 - at}% + 0.3rem)`
+                    : `left:calc(${at}% + 0.3rem)`
+                  : `right:calc(${100 - at}% + 0.3rem)`
+              }
+            >
+              {word(r.ratio)}
+            </span>
+          </span>
+        </li>
+      );
+    })}
+  </ul>
+  <div class="rb-axis" aria-hidden="true">
+    <span />
+    <span class="rb-ticks">
+      <i style={`left:${pos(1 / k)}%`}>{num(k)}× less</i>
+      <i style="left:50%">SA average</i>
+      <i style={`left:${pos(k)}%`}>{num(k)}× more</i>
+    </span>
+  </div>
+  <p class="rb-key">
+    <span>
+      <i class="sw worse" /> More than the average area
+    </span>
+    <span>
+      <i class="sw better" /> Less
+    </span>
+  </p>
+</figure>
+
+<style>
+  .rb {
+    margin: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li,
+  .rb-val.inside {
+    color: #ffffff;
+  }
+  .rb-axis {
+    display: grid;
+    grid-template-columns: minmax(6rem, 9.5rem) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+  }
+  li {
+    min-height: 1.6rem;
+  }
+  .rb-label {
+    font-size: 0.82rem;
+    color: var(--ink-2);
+    line-height: 1.15;
+  }
+  .rb-track {
+    position: relative;
+    height: 1.6rem;
+    background: linear-gradient(var(--ink), var(--ink)) 50% 0 / 1px 100% no-repeat;
+  }
+  .rb-bar {
+    position: absolute;
+    top: 0.45rem;
+    height: 0.7rem;
+  }
+  .rb-bar.worse {
+    background: var(--poor);
+    border-radius: 0 2px 2px 0;
+  }
+  .rb-bar.better {
+    background: var(--good-2);
+    border-radius: 2px 0 0 2px;
+  }
+  .rb-val {
+    position: absolute;
+    top: 0.2rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+  }
+  .rb-axis {
+    border-top: 1px solid var(--rule);
+    margin-top: 0.2rem;
+    height: 1.3rem;
+  }
+  .rb-ticks {
+    position: relative;
+    height: 100%;
+    font-size: 0.7rem;
+    color: var(--soft);
+  }
+  .rb-ticks i {
+    position: absolute;
+    top: 0.25rem;
+    transform: translateX(-50%);
+    font-style: normal;
+    white-space: nowrap;
+  }
+  .rb-ticks i:first-child {
+    transform: none;
+  }
+  .rb-ticks i:last-child {
+    transform: translateX(-100%);
+  }
+  .rb-key {
+    display: flex;
+    gap: 1.25rem;
+    font-size: 0.74rem;
+    color: var(--soft);
+    margin: 0.4rem 0 0;
+  }
+  .sw {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    vertical-align: -0.05rem;
+    margin-right: 0.25rem;
+  }
+  .sw.worse {
+    background: var(--poor);
+  }
+  .sw.better {
+    background: var(--good-2);
+  }
+</style>

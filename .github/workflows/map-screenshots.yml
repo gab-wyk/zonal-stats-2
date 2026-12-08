@@ -5,8 +5,8 @@ name: Map screenshots
 on:
   workflow_dispatch:
   push:
-    branches: [claude/area-map-layers-1796637636]
-    paths: ["site/src/**", "site/scripts/map-shots.mjs", ".github/workflows/map-screenshots.yml"]
+    branches: [claude/project-thread-1c8kta]
+    paths: ["site/src/**", "site/scripts/*-shots.mjs", ".github/workflows/map-screenshots.yml"]
 
 permissions:
   contents: write
@@ -29,6 +29,8 @@ jobs:
         working-directory: pipeline
       - run: python -m zastats build
         working-directory: pipeline
+        env:
+          ZASTATS_NONCOMMERCIAL: "1"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -42,10 +44,11 @@ jobs:
           npx astro preview --port 4321 &
           for i in $(seq 30); do curl -sf http://localhost:4321/zonal-stats-2/ >/dev/null && break; sleep 2; done
           node scripts/map-shots.mjs http://localhost:4321/zonal-stats-2/ ../docs/screenshots/maps
+          node scripts/topic-shots.mjs http://localhost:4321/zonal-stats-2/ ../docs/screenshots/topics
       - name: Commit pictures
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots/maps
+          git add docs/screenshots/maps docs/screenshots/topics
           git diff --cached --quiet || git commit -m "docs: map screenshots"
           git push

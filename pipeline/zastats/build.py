@@ -774,6 +774,44 @@ def add_neighbours(docs: dict[str, dict[str, Any]], near: dict[str, list[str]]) 
         doc["neighbours"] = sorted(rows, key=lambda r: r["name"])
 
 
+PARTIES = {
+    "AFRICAN NATIONAL CONGRESS": "anc",
+    "DEMOCRATIC ALLIANCE": "da",
+    "UMKHONTO WESIZWE PARTY": "mk",
+    "INKATHA FREEDOM PARTY": "ifp",
+    "ACTIONSA": "asa",
+    "PATRIOTIC ALLIANCE": "pa",
+    "ECONOMIC FREEDOM FIGHTERS": "eff",
+}
+
+
+def _party(doc: dict[str, Any]) -> str:
+    """Short key of the party that won the area's ward in the latest local vote."""
+    e = doc.get("electoral")
+    local = [r for r in (e or {}).get("results", []) if r.get("election") == "local"]
+    if not local:
+        return "none"
+    r = local[-1]
+    name = (r.get("ward_winner") or r.get("top_party") or "").upper().strip()
+    return PARTIES.get(name, "other") if name else "none"
+
+
+def _topic_props(doc: dict[str, Any]) -> dict[str, Any]:
+    """Per-area figures the topic maps on an area page colour neighbours by (-1: none)."""
+    living = doc.get("living") or {}
+    air = living.get("air") or {}
+    flood = living.get("flood") or {}
+    prot = living.get("protests")
+    muni = doc.get("municipality") or {}
+    return {
+        "pm25": air["pm25"] if air.get("pm25") is not None else -1,
+        "flood": flood["share"] if flood.get("share") is not None else -1,
+        "protests": prot["days"] if prot and prot.get("days") is not None else -1,
+        "party": _party(doc),
+        "muni": muni.get("code") or "",
+    }
+
+
 def _analysis_props(a: dict[str, Any] | None) -> dict[str, Any]:
     """Map figures from the analysis: rate percentile, actual/expected and cluster type."""
     if not a:
@@ -820,6 +858,7 @@ def area_layer(geo: dict[str, Any] | None, docs: dict[str, dict[str, Any]]) -> d
                     "turnout_year": _vote(d)["year"] if _vote(d) else -1,
                     "amenities": sum(c["in_area"] for c in amen["counts"]) if amen else -1,
                     **_analysis_props(d.get("analysis")),
+                    **_topic_props(d),
                 },
             }
         )

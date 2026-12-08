@@ -1,0 +1,146 @@
+---
+/**
+ * How far the everyday places are: one bar per kind of place, on a shared km
+ * axis, the place's name and distance at the bar's end.
+ */
+import { num } from "../../lib/format";
+
+interface Row {
+  key: string;
+  label: string;
+  km: number;
+  name: string;
+}
+interface Props {
+  name: string;
+  rows: Row[];
+}
+const { name, rows } = Astro.props;
+const SHORT: Record<string, string> = {
+  hospital: "Hospital",
+  mall: "Shopping centre",
+  rail: "Train station",
+  university: "University, college",
+  airport: "Airport",
+  beach: "Beach",
+};
+const shown = rows.filter((r) => SHORT[r.key] && r.km <= 150);
+// Square-root scale: 1 km and 5 km stay apart while a 60 km airport still fits.
+const top = Math.max(5, ...shown.map((r) => r.km));
+const w = (km: number) => (Math.sqrt(km) / Math.sqrt(top)) * 100;
+const ticks = [1, 5, 20, 50, 100].filter((t) => t <= top);
+const km = (k: number) => `${num(k, k < 10 ? 1 : 0)} km`;
+---
+
+{shown.length > 0 && (
+  <figure
+    class="db"
+    role="img"
+    aria-label={`Distances from ${name}: ${shown.map((r) => `${SHORT[r.key]} ${km(r.km)}${r.name ? ` (${r.name})` : ""}`).join("; ")}.`}
+  >
+    <figcaption class="chart-title">How far to the nearest</figcaption>
+    <ul>
+      {shown.map((r) => (
+        <li title={`${r.name || SHORT[r.key]}: ${km(r.km)} in a straight line`}>
+          <span class="db-label">{SHORT[r.key]}</span>
+          <span class="db-track">
+            <span class="db-bar" style={`width:${Math.max(0.8, w(r.km))}%`} />
+            <span
+              class:list={["db-val", { inside: w(r.km) > 58 }]}
+              style={
+                w(r.km) > 58
+                  ? `right:calc(${100 - w(r.km)}% + 0.35rem)`
+                  : `left:calc(${Math.max(0.8, w(r.km))}% + 0.35rem)`
+              }
+            >
+              <b>{km(r.km)}</b> {r.name && <span>{r.name}</span>}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+    <div class="db-axis" aria-hidden="true">
+      <span />
+      <span class="db-ticks">
+        {ticks.map((t) => (
+          <i style={`left:${w(t)}%`}>{t} km</i>
+        ))}
+      </span>
+    </div>
+  </figure>
+)}
+
+<style>
+  .db {
+    margin: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li,
+  .db-axis {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 8rem) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+  }
+  li {
+    min-height: 1.6rem;
+  }
+  .db-label {
+    font-size: 0.82rem;
+    color: var(--ink-2);
+  }
+  .db-track {
+    position: relative;
+    height: 1.6rem;
+    border-left: 1px solid var(--ink);
+  }
+  .db-bar {
+    position: absolute;
+    left: 0;
+    top: 0.45rem;
+    height: 0.7rem;
+    background: var(--ink);
+    border-radius: 0 2px 2px 0;
+  }
+  .db-val {
+    position: absolute;
+    top: 0.2rem;
+    right: 0;
+    font-size: 0.76rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--soft);
+  }
+  .db-val.inside,
+  .db-val.inside b {
+    color: #ffffff;
+    left: auto;
+  }
+  .db-val b {
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .db-axis {
+    border-top: 1px solid var(--rule);
+    height: 1.3rem;
+  }
+  .db-ticks {
+    position: relative;
+    height: 100%;
+    font-size: 0.7rem;
+    color: var(--soft);
+  }
+  .db-ticks i {
+    position: absolute;
+    top: 0.25rem;
+    transform: translateX(-50%);
+    font-style: normal;
+    white-space: nowrap;
+  }
+</style>

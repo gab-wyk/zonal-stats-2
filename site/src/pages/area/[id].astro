@@ -15,6 +15,14 @@ import {
   serviceNums,
 } from "../../lib/living";
 import ProfileMap from "../../components/ProfileMap.astro";
+import TopicMap from "../../components/TopicMap.astro";
+import KeyFigures from "../../components/KeyFigures.astro";
+import TrendLine from "../../components/charts/TrendLine.astro";
+import RatioBars from "../../components/charts/RatioBars.astro";
+import SchoolDots from "../../components/charts/SchoolDots.astro";
+import AuditRow from "../../components/charts/AuditRow.astro";
+import DistanceBars from "../../components/charts/DistanceBars.astro";
+import type { DistKey } from "../../lib/dist";
 import Glance from "../../components/Glance.astro";
 import { aroundText, schoolSummary } from "../../lib/extras";
 import Signup from "../../components/Signup.astro";
@@ -146,7 +154,18 @@ const saferPeers = alt((s.analysis?.peers?.areas ?? []).map((p) => p.id));
 const saferNear = alt(s.neighbours.map((n) => n.id)).filter((x) => !saferPeers.some((y) => y.id === x.id));
 const dataTo = partial ? monthLabel(partial.last_month) : latest;
 // Plain-language summaries and three key numbers per topic.
-type KeyNum = { value: string; label: string };
+type KeyNum = { value: string; label: string; dist?: DistKey; v?: number | null };
+const ebRate = (key: string) => s.analysis?.rates.find((r) => r.key === key)?.eb ?? null;
+const RATE_DIST: Record<string, DistKey> = {
+  murder: "rate-murder",
+  "burglary-residential": "rate-burglary",
+  carjacking: "rate-carjacking",
+  "robbery-aggravating": "rate-robbery",
+  "assault-gbh": "rate-assault",
+  "theft-from-motor-vehicle": "rate-car-theft",
+  rape: "rate-rape",
+};
+const withRate = (key: string) => (RATE_DIST[key] ? { dist: RATE_DIST[key], v: ebRate(key) } : {});
 const change = (c: { yoy: number | null }) =>
   c.yoy === null
     ? ""
@@ -175,19 +194,34 @@ const safetyLede =
     .filter(Boolean)
     .join(" ") || verdict(s.name, card);
 const safetyNums: KeyNum[] = [
-  ...(cat("murder") ? [{ value: num(cat("murder")!.count), label: `Murders in ${latest}` }] : []),
+  ...(cat("murder")
+    ? [{ value: num(cat("murder")!.count), label: `Murders in ${latest}`, ...withRate("murder") }]
+    : []),
   ...(cat("burglary-residential")
     ? [
         {
           value: num(cat("burglary-residential")!.count),
           label: `Home burglaries${change(cat("burglary-residential")!)}`,
+          ...withRate("burglary-residential"),
         },
       ]
     : []),
   ...(above[0] && above[0].key !== "burglary-residential"
-    ? [{ value: num(above[0].count), label: `${short(above[0].key)}${change(above[0])}` }]
+    ? [
+        {
+          value: num(above[0].count),
+          label: `${short(above[0].key)}${change(above[0])}`,
+          ...withRate(above[0].key),
+        },
+      ]
     : cat("carjacking")
-      ? [{ value: num(cat("carjacking")!.count), label: `Carjackings${change(cat("carjacking")!)}` }]
+      ? [
+          {
+            value: num(cat("carjacking")!.count),
+            label: `Carjackings${change(cat("carjacking")!)}`,
+            ...withRate("carjacking"),
+          },
+        ]
       : []),
 ];
 const people = s.area?.population ? num(Math.round(s.area.population / 100) * 100) : null;
@@ -204,13 +238,38 @@ const km = (k: number) => `${num(k, k < 10 ? 1 : 0)} km`;
 const commute = s.living?.commute;
 const fixedDown = s.living?.internet?.fixed_down;
 const livingNums: KeyNum[] = [
-  ...(people ? [{ value: people, label: "Residents" }] : []),
-  ...(commute?.hub ? [{ value: driveTime(commute.min), label: `Drive to ${commute.hub}, no traffic` }] : []),
+  ...(people
+    ? [{ value: people, label: "Residents", dist: "density" as DistKey, v: s.area?.density ?? null }]
+    : []),
+  ...(commute?.hub
+    ? [
+        {
+          value: driveTime(commute.min),
+          label: `Drive to ${commute.hub}, no traffic`,
+          dist: "commute" as DistKey,
+          v: commute.min,
+        },
+      ]
+    : []),
   ...(fixedDown !== null && fixedDown !== undefined
-    ? [{ value: `${num(fixedDown)} Mbps`, label: "Home internet, average speed test" }]
+    ? [
+        {
+          value: `${num(fixedDown)} Mbps`,
+          label: "Home internet, average speed test",
+          dist: "internet" as DistKey,
+          v: fixedDown,
+        },
+      ]
     : []),
   ...(near1("hospital")
-    ? [{ value: km(near1("hospital")!.km), label: near1("hospital")!.name || "Nearest hospital" }]
+    ? [
+        {
+          value: km(near1("hospital")!.km),
+          label: near1("hospital")!.name || "Nearest hospital",
+          dist: "hospital" as DistKey,
+          v: near1("hospital")!.km,
+        },
+      ]
     : []),
   ...(near1("rail") && near1("rail")!.km <= 30
     ? [
@@ -256,12 +315,78 @@ const councilLede = s.municipality
       .join(" ")
   : "No municipality is linked to this area yet.";
 const councilNums: KeyNum[] = [
-  ...(water ? [{ value: `${num(water.pct, 0)}%`, label: "Homes with piped water" }] : []),
-  ...(fin?.collection_rate !== null && fin?.collection_rate !== undefined
-    ? [{ value: `${num(Math.min(fin.collection_rate, 100), 0)}%`, label: `Of bills collected, ${fin.year}` }]
+  ...(water
+    ? [
+        {
+          value: `${num(water.pct, 0)}%`,
+          label: "Homes with piped water",
+          dist: "piped-water" as DistKey,
+          v: water.pct,
+        },
+      ]
     : []),
-  ...(lastAudit ? [{ value: lastAudit.label, label: `Audit, ${lastAudit.year}` }] : []),
+  ...(fin?.collection_rate !== null && fin?.collection_rate !== undefined
+    ? [
+        {
+          value: `${num(Math.min(fin.collection_rate, 100), 0)}%`,
+          label: `Of bills collected, ${fin.year}`,
+          dist: "collection" as DistKey,
+          v: Math.min(fin.collection_rate, 100),
+        },
+      ]
+    : []),
+  ...(fin?.cash_months !== null && fin?.cash_months !== undefined
+    ? [
+        {
+          value: num(fin.cash_months, 1),
+          label: "Months of cash in hand",
+          dist: "cash" as DistKey,
+          v: fin.cash_months,
+        },
+      ]
+    : []),
 ];
+// Topic maps and charts
+const neighbourIds = s.neighbours.map((n) => n.id);
+const mapProps = {
+  id: s.id,
+  name: s.name,
+  lat: s.lat,
+  lon: s.lon,
+  neighbours: neighbourIds,
+  pinColors: AMENITY_COLORS,
+  pinLabels: s.amenities ? amenityLabels.map((c) => c.label) : [],
+};
+const RATIO_KEYS = [
+  "murder",
+  "rape",
+  "assault-gbh",
+  "robbery-aggravating",
+  "carjacking",
+  "burglary-residential",
+  "theft-from-motor-vehicle",
+];
+// Cases against the average area, the same comparison as the summary sentence and the tables.
+const ratioRows = RATIO_KEYS.map((k) => {
+  const c = cat(k);
+  return c && c.vs_nat !== null ? { label: short(k), ratio: c.vs_nat, count: c.count } : null;
+}).filter((r): r is NonNullable<typeof r> => r !== null);
+const schoolFigs: KeyNum[] = s.schools
+  ? [
+      { value: num(s.schools.count), label: "Schools in the area", dist: "schools", v: s.schools.count },
+      ...(s.schools.matric?.pct !== null && s.schools.matric?.pct !== undefined
+        ? [
+            {
+              value: `${num(s.schools.matric.pct, 0)}%`,
+              label: `Matric pass, ${areaMeta?.schools?.nsc_year ?? ""}`,
+              dist: "matric" as DistKey,
+              v: s.schools.matric.pct,
+            },
+          ]
+        : []),
+      { value: num(s.schools.learners), label: "Learners", dist: "learners", v: s.schools.learners },
+    ]
+  : [];
 
 const embedCode = `<iframe src="${new URL(`${areaUrl(s.id)}embed/`, Astro.site).href}" title="${s.name} area scorecard by za-stats" width="100%" height="460" style="border:0;max-width:640px" loading="lazy"></iframe>`;
 const verdictText = verdict(s.name, card);
@@ -367,16 +492,26 @@ const jsonLd = {
   <section class="topic" aria-labelledby="h-safety">
     <h2 id="h-safety">Safety</h2>
     <p class="topic-lede">{safetyLede}</p>
-    {safetyNums.length > 0 && (
-      <ul class="key-nums">
-        {safetyNums.map((k) => (
-          <li>
-            <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(k.value) }]}>{k.value}</b>
-            <span>{k.label}</span>
-          </li>
-        ))}
-      </ul>
-    )}
+    <div class="topic-figs">
+      <TopicMap topic="safety" {...mapProps} title="Crime per resident here and next door" />
+      <div class="topic-charts">
+        <TrendLine
+          name={s.name}
+          province={s.province}
+          years={meta.years}
+          series={s.series}
+          provinceAvg={provAvg}
+        />
+        {ratioRows.length > 0 && (
+          <RatioBars
+            name={s.name}
+            rows={ratioRows}
+            caption={`Cases in ${latest}, against the average area in South Africa`}
+          />
+        )}
+      </div>
+    </div>
+    {safetyNums.length > 0 && <KeyFigures items={safetyNums} name={s.name} />}
     <details class="more" data-charts>
       <summary>Every crime, the ten-year trend and how {s.name} compares</summary>
       <div class="more-body">
@@ -658,24 +793,18 @@ const jsonLd = {
     <section class="topic" aria-labelledby="h-schools">
       <h2 id="h-schools">Schools</h2>
       <p class="topic-lede">{schoolSummary(s.name, s.schools, areaMeta?.schools)}</p>
-      <ul class="key-nums">
-        <li>
-          <b class="num">{num(s.schools.count)}</b>
-          <span>Schools in the area</span>
-        </li>
-        <li>
-          <b class="num">
-            {s.schools.matric?.pct !== null && s.schools.matric?.pct !== undefined
-              ? `${num(s.schools.matric.pct, 0)}%`
-              : "–"}
-          </b>
-          <span>Matric pass, {areaMeta?.schools?.nsc_year ?? ""}</span>
-        </li>
-        <li>
-          <b class="num">{num(s.schools.learners)}</b>
-          <span>Learners</span>
-        </li>
-      </ul>
+      <div class="topic-figs">
+        <TopicMap topic="schools" {...mapProps} title="Every school, by matric pass rate" />
+        <div class="topic-charts">
+          <SchoolDots
+            name={s.name}
+            schools={s.schools.list ?? []}
+            national={areaMeta?.schools?.national_pass ?? null}
+            year={areaMeta?.schools?.nsc_year ?? ""}
+          />
+        </div>
+      </div>
+      <KeyFigures items={schoolFigs} name={s.name} />
       <details class="more">
         <summary>All {num(s.schools.count)} schools</summary>
         <div class="more-body">
@@ -688,16 +817,13 @@ const jsonLd = {
   <section class="topic" aria-labelledby="h-living">
     <h2 id="h-living">Living here</h2>
     <p class="topic-lede">{livingLede}</p>
-    {livingNums.length > 0 && (
-      <ul class="key-nums">
-        {livingNums.map((k) => (
-          <li>
-            <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(k.value) }]}>{k.value}</b>
-            <span>{k.label}</span>
-          </li>
-        ))}
-      </ul>
-    )}
+    <div class="topic-figs">
+      <TopicMap topic="living" {...mapProps} title="Where people live, and everyday places" />
+      <div class="topic-charts">
+        <DistanceBars name={s.name} rows={s.access ?? []} />
+      </div>
+    </div>
+    {livingNums.length > 0 && <KeyFigures items={livingNums} name={s.name} />}
     <details class="more">
       <summary>Shops, clinics, transport, people and night-time activity</summary>
       <div class="more-body profile-grid">
@@ -815,16 +941,12 @@ const jsonLd = {
     <section class="topic" aria-labelledby="h-environment">
       <h2 id="h-environment">Environment</h2>
       <p class="topic-lede">{envLede}</p>
-      {envNums.length > 0 && (
-        <ul class="key-nums">
-          {envNums.map((k) => (
-            <li>
-              <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(k.value) }]}>{k.value}</b>
-              <span>{k.label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div class="topic-figs">
+        <TopicMap topic="environment" {...mapProps} title="Air pollution here and next door" />
+        <div class="topic-charts">
+          <KeyFigures items={envNums} name={s.name} />
+        </div>
+      </div>
       <details class="more">
         <summary>Air, flood risk and climate in detail</summary>
         <div class="more-body profile-grid">
@@ -838,16 +960,12 @@ const jsonLd = {
     <section class="topic" aria-labelledby="h-service-delivery">
       <h2 id="h-service-delivery">Service delivery</h2>
       <p class="topic-lede">{svcLede}</p>
-      {svcNums.length > 0 && (
-        <ul class="key-nums">
-          {svcNums.map((k) => (
-            <li>
-              <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(k.value) }]}>{k.value}</b>
-              <span>{k.label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div class="topic-figs">
+        <TopicMap topic="services" {...mapProps} title="Protest days nearby, with clinics and hospitals" />
+        <div class="topic-charts">
+          <KeyFigures items={svcNums} name={s.name} />
+        </div>
+      </div>
       <details class="more">
         <summary>Protests, water quality, clinics and what residents say</summary>
         <div class="more-body profile-grid">
@@ -860,16 +978,15 @@ const jsonLd = {
   <section class="topic" aria-labelledby="h-council">
     <h2 id="h-council">Council and services</h2>
     <p class="topic-lede">{councilLede}</p>
-    {councilNums.length > 0 && (
-      <ul class="key-nums">
-        {councilNums.map((k) => (
-          <li>
-            <b class:list={["num", { word: !/^[<>~]?[0-9]/.test(k.value) }]}>{k.value}</b>
-            <span>{k.label}</span>
-          </li>
-        ))}
-      </ul>
-    )}
+    <div class="topic-figs">
+      {s.municipality && (
+        <TopicMap topic="council" {...mapProps} title={`Who won each ward, ${muniName} and around`} />
+      )}
+      <div class="topic-charts">
+        <AuditRow muni={muniName} audit={audit} />
+        <KeyFigures items={councilNums} name={s.name} />
+      </div>
+    </div>
     <details class="more">
       <summary>Water, power, finances and election results</summary>
       <div class="more-body profile-grid">

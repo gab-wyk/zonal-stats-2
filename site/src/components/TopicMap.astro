@@ -1,0 +1,84 @@
+---
+/**
+ * A small fixed map for one topic on an area page (see scripts/topicmap.ts).
+ * It sits beside the topic's charts, with its own key and a one-line note on
+ * what it shows.
+ */
+import "../styles/map.css";
+import type { Topic } from "../scripts/topicmap";
+
+interface Props {
+  topic: Topic;
+  id: string;
+  name: string;
+  lat: number | null;
+  lon: number | null;
+  neighbours: string[];
+  pinColors: string[];
+  pinLabels: string[];
+  /** What the map shows, one sentence. */
+  title: string;
+}
+const { topic, id, name, lat, lon, neighbours, pinColors, pinLabels, title } = Astro.props;
+const opts = JSON.stringify({ topic, id, lat, lon, neighbours, pinColors, pinLabels });
+---
+
+<figure class="tmap" data-topic-map data-opts={opts}>
+  <figcaption class="chart-title">{title}</figcaption>
+  <div class="tmap-stage">
+    <div
+      class="tmap-canvas"
+      role="img"
+      aria-label={`Map of ${name}: ${title}. The figures beside it give the same picture in numbers.`}
+    >
+      <p class="zmap-wait">The map loads when you scroll to it.</p>
+    </div>
+    <div class="zmap-tip" data-tip hidden aria-hidden="true"></div>
+  </div>
+  <div class="tmap-key" data-legend></div>
+</figure>
+
+<script>
+  import { lazyTopic, type TopicOptions } from "../scripts/topicmap";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-topic-map]")) {
+    const o = JSON.parse(root.dataset.opts ?? "{}") as Omit<TopicOptions, "legend" | "tip">;
+    lazyTopic(root.querySelector<HTMLElement>(".tmap-canvas"), {
+      ...o,
+      legend: root.querySelector("[data-legend]"),
+      tip: root.querySelector("[data-tip]"),
+    });
+  }
+</script>
+
+<style>
+  .tmap {
+    margin: 0;
+    min-width: 0;
+  }
+  .tmap-stage {
+    position: relative;
+    border: 1px solid var(--rule);
+  }
+  .tmap-canvas {
+    height: 20rem;
+    background: #f1ede4;
+  }
+  .tmap-canvas :global(.zmap-wait) {
+    padding: 1rem;
+  }
+  .tmap-key {
+    margin-top: 0.5rem;
+    font-size: 0.78rem;
+  }
+  .tmap-key :global(.zl-cats) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.9rem;
+  }
+  @media print {
+    .tmap {
+      display: none;
+    }
+  }
+</style>

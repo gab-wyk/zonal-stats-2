@@ -96,7 +96,7 @@ function labelPoints(fc: Areas): GeoJSON.FeatureCollection<GeoJSON.Point> {
   return { type: "FeatureCollection", features };
 }
 
-async function indexById(): Promise<Map<string, IndexRow>> {
+export async function indexById(): Promise<Map<string, IndexRow>> {
   try {
     return new Map((await loadIndex()).map((r) => [r.id, r]));
   } catch {
@@ -113,7 +113,7 @@ export function hasData(fc: Areas, key: MetricKey): boolean {
 // ---------------------------------------------------------------------------
 
 /** A filter that matches no area. */
-const NOTHING: FilterSpecification = ["==", ["get", "id"], "__none__"];
+export const NOTHING: FilterSpecification = ["==", ["get", "id"], "__none__"];
 
 export type Legend =
   | {
@@ -126,7 +126,7 @@ export type Legend =
     }
   | { kind: "categorical"; items: { color: string; label: string }[]; rest: string };
 
-interface Classified {
+export interface Classified {
   color: ExpressionSpecification;
   /** Features with no figure for this measure. */
   missing: FilterSpecification;
@@ -150,7 +150,7 @@ function tick(x: number, unit?: string): string {
   return x >= 10_000 ? `${fmt.format(Math.round(x / 1000))}k` : fmt.format(x);
 }
 
-function classify(key: MetricKey, fc: Areas, noData: string): Classified {
+export function classify(key: MetricKey, fc: Areas, noData: string): Classified {
   const m = METRICS[key];
   if (key === "tier") {
     const colors = TIERS.map((t) => cssVar(`--tier-${t}`) || "#999");
@@ -238,7 +238,7 @@ function classify(key: MetricKey, fc: Areas, noData: string): Classified {
   };
 }
 
-function el<K extends keyof HTMLElementTagNameMap>(
+export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   cls?: string,
   text?: string,
@@ -306,7 +306,7 @@ function markLegend(root: HTMLElement | null, cls: number): void {
 // Map setup shared by both maps
 // ---------------------------------------------------------------------------
 
-async function maplibre() {
+export async function maplibre() {
   const [ml, worker] = await Promise.all([
     import("maplibre-gl"),
     import("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url"),
@@ -317,7 +317,7 @@ async function maplibre() {
 }
 
 // The site is light only, so the map is too.
-function palette(): Palette {
+export function palette(): Palette {
   return LIGHT;
 }
 
@@ -335,7 +335,7 @@ function hatch(p: Palette): { width: number; height: number; data: Uint8Array } 
   return { width: n, height: n, data };
 }
 
-function boundsOf(geoms: GeoJSON.Geometry[]): [[number, number], [number, number]] | null {
+export function boundsOf(geoms: GeoJSON.Geometry[]): [[number, number], [number, number]] | null {
   let minX = Infinity,
     minY = Infinity,
     maxX = -Infinity,
@@ -358,7 +358,7 @@ function boundsOf(geoms: GeoJSON.Geometry[]): [[number, number], [number, number
     : null;
 }
 
-interface Layers {
+export interface Layers {
   /** Minimum zoom for area names. */
   labelZoom: number;
   /** Fill opacity by zoom: [zoom, opacity, zoom, opacity, ...]. */
@@ -369,7 +369,7 @@ interface Layers {
 // Night-time light: the SUPR-NTL raster itself (pipeline: nightlight-tiles)
 // ---------------------------------------------------------------------------
 
-interface LightMeta {
+export interface LightMeta {
   year: number;
   low: number;
   high: number;
@@ -381,7 +381,7 @@ interface LightMeta {
 
 const rasterMetas = new Map<string, Promise<LightMeta | null>>();
 /** A raster tile set's meta.json (pipeline: nightlight-tiles, population-tiles), or null. */
-function loadRasterMeta(name: string): Promise<LightMeta | null> {
+export function loadRasterMeta(name: string): Promise<LightMeta | null> {
   let p = rasterMetas.get(name);
   if (!p) {
     p = fetch(url(`tiles/${name}/meta.json`))
@@ -396,7 +396,7 @@ function loadLightMeta(): Promise<LightMeta | null> {
 }
 
 /** A hidden raster layer from one of our tile sets, under the outlines and labels. */
-function addRaster(map: MlMap, name: string, meta: LightMeta, attribution: string, opacity = 1) {
+export function addRaster(map: MlMap, name: string, meta: LightMeta, attribution: string, opacity = 1) {
   const tiles = new URL(url(`tiles/${name}/{z}/{x}/{y}.png`), window.location.href).href.replace(
     /%7B(\w)%7D/g,
     "{$1}",
@@ -423,7 +423,7 @@ function addRaster(map: MlMap, name: string, meta: LightMeta, attribution: strin
 }
 
 /** A dark veil and the light raster above it, hidden until "Night-time activity" is picked. */
-function addLightLayers(map: MlMap, meta: LightMeta) {
+export function addLightLayers(map: MlMap, meta: LightMeta) {
   map.addLayer(
     {
       id: "night-veil",
@@ -438,7 +438,7 @@ function addLightLayers(map: MlMap, meta: LightMeta) {
 
 const ROAD_DIM = 0.28;
 /** Show or hide the light view; streets are dimmed so they don't outshine the light. */
-function lightView(map: MlMap, on: boolean) {
+export function lightView(map: MlMap, on: boolean) {
   if (!map.getLayer("ntl")) return;
   for (const id of ["night-veil", "ntl"]) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
   for (const l of map.getStyle().layers) {
@@ -464,7 +464,7 @@ interface RasterKey {
   under: string;
 }
 
-function renderRasterLegend(root: HTMLElement | null, meta: LightMeta, k: RasterKey) {
+export function renderRasterLegend(root: HTMLElement | null, meta: LightMeta, k: RasterKey) {
   if (!root) return;
   const lo = Math.log10(meta.low);
   const span = Math.log10(meta.high) - lo;
@@ -491,7 +491,7 @@ function renderRasterLegend(root: HTMLElement | null, meta: LightMeta, k: Raster
   root.replaceChildren(wrap);
 }
 
-function lightKey(meta: LightMeta, note: string): RasterKey {
+export function lightKey(meta: LightMeta, note: string): RasterKey {
   return {
     caption: `Light at night, ${meta.year}, nW/cm²/sr (log scale)`,
     ticks: [1, 10, 100],
@@ -504,7 +504,7 @@ function renderLightLegend(root: HTMLElement | null, meta: LightMeta) {
   renderRasterLegend(root, meta, lightKey(meta, "Dark: no measurable light. Hover an area for its rank."));
 }
 
-function addAreaLayers(map: MlMap, fc: Areas, p: Palette, opts: Layers) {
+export function addAreaLayers(map: MlMap, fc: Areas, p: Palette, opts: Layers) {
   map.addImage("hatch", hatch(p));
   map.addSource("areas", { type: "geojson", data: fc, promoteId: "id" });
   map.addSource("area-labels", { type: "geojson", data: labelPoints(fc) });
@@ -661,7 +661,7 @@ const NONE_BLURB =
   "The street map on its own. Pick a measure to colour this area and its neighbours and compare them.";
 
 /** A small floating label that follows the pointer. */
-class Tip {
+export class Tip {
   constructor(
     private box: HTMLElement | null,
     private host: HTMLElement,
@@ -684,7 +684,7 @@ class Tip {
   }
 }
 
-function tipContent(
+export function tipContent(
   p: AreaProps,
   row: IndexRow | undefined,
   key: MeasureKey,
@@ -706,7 +706,7 @@ function tipContent(
   return out;
 }
 
-class FeatureState {
+export class FeatureState {
   private id: string | number | undefined;
   constructor(
     private map: MlMap,
@@ -777,13 +777,13 @@ function homeControl(label: string, onClick: () => void) {
 const PIN_LAYERS = ["pins", "pins-icon"];
 /** Point layers that take the pointer before the area under them. */
 const POINT_LAYERS = [...PIN_LAYERS, "schools", "osm-poi"];
-function onPin(map: MlMap, point: { x: number; y: number }, among = POINT_LAYERS): boolean {
+export function onPin(map: MlMap, point: { x: number; y: number }, among = POINT_LAYERS): boolean {
   const layers = among.filter((l) => map.getLayer(l) && map.getLayoutProperty(l, "visibility") !== "none");
   return layers.length > 0 && map.queryRenderedFeatures([point.x, point.y], { layers }).length > 0;
 }
 
 /** Draw an SVG symbol into the map's sprite at 2x. */
-async function addSvgImage(map: MlMap, id: string, svg: string, px: number): Promise<void> {
+export async function addSvgImage(map: MlMap, id: string, svg: string, px: number): Promise<void> {
   const img = new Image(px * 2, px * 2);
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await img.decode();
@@ -972,7 +972,7 @@ export interface ProfileOptions extends MeasureUi {
 }
 
 /** The world with a hole in the shape of one area: dims everything else. */
-function maskOf(geom: GeoJSON.Geometry): GeoJSON.Feature<GeoJSON.Polygon> | null {
+export function maskOf(geom: GeoJSON.Geometry): GeoJSON.Feature<GeoJSON.Polygon> | null {
   const world: [number, number][] = [
     [-180, -85],
     [180, -85],
@@ -987,9 +987,9 @@ function maskOf(geom: GeoJSON.Geometry): GeoJSON.Feature<GeoJSON.Polygon> | null
   return { type: "Feature", geometry: { type: "Polygon", coordinates: [world, ...holes] }, properties: {} };
 }
 
-type Pin = [number, number, number, string];
+export type Pin = [number, number, number, string];
 
-async function loadPins(id: string, wanted: boolean): Promise<Pin[]> {
+export async function loadPins(id: string, wanted: boolean): Promise<Pin[]> {
   if (!wanted) return [];
   try {
     const r = await fetch(dataUrl(`amenities/${encodeURIComponent(id)}.json`));
@@ -1007,7 +1007,7 @@ const SHADE_BLURB: Record<Shade, string> = {
   ntl: "Light seen from space at night (SUPR-NTL, about 140 m pixels): where people live, work and have power and street lights.",
 };
 
-interface SchoolRow {
+export interface SchoolRow {
   name: string;
   phase: string;
   sector: string;
@@ -1018,7 +1018,7 @@ interface SchoolRow {
   lat: number | null;
 }
 
-async function loadSchools(id: string): Promise<SchoolRow[]> {
+export async function loadSchools(id: string): Promise<SchoolRow[]> {
   try {
     const r = await fetch(dataUrl(`stations/${encodeURIComponent(id)}.json`));
     if (!r.ok) return [];
@@ -1043,7 +1043,7 @@ function classColor(groups: LayerClass[], fallback: string): ExpressionSpecifica
 }
 
 /** Land use under the relief, so hills still read through it. */
-function addLanduse(map: MlMap, p: Palette) {
+export function addLanduse(map: MlMap, p: Palette) {
   const classes = LANDUSE.flatMap((g) => g.classes);
   map.addLayer(
     {
@@ -1125,8 +1125,8 @@ function addOsmPlaces(map: MlMap, p: Palette) {
   );
 }
 
-const SCHOOL_LAYERS = ["schools", "schools-label"];
-function addSchools(map: MlMap, schools: SchoolRow[], p: Palette) {
+export const SCHOOL_LAYERS = ["schools", "schools-label"];
+export function addSchools(map: MlMap, schools: SchoolRow[], p: Palette) {
   map.addSource("schools", {
     type: "geojson",
     data: {
@@ -1175,7 +1175,7 @@ function addSchools(map: MlMap, schools: SchoolRow[], p: Palette) {
   });
 }
 
-function schoolTip(s: SchoolRow): Node[] {
+export function schoolTip(s: SchoolRow): Node[] {
   const out: Node[] = [el("strong", undefined, s.name)];
   const kind = [s.sector === "independent" ? "Independent" : "Public", s.phase].join(" ");
   out.push(
@@ -1471,7 +1471,7 @@ async function addPins(
 
 // ---------------------------------------------------------------------------
 
-function whenVisible(container: HTMLElement, run: () => Promise<void>, fallback: string) {
+export function whenVisible(container: HTMLElement, run: () => Promise<void>, fallback: string) {
   const io = new IntersectionObserver(
     (entries) => {
       if (entries.some((e) => e.isIntersecting)) {
