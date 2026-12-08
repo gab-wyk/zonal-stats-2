@@ -61,3 +61,22 @@ def test_missing_intermediate_is_fetched_but_root_is_not(monkeypatch):
 
     monkeypatch.setattr(fetch.requests, "get", lambda url, **kw: Resp(url))
     assert fetch.missing_intermediates(leaf) == [mid]
+
+
+def test_issuer_link_serving_a_pkcs7_bundle(monkeypatch):
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.serialization import pkcs7
+
+    root_k, mid_k, leaf_k = (ec.generate_private_key(ec.SECP256R1()) for _ in range(3))
+    root = _cert("Root", "Root", root_k, root_k)
+    mid = _cert("Mid", "Root", mid_k, root_k)
+    leaf = _cert("www.saps.gov.za", "Mid", leaf_k, mid_k, aia="http://ca.example/mid.p7c")
+
+    class Resp:
+        content = pkcs7.serialize_certificates([mid, root], pkcs7.serialization.Encoding.DER)
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(fetch.requests, "get", lambda url, **kw: Resp())
+    assert fetch.missing_intermediates(leaf) == [mid]

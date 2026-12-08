@@ -27,7 +27,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 import certifi
 import requests
 from cryptography import x509
-from cryptography.hazmat.primitives.serialization import Encoding
+from cryptography.hazmat.primitives.serialization import Encoding, pkcs7
 from cryptography.x509.oid import AuthorityInformationAccessOID, ExtensionOID
 
 PAGES = [
@@ -71,28 +71,36 @@ def _issuer_urls(cert: x509.Certificate) -> list[str]:
     ]
 
 
-def _load_cert(data: bytes) -> x509.Certificate:
+def _load_certs(data: bytes) -> list[x509.Certificate]:
+    """An issuer link serves one certificate (DER or PEM) or a PKCS#7 bundle (.p7c)."""
     if b"-----BEGIN CERTIFICATE-----" in data:
-        return x509.load_pem_x509_certificate(data)
-    return x509.load_der_x509_certificate(data)
+        return x509.load_pem_x509_certificates(data)
+    try:
+        return [x509.load_der_x509_certificate(data)]
+    except ValueError:
+        return pkcs7.load_der_pkcs7_certificates(data)
 
 
 def missing_intermediates(leaf: x509.Certificate, max_depth: int = 3) -> list[x509.Certificate]:
-    """Follow the certificate's issuer links to collect the chain a server left out."""
+    """Follow the certificate's issuer links to collect the chain a server left out.
+
+    Self-signed roots are never added: the chain must still end at a root the
+    trusted bundle already holds.
+    """
     chain: list[x509.Certificate] = []
     cert = leaf
     for _ in range(max_depth):
-        if cert.issuer == cert.subject:
-            break
         urls = _issuer_urls(cert)
-        if not urls:
+        if cert.issuer == cert.subject or not urls:
             break
         r = requests.get(urls[0], headers=HEADERS, timeout=TIMEOUT)
         r.raise_for_status()
-        cert = _load_cert(r.content)
-        if cert.issuer == cert.subject:  # a root: it must already be trusted, never add it
+        got = [c for c in _load_certs(r.content) if c.issuer != c.subject]
+        chain += [c for c in got if c not in chain]
+        issuer = next((c for c in got if c.subject == cert.issuer), None)
+        if issuer is None:
             break
-        chain.append(cert)
+        cert = issuer
     return chain
 
 
