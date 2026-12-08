@@ -118,7 +118,11 @@ function good(r: FinderRow, f: Factor): number | null {
   }
 }
 
-/** Match (0-100) of an area to a set of weights; null when a weighted safety figure is missing. */
+/**
+ * Match (0-100) of an area to a set of weights; null when a weighted safety figure is missing.
+ * Any other missing figure counts as the worst score, so an area can't top a list on the
+ * strength of what we don't know about it (no mapped amenities, no schools, no station).
+ */
 export function match(r: FinderRow, w: Weights): number | null {
   let sum = 0;
   let total = 0;
@@ -127,6 +131,7 @@ export function match(r: FinderRow, w: Weights): number | null {
     const g = good(r, f);
     if (g === null) {
       if (f === "violent" || f === "property") return null;
+      total += weight;
       continue;
     }
     sum += g * weight;

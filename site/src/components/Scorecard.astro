@@ -2,6 +2,7 @@
 /** Six plain readings that answer "what's it like here?" at a glance. Static HTML, no JS. */
 import type { Reading, Scorecard } from "../lib/scores";
 import { url } from "../lib/paths";
+import Meter from "./Meter.astro";
 
 interface Props {
   card: Scorecard;
@@ -11,14 +12,34 @@ interface Props {
 }
 const { card, compact = false, explain = false } = Astro.props;
 
-const rows: { key: string; label: string; r: Reading | null; scale: [string, string] }[] = [
-  { key: "violent", label: "Violent crime", r: card.violent, scale: ["Lower", "Higher"] },
-  { key: "property", label: "Burglary and car crime", r: card.property, scale: ["Lower", "Higher"] },
-  { key: "direction", label: "Crime trend", r: card.direction, scale: ["Falling", "Rising"] },
-  { key: "convenience", label: "Everyday amenities", r: card.convenience, scale: ["Fewer", "More"] },
-  { key: "lively", label: "Night-time activity", r: card.lively, scale: ["Quieter", "Busier"] },
-  { key: "gov", label: "Municipal finances", r: card.gov, scale: ["Weaker", "Stronger"] },
+/** invert: a high percentile is bad, so the lit segment moves left. */
+const rows: { key: string; label: string; r: Reading | null; invert: boolean; scale: [string, string] }[] = [
+  { key: "violent", label: "Violent crime", r: card.violent, invert: true, scale: ["Worse", "Better"] },
+  {
+    key: "property",
+    label: "Burglary and car crime",
+    r: card.property,
+    invert: true,
+    scale: ["Worse", "Better"],
+  },
+  { key: "direction", label: "Crime trend", r: card.direction, invert: true, scale: ["Worse", "Better"] },
+  {
+    key: "convenience",
+    label: "Everyday amenities",
+    r: card.convenience,
+    invert: false,
+    scale: ["Worse", "Better"],
+  },
+  {
+    key: "lively",
+    label: "Night-time activity",
+    r: card.lively,
+    invert: false,
+    scale: ["Quieter", "Busier"],
+  },
+  { key: "gov", label: "Municipal finances", r: card.gov, invert: false, scale: ["Worse", "Better"] },
 ];
+const fifth = (pct: number) => Math.min(4, Math.floor(pct / 20));
 ---
 
 <ul class:list={["scorecard", { compact }]} aria-label="Scorecard">
@@ -26,12 +47,14 @@ const rows: { key: string; label: string; r: Reading | null; scale: [string, str
     <li class:list={["score", x.r ? `tone-${x.r.tone}` : "tone-none"]}>
       <div class="score-label">{x.label}</div>
       <div class="score-word">{x.r ? x.r.word : "No figure"}</div>
-      {x.r && x.key !== "direction" && x.key !== "gov" && (
-        <div class="score-meter" aria-hidden="true">
-          <span style={`left:${Math.max(2, Math.min(98, x.r.pct))}%`} />
-        </div>
+      {x.r && (
+        <Meter
+          level={x.invert ? 4 - fifth(x.r.pct) : fifth(x.r.pct)}
+          tone={x.key === "lively" ? "neutral" : x.r.tone}
+          label={`${x.scale[0]} to ${x.scale[1].toLowerCase()}: fifth ${(x.invert ? 4 - fifth(x.r.pct) : fifth(x.r.pct)) + 1} of 5`}
+        />
       )}
-      {x.r && x.key !== "direction" && x.key !== "gov" && (
+      {x.r && (
         <div class="score-scale" aria-hidden="true">
           <span>{x.scale[0]}</span>
           <span>{x.scale[1]}</span>

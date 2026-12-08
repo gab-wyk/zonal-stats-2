@@ -82,6 +82,31 @@ export function initSearch(): void {
     say(hits.length ? "" : "No area, town or suburb by that name. Press Search to look up the address.");
   });
 
+  // Arrow keys move from the box into the suggestions and between them; Escape goes back.
+  const links = () => [...list.querySelectorAll<HTMLAnchorElement>("a.result")];
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" && links().length) {
+      e.preventDefault();
+      links()[0]?.focus();
+    }
+  });
+  list.addEventListener("keydown", (e) => {
+    const all = links();
+    const i = all.indexOf(document.activeElement as HTMLAnchorElement);
+    if (i < 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      all[Math.min(all.length - 1, i + 1)]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (i === 0) input.focus();
+      else all[i - 1]?.focus();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      input.focus();
+    }
+  });
+
   // Addresses: only on submit (Nominatim policy).
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -103,7 +128,8 @@ export function initSearch(): void {
       }
       await showNearest(hit.lat, hit.lon, hit.label);
     } catch (err) {
-      say(`${(err as Error).message}. You can still search by area, town or suburb name.`);
+      console.warn("Address lookup failed", err);
+      say("The address lookup isn't answering right now. You can still search by area, town or suburb name.");
     }
   });
 

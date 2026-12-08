@@ -12,7 +12,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 }
 
 const word = (p: number | null, crime: boolean) => {
-  if (p === null) return "–";
+  if (p === null) return crime ? "no figure" : "none mapped";
   if (crime) return p < 20 ? "Very low" : p < 40 ? "Low" : p < 60 ? "Average" : p < 80 ? "High" : "Very high";
   return p < 20 ? "Very few" : p < 40 ? "Few" : p < 60 ? "Fair" : p < 80 ? "Good" : "Excellent";
 };
@@ -35,9 +35,14 @@ export async function initFinder(): Promise<void> {
   const readUrl = () => {
     const q = new URLSearchParams(location.search);
     const preset = PRESETS.find((p) => p.key === q.get("for"));
-    region.value = q.get("in") ?? region.value;
+    const want = q.get("in");
+    if (want && [...region.options].some((o) => o.value === want)) region.value = want;
+    // A shared custom link lists only the factors that matter; the rest are 0.
+    const custom = !preset && FACTORS.some((f) => q.has(f.key));
     for (const [k, input] of sliders) {
-      const v = q.has(k) ? Number(q.get(k)) : (preset?.weights[k] ?? (preset ? 0 : Number(input.value)));
+      const v = q.has(k)
+        ? Number(q.get(k))
+        : (preset?.weights[k] ?? (preset || custom ? 0 : Number(input.value)));
       input.value = String(Math.max(0, Math.min(3, Number.isFinite(v) ? v : 0)));
     }
     markPreset(preset?.key ?? null);
@@ -56,6 +61,7 @@ export async function initFinder(): Promise<void> {
     for (const [k, input] of sliders) {
       const label = form.querySelector(`[data-level="${k}"]`);
       if (label) label.textContent = LEVELS[Number(input.value)] ?? "";
+      input.setAttribute("aria-valuetext", LEVELS[Number(input.value)] ?? "");
     }
     const w = weights();
     const r = region.value;

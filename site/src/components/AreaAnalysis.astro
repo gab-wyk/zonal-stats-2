@@ -53,9 +53,9 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
   <section aria-labelledby="h-analysis" class="analysis" style="margin-top:1rem">
     <h2 id="h-analysis">What the numbers say</h2>
     <p class="small muted" style="margin-top:-.25rem">
-      {s.name} tested against all {num(nat.n)} areas in the country: per resident, against a model of what an
-      area like it should record, against its closest peers, over ten years and against its neighbours.{" "}
-      <a href={url("analysis/")}>National analysis</a> ·{" "}
+      {s.name} tested against the {num(nat.n)} areas in the country with a resident count: per resident,
+      against a model of what an area like it should record, against its closest peers, over ten years and
+      against its neighbours. <a href={url("analysis/")}>National analysis</a> ·{" "}
       <a href={`${url("about/")}#analysis`}>How it works</a>
     </p>
 

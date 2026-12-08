@@ -74,7 +74,11 @@ export async function initCompare(): Promise<void> {
   const out = document.getElementById("out") as HTMLDivElement;
   const index = await loadIndex();
   const alias = new Map(index.flatMap((r) => r.aliases.map((a) => [a, r.id] as const)));
-  let ids = idsFromUrl().map((id) => alias.get(id) ?? id);
+  const known = new Set(index.map((r) => r.id));
+  const asked = idsFromUrl().map((id) => alias.get(id) ?? id);
+  // Drop ids we don't have (an old or mistyped link) rather than blanking the whole comparison.
+  const unknown = asked.filter((id) => !known.has(id));
+  let ids = [...new Set(asked.filter((id) => known.has(id)))].slice(0, MAX);
   let chart: { destroy(): void } | undefined;
 
   const renderPicked = () => {
@@ -99,15 +103,22 @@ export async function initCompare(): Promise<void> {
 
   const render = async () => {
     chart?.destroy();
+    const note = unknown.length
+      ? el(
+          "p",
+          "small muted",
+          `We don't have an area called ${unknown.map((u) => `"${u}"`).join(", ")}, so it was left out.`,
+        )
+      : null;
     if (!ids.length) {
-      out.replaceChildren(el("p", "muted", "No areas selected yet."));
+      out.replaceChildren(...(note ? [note] : []), el("p", "muted", "No areas selected yet."));
       return;
     }
     let stations: Station[];
     try {
       stations = await Promise.all(ids.map(loadStation));
-    } catch (err) {
-      out.replaceChildren(el("p", undefined, (err as Error).message));
+    } catch {
+      out.replaceChildren(el("p", undefined, "Couldn't load the figures for these areas. Please try again."));
       return;
     }
 
@@ -136,12 +147,8 @@ export async function initCompare(): Promise<void> {
       }
       tbody.append(tr);
     };
-    addRow("Risk tier", (s) =>
-      el(
-        "span",
-        `tier tier-${s.tier ?? "none"}`,
-        s.tier ? `${TIER_LABEL[s.tier]} · ${s.score}` : "Not scored",
-      ),
+    addRow("Overall crime level", (s) =>
+      el("span", `tier tier-${s.tier ?? "none"}`, s.tier ? TIER_LABEL[s.tier] : "Not scored"),
     );
     addRow("Province", (s) => s.province);
     addRow(`Serious crimes ${cfg.latest}`, (s) => num(s.total));
@@ -180,7 +187,7 @@ export async function initCompare(): Promise<void> {
     const wrap = el("div");
     wrap.style.marginTop = "1.5rem";
     wrap.append(card, tableCard);
-    out.replaceChildren(wrap);
+    out.replaceChildren(...(note ? [note] : []), wrap);
     chart = lineChart(
       canvas,
       cfg.years,
@@ -215,6 +222,13 @@ export async function initCompare(): Promise<void> {
         return b;
       }),
     );
+  });
+
+  // Enter adds the first suggestion.
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    suggestions.querySelector<HTMLButtonElement>("button")?.click();
   });
 
   update();

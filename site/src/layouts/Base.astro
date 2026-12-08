@@ -1,10 +1,10 @@
 ---
 import "../styles/global.css";
 import "../styles/product.css";
-import "../styles/clean.css";
+import "../styles/sheet.css";
 import { url } from "../lib/paths";
 import { getMeta } from "../lib/data";
-import { monthLabel } from "../lib/format";
+import { monthLabel, num } from "../lib/format";
 
 interface Props {
   title: string;
@@ -21,8 +21,10 @@ const fullTitle =
     ? "za-stats: is it safe? Know any area in South Africa before you move"
     : `${title} | za-stats`;
 const current = Astro.url.pathname;
+const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
+const updated = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "medium" });
 const nav = [
-  { href: url(""), label: "Find an area" },
+  { href: url(""), label: "Search" },
   { href: url("finder/"), label: "Area finder" },
   { href: url("rankings/"), label: "Rankings" },
   { href: url("compare/"), label: "Compare" },
@@ -38,7 +40,9 @@ const nav = [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical.href} />
     <link rel="icon" href={url("favicon.svg")} type="image/svg+xml" />
-    <meta name="theme-color" content="#ffffff" />
+    <link rel="preload" href={url("fonts/newsreader.woff2")} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={url("fonts/libre-franklin.woff2")} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#1a1a17" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -53,9 +57,17 @@ const nav = [
       Skip to content
     </a>
     <header class="site-header">
-      <div class="inner">
+      <div class="edition">
+        <div class="inner">
+          <span>Official figures for {num(meta.station_count)} areas of South Africa</span>
+          <span>
+            Crime data to {dataTo} · updated {updated}
+          </span>
+        </div>
+      </div>
+      <div class="bar">
         <a class="brand" href={url("")}>
-          za-stats
+          za-stats <small>Area profiles</small>
         </a>
         <nav aria-label="Main">
           {nav.map((n) => (
@@ -70,18 +82,24 @@ const nav = [
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="inner footer-row small">
-        <span>za-stats. Free, official data. Not security advice.</span>
-        <nav aria-label="Footer" class="footer-links">
-          <a href={url("province/")}>Areas by province</a>
-          <a href={url("analysis/")}>National insights</a>
-          <a href={url("agents/")}>For estate agents</a>
-          <a href={url("about/")}>Sources and methods</a>
-        </nav>
-        <span class="footer-note">
-          Data to {meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year}, refreshed{" "}
-          {new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "medium" })}
-        </span>
+      <div class="inner footer-row">
+        <span class="footer-brand">za-stats</span>
+        <div>
+          <nav aria-label="Footer" class="footer-links">
+            <a href={url("province/")}>Areas by province</a>
+            <a href={url("analysis/")}>National insights</a>
+            <a href={url("agents/")}>For estate agents</a>
+            <a href={url("about/")}>Sources and methods</a>
+          </nav>
+          <p>
+            Free, official data: SAPS crime statistics, Stats SA Census 2022, the Department of Basic
+            Education, National Treasury, the Auditor-General, the IEC and OpenStreetMap. Not security,
+            financial or legal advice.
+          </p>
+          <p class="footer-note">
+            Crime data to {dataTo}. Last refreshed {updated}.
+          </p>
+        </div>
       </div>
     </footer>
   </body>

@@ -8,7 +8,7 @@ interface Props {
 const { change, against } = Astro.props;
 const dir = direction(change);
 const word = { up: "up", down: "down", flat: "about the same", none: "no comparison" }[dir];
-const arrow = { up: "▲", down: "▼", flat: "■", none: "" }[dir];
+const arrow = { up: "▲", down: "▼", flat: "", none: "" }[dir];
 ---
 
 <span class={`delta ${dir}`}>
