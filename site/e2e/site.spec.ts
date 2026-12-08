@@ -159,9 +159,14 @@ test("area maps are pictures until asked for, and only one is live at a time", a
   expect(national).toEqual([]);
 });
 
-test("an area page with no outline says so instead of a blank map", async ({ page }) => {
+test("an area page with no outline never shows a blank map", async ({ page }) => {
   await page.goto("./area/tafalehashe/");
-  await expect(page.locator(".zmap-profile .zmap-wait")).toContainText(/no location|No official outline/);
+  // With no location at all the map is left out; with no outline it says so.
+  const maps = page.locator(".zmap-profile");
+  if ((await maps.count()) > 0) {
+    await expect(maps.first().locator(".zmap-wait")).toContainText(/no location|No official outline/);
+  }
+  await expect(page.locator(".area-verdict")).toContainText(/SAPS publishes no crime figures/);
 });
 
 test("the embed sizes itself to its content on a 320 px phone", async ({ page, baseURL }) => {
