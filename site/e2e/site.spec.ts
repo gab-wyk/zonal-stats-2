@@ -99,9 +99,25 @@ for (const path of [
   "./agents/",
   "./finder/",
   "./area/sea-point/embed/",
+  "./privacy/",
+  "./licences/",
 ]) {
   test(`no serious accessibility issues on ${path}`, async ({ page }) => {
     await page.goto(path);
+    // Check the page as people use it: scrolled through, with lazy charts drawn and a live map open.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 600) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+    });
+    const open = page.locator("[data-load-map]:visible").last();
+    if (await open.count()) {
+      await open.click();
+      await expect(page.locator(".maplibregl-map").first()).toBeVisible({ timeout: 15_000 });
+    } else if (await page.locator(".zmap-explore").count()) {
+      await expect(page.locator(".maplibregl-map").first()).toBeVisible({ timeout: 15_000 });
+    }
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
       .disableRules(["region"])
@@ -110,6 +126,106 @@ for (const path of [
     expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 }
+
+test("renamed areas keep their old URLs, embeds and reports", async ({ page }) => {
+  for (const [from, to] of [
+    ["./area/bityi/", /area\/bhityi\/$/],
+    ["./area/bityi/embed/", /area\/bhityi\/embed\/$/],
+    ["./area/bityi/report/", /area\/bhityi\/report\/$/],
+    ["./station/bityi/", /area\/bhityi\/$/],
+  ] as const) {
+    await page.goto(from);
+    await expect(page).toHaveURL(to);
+  }
+});
+
+test("area maps are pictures until asked for, and only one is live at a time", async ({ page }) => {
+  const national: string[] = [];
+  page.on("request", (r) => {
+    if (/areas\.(geo)?json|data\/index\.json/.test(r.url())) national.push(r.url());
+  });
+  await page.goto("./area/sea-point/");
+  await expect(page.locator(".tmap .zmap-thumb").first()).toBeAttached();
+  const button = (i: number) => page.locator(".tmap").nth(i).locator("[data-load-map]");
+  await button(0).scrollIntoViewIfNeeded();
+  await button(0).click();
+  await expect(page.locator(".tmap .maplibregl-map")).toHaveCount(1, { timeout: 15_000 });
+  await button(1).scrollIntoViewIfNeeded();
+  await button(1).click();
+  await expect(page.locator(".tmap").nth(1).locator(".maplibregl-map")).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator(".maplibregl-map")).toHaveCount(1);
+  await expect(page.locator(".tmap").nth(0).locator(".zmap-thumb")).toBeVisible();
+  // An area page loads its own small outline file, never the national one.
+  expect(national).toEqual([]);
+});
+
+test("an area page with no outline says so instead of a blank map", async ({ page }) => {
+  await page.goto("./area/tafalehashe/");
+  await expect(page.locator(".zmap-profile .zmap-wait")).toContainText(/no location|No official outline/);
+});
+
+test("the embed sizes itself to its content on a 320 px phone", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("./area/sea-point/");
+  const code = await page.locator("#embed-code").inputValue();
+  // Point the snippet at this server instead of the live site.
+  const site = new URL(baseURL as string).origin;
+  const local = code.replace(/https:\/\/[^/"]+/g, site);
+  await page.goto("./privacy/");
+  await page.setContent(
+    `<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0">${local}</body>`,
+  );
+  const frame = page.locator("iframe[data-za-stats]");
+  await expect
+    .poll(async () => {
+      const inner = await frame
+        .contentFrame()
+        .locator("html")
+        .evaluate((e) => e.scrollHeight);
+      const outer = await frame.evaluate((e) => e.getBoundingClientRect().height);
+      return inner > 0 && Math.abs(outer - inner) <= 2;
+    })
+    .toBe(true);
+});
+
+test("the report fits a phone screen without cutting off its right side", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./area/sea-point/report/");
+  const right = await page
+    .locator(".rp-page")
+    .first()
+    .evaluate((e) => e.getBoundingClientRect().right);
+  expect(right).toBeLessThanOrEqual(390);
+  await page.emulateMedia({ media: "print" });
+  const width = await page
+    .locator(".rp-page")
+    .first()
+    .evaluate((e) => getComputedStyle(e).zoom);
+  expect(Number(width)).toBe(1);
+});
+
+test("every sign-up box offers a way to sign up", async ({ page }) => {
+  await page.goto("./agents/");
+  const box = page.locator(".signup");
+  await expect(box.locator('form, a[href^="mailto:"]').first()).toBeVisible();
+  await expect(box.getByText("Coming soon")).toHaveCount(0);
+  await expect(box.getByRole("link", { name: "Privacy" })).toBeVisible();
+});
+
+test("pages carry share cards and the right index rules", async ({ page }) => {
+  await page.goto("./area/sea-point/");
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /og\.png$/);
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  await page.goto("./area/sea-point/report/");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  const res = await page.request.get("./og.png");
+  expect(res.headers()["content-type"]).toContain("image/png");
+  const sitemap = await (await page.request.get("./sitemap.xml")).text();
+  expect(sitemap).toContain("/analysis/</loc>");
+  expect(sitemap).toContain("/privacy/</loc>");
+});
 
 test("area page answers the common questions and links to its report", async ({ page }) => {
   await page.goto("./area/sea-point/");

@@ -1,10 +1,11 @@
 /**
  * Area maps: the national explore map (home page) and the map on each area
- * profile. Both colour the official area outlines (data/areas.geojson) by one
+ * profile. Both colour the official area outlines (geo/areas.json, or one area's
+ * region in geo/<id>.json, see lib/region.ts) by one
  * measure at a time, layered inside our own basemap (see mapstyle.ts) so that
  * roads, water, relief and place names stay readable on top of the colours.
  *
- * MapLibre (~800 kB) only downloads when a map scrolls into view.
+ * MapLibre (~800 kB) only downloads when a live map is wanted (see mapslot.ts).
  */
 import type {
   ExpressionSpecification,
@@ -49,6 +50,7 @@ import {
 } from "./mapstyle";
 import { cssVar } from "./theme";
 import { loadIndex } from "./stations";
+import { mapSlot, type LiveMap } from "./mapslot";
 
 export { quintileBreaks };
 export type { MetricKey };
@@ -73,12 +75,42 @@ const NO_DATA = { light: "#d7d3ca", dark: "#2b333b" };
 // ---------------------------------------------------------------------------
 
 let areasPromise: Promise<Areas> | undefined;
+/** Every area in the country (home page only: about 3.4 MB before compression). */
 export function loadAreas(): Promise<Areas> {
-  areasPromise ??= fetch(dataUrl("areas.geojson")).then((r) => {
-    if (!r.ok) throw new Error(`Could not load areas (HTTP ${r.status})`);
-    return r.json() as Promise<Areas>;
-  });
+  areasPromise ??= getJson<Areas>(url("geo/areas.json"), "areas");
   return areasPromise;
+}
+
+/** Fetch JSON once per page, however many maps ask for it. */
+const jsonCache = new Map<string, Promise<unknown>>();
+function getJson<T>(href: string, what: string): Promise<T> {
+  let p = jsonCache.get(href);
+  if (!p) {
+    p = fetch(href).then((r) => {
+      if (!r.ok) throw new Error(`Could not load ${what} (HTTP ${r.status})`);
+      return r.json();
+    });
+    // A failed request may be retried by the next map that asks.
+    p.catch(() => jsonCache.delete(href));
+    jsonCache.set(href, p);
+  }
+  return p as Promise<T>;
+}
+
+/** One area with its surroundings and municipality: a few KB, cut at build time (lib/region.ts). */
+export type RegionAreas = Areas & { rows: Record<string, { province: string; places: string[] }> };
+export function loadRegion(id: string): Promise<RegionAreas> {
+  return getJson<RegionAreas>(url(`geo/${encodeURIComponent(id)}.json`), "the area outline");
+}
+
+/** The tooltip rows a region carries, in the shape indexById() returns. */
+export function regionRows(fc: RegionAreas): Map<string, IndexRow> {
+  return new Map(Object.entries(fc.rows ?? {}).map(([id, r]) => [id, r as unknown as IndexRow]));
+}
+
+/** The station document, shared by every map on an area page. */
+export function loadStationDoc<T>(id: string): Promise<T> {
+  return getJson<T>(dataUrl(`stations/${encodeURIComponent(id)}.json`), "the area");
 }
 
 /** One point per area, inside it, for its name. */
@@ -306,13 +338,32 @@ function markLegend(root: HTMLElement | null, cls: number): void {
 // Map setup shared by both maps
 // ---------------------------------------------------------------------------
 
+let cssLoaded: Promise<void> | undefined;
+/**
+ * MapLibre's stylesheet, added only when a map is about to draw. Imported as a URL, not
+ * as CSS: a CSS import is hoisted into every page's <head>, where it blocks rendering.
+ */
+function maplibreCss(): Promise<void> {
+  cssLoaded ??= import("maplibre-gl/dist/maplibre-gl.css?url").then(
+    ({ default: href }) =>
+      new Promise<void>((done) => {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = href;
+        link.onload = link.onerror = () => done();
+        document.head.append(link);
+      }),
+  );
+  return cssLoaded;
+}
+
 export async function maplibre() {
   const [ml, worker] = await Promise.all([
     import("maplibre-gl"),
     import("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url"),
+    maplibreCss(),
   ]);
   ml.setWorkerUrl(worker.default);
-  await import("maplibre-gl/dist/maplibre-gl.css");
   return ml;
 }
 
@@ -751,9 +802,11 @@ function baseMap(ml: typeof import("maplibre-gl"), container: HTMLElement, p: Pa
   );
   map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-left");
   // Credits start folded behind the (i) button so they never cover the map.
-  map.once("load", () =>
-    container.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"),
-  );
+  map.once("load", () => {
+    const attrib = container.querySelector(".maplibregl-ctrl-attrib");
+    attrib?.classList.remove("maplibregl-compact-show");
+    attrib?.classList.add("zmap-attrib-ready");
+  });
   return map;
 }
 
@@ -992,8 +1045,7 @@ export type Pin = [number, number, number, string];
 export async function loadPins(id: string, wanted: boolean): Promise<Pin[]> {
   if (!wanted) return [];
   try {
-    const r = await fetch(dataUrl(`amenities/${encodeURIComponent(id)}.json`));
-    return r.ok ? ((await r.json()) as Pin[]) : [];
+    return await getJson<Pin[]>(dataUrl(`amenities/${encodeURIComponent(id)}.json`), "amenities");
   } catch {
     return [];
   }
@@ -1020,9 +1072,7 @@ export interface SchoolRow {
 
 export async function loadSchools(id: string): Promise<SchoolRow[]> {
   try {
-    const r = await fetch(dataUrl(`stations/${encodeURIComponent(id)}.json`));
-    if (!r.ok) return [];
-    const doc = (await r.json()) as { schools?: { list?: SchoolRow[] } | null };
+    const doc = await loadStationDoc<{ schools?: { list?: SchoolRow[] } | null }>(id);
     return (doc.schools?.list ?? []).filter((s) => s.lon !== null && s.lat !== null);
   } catch {
     return [];
@@ -1201,7 +1251,7 @@ export function schoolTip(s: SchoolRow): Node[] {
 }
 
 /** Wire one "show this layer" checkbox in the panel. */
-function toggle(panel: HTMLElement | null, name: string, map: MlMap, layers: string[]) {
+function toggle(panel: HTMLElement | null, name: string, map: MlMap, layers: string[], signal: AbortSignal) {
   const input = panel?.querySelector<HTMLInputElement>(`input[data-toggle="${name}"]`);
   const box = panel?.querySelector<HTMLElement>(`[data-box="${name}"]`);
   if (!input) return;
@@ -1211,20 +1261,23 @@ function toggle(panel: HTMLElement | null, name: string, map: MlMap, layers: str
       if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", input.checked ? "visible" : "none");
     box?.classList.toggle("off", !input.checked);
   };
-  input.addEventListener("change", apply);
+  input.addEventListener("change", apply, { signal });
   apply();
 }
 
-async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
-  const [ml, fc, rows, points, light, pop, schools] = await Promise.all([
+async function renderProfile(container: HTMLElement, opts: ProfileOptions): Promise<LiveMap> {
+  // The key's controls outlive the map (it can be put back to its picture): drop their listeners with it.
+  const ac = new AbortController();
+  const signal = ac.signal;
+  const [ml, fc, points, light, pop, schools] = await Promise.all([
     maplibre(),
-    loadAreas(),
-    indexById(),
+    loadRegion(opts.id),
     loadPins(opts.id, opts.pinLabels.length > 0),
     loadRasterMeta("ntl"),
     loadRasterMeta("pop"),
     loadSchools(opts.id),
   ]);
+  const rows = regionRows(fc);
   container.replaceChildren();
   const p = palette();
   const self = fc.features.find((f) => f.properties.id === opts.id);
@@ -1294,11 +1347,11 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
     map.setFilter("area-label", ["!=", ["get", "id"], opts.id]);
 
     addOsmPlaces(map, p);
-    toggle(opts.panel, "landuse", map, ["landuse"]);
-    toggle(opts.panel, "osm", map, OSM_LAYERS);
+    toggle(opts.panel, "landuse", map, ["landuse"], signal);
+    toggle(opts.panel, "osm", map, OSM_LAYERS, signal);
     if (schools.length) {
       addSchools(map, schools, p);
-      toggle(opts.panel, "schools", map, SCHOOL_LAYERS);
+      toggle(opts.panel, "schools", map, SCHOOL_LAYERS, signal);
     }
 
     // Shading: none, population or night light.
@@ -1322,7 +1375,7 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
         renderRasterLegend(opts.legend, light, lightKey(light, "Dark: no measurable light."));
       else opts.legend?.replaceChildren();
     };
-    select?.addEventListener("change", () => shade(select.value as Shade));
+    select?.addEventListener("change", () => shade(select.value as Shade), { signal });
     shade(((select?.value as Shade | undefined) ?? "none") as Shade);
 
     const hover = new FeatureState(map, "hover");
@@ -1375,8 +1428,15 @@ async function renderProfile(container: HTMLElement, opts: ProfileOptions) {
     });
     map.on("mouseleave", "osm-poi", () => tip.hide());
 
-    if (points.length && opts.pins) void addPins(map, points, opts, p, tip, hover);
+    if (points.length && opts.pins) void addPins(map, points, opts, p, tip, hover, signal);
   });
+  return {
+    remove() {
+      ac.abort();
+      tip.hide();
+      map.remove();
+    },
+  };
 }
 
 async function addPins(
@@ -1386,6 +1446,7 @@ async function addPins(
   p: Palette,
   tip: Tip,
   hover: FeatureState,
+  signal: AbortSignal,
 ) {
   const input = opts.pins;
   if (!input) return;
@@ -1449,10 +1510,14 @@ async function addPins(
   const box = input.closest<HTMLElement>("[data-pinbox]");
   if (box) box.hidden = false;
   input.checked = true;
-  input.addEventListener("change", () => {
-    for (const l of PIN_LAYERS) map.setLayoutProperty(l, "visibility", input.checked ? "visible" : "none");
-    box?.classList.toggle("off", !input.checked);
-  });
+  input.addEventListener(
+    "change",
+    () => {
+      for (const l of PIN_LAYERS) map.setLayoutProperty(l, "visibility", input.checked ? "visible" : "none");
+      box?.classList.toggle("off", !input.checked);
+    },
+    { signal },
+  );
   for (const layer of PIN_LAYERS) {
     map.on("mousemove", layer, (e: MapLayerMouseEvent) => {
       const props = e.features?.[0]?.properties as { name?: string; label?: string; c?: number } | undefined;
@@ -1495,11 +1560,14 @@ export function lazyExplore(container: HTMLElement | null, opts: ExploreOptions)
   );
 }
 
+/**
+ * The profile map: a static picture until it scrolls into view on a wide screen, or
+ * until someone asks for it on a phone, where it would take most of the screen.
+ */
 export function lazyProfile(container: HTMLElement | null, opts: ProfileOptions): void {
-  if (!container) return;
-  whenVisible(
-    container,
-    () => renderProfile(container, opts),
-    "The map could not load. The figures below do not depend on it.",
-  );
+  mapSlot(container, () => renderProfile(container as HTMLElement, opts), {
+    autoWhen: "(min-width: 861px)",
+    exclusive: true,
+    fallback: "The map could not load. The figures below do not depend on it.",
+  });
 }

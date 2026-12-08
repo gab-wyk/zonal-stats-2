@@ -1,0 +1,167 @@
+---
+import Base from "../layouts/Base.astro";
+import { url } from "../lib/paths";
+
+/**
+ * Every dataset the site shows and the terms it is shown under. Keep in step with
+ * pipeline sources; "nc" marks terms that forbid commercial use.
+ */
+const rows: { what: string; source: string; href: string; licence: string; nc?: boolean }[] = [
+  {
+    what: "Crime statistics",
+    source: "South African Police Service, quarterly and annual releases",
+    href: "https://www.saps.gov.za/services/crimestats.php",
+    licence: "Official public statistics; attribution to SAPS",
+  },
+  {
+    what: "Precinct boundaries, Census 2022 population",
+    source: "Statistics South Africa, cleaned by afrith/crime-stats",
+    href: "https://github.com/afrith/crime-stats",
+    licence: "Stats SA public data; cleaning PDDL (public domain)",
+  },
+  {
+    what: "Municipal services, housing and education",
+    source: "Statistics South Africa, Census 2022 municipal factsheets; General Household Survey",
+    href: "https://census.statssa.gov.za",
+    licence: "Stats SA public data; attribution to Stats SA",
+  },
+  {
+    what: "Schools and matric results",
+    source: "Department of Basic Education, EMIS masterlist and NSC school performance report",
+    href: "https://www.education.gov.za/Programmes/EMIS/EMISDownloads.aspx",
+    licence: "Government public data; attribution to DBE",
+  },
+  {
+    what: "Council audits and finances",
+    source: "National Treasury, Municipal Money; Auditor-General",
+    href: "https://municipaldata.treasury.gov.za",
+    licence: "Government open data; attribution to National Treasury",
+  },
+  {
+    what: "Election results",
+    source: "Electoral Commission of South Africa (IEC)",
+    href: "https://www.elections.org.za",
+    licence: "Public results; attribution to the IEC",
+  },
+  {
+    what: "Amenities, places, roads and the base map",
+    source: "© OpenStreetMap contributors (extract by Geofabrik); tiles by OpenFreeMap / OpenMapTiles",
+    href: "https://www.openstreetmap.org/copyright",
+    licence: "ODbL 1.0 (data); map style and tiles under their own open terms",
+  },
+  {
+    what: "Populated places",
+    source: "GeoNames",
+    href: "https://www.geonames.org",
+    licence: "CC BY 4.0",
+  },
+  {
+    what: "Population density",
+    source: "WorldPop 2025",
+    href: "https://www.worldpop.org",
+    licence: "CC BY 4.0",
+  },
+  {
+    what: "Night-time light",
+    source: "MindEarth SUPR-NTL",
+    href: "https://mindearth.ch",
+    licence: "CC BY 4.0",
+  },
+  {
+    what: "Air pollution (PM2.5)",
+    source: "Washington University ACAG, SatPM2.5 V6.GL.03",
+    href: "https://www.satpm.org",
+    licence: "CC BY 4.0",
+  },
+  {
+    what: "Climate",
+    source: "CHELSA V2.1",
+    href: "https://chelsa-climate.org",
+    licence: "CC BY 4.0",
+  },
+  {
+    what: "River flood zones",
+    source: "JRC Global River Flood Hazard Maps v2.1, Copernicus Emergency Management Service",
+    href: "https://data.jrc.ec.europa.eu",
+    licence: "Copernicus / JRC open licence (attribution)",
+  },
+  {
+    what: "Protests",
+    source: "The GDELT Project",
+    href: "https://www.gdeltproject.org",
+    licence: "Free and open use with attribution",
+  },
+  {
+    what: "Tap water quality",
+    source: "Department of Water and Sanitation, 2023 Blue Drop report",
+    href: "https://ws.dws.gov.za",
+    licence: "Government public report; attribution to DWS",
+  },
+  {
+    what: "24-hour clinics",
+    source: "National Department of Health",
+    href: "https://www.health.gov.za",
+    licence: "Government public data",
+  },
+  {
+    what: "Terrain shading",
+    source: "Terrain tiles on AWS Open Data (Mapzen terrarium)",
+    href: "https://registry.opendata.aws/terrain-tiles/",
+    licence: "Open data with attribution",
+  },
+  {
+    what: "Internet speeds",
+    source: "Speedtest® by Ookla® Global Fixed and Mobile Network Performance Maps",
+    href: "https://github.com/teamookla/ookla-open-data",
+    licence: "CC BY-NC-SA 4.0: non-commercial use only",
+    nc: true,
+  },
+];
+---
+
+<Base
+  title="Data licences"
+  description="Every dataset za-stats shows, who publishes it and the licence it is used under: SAPS, Stats SA, DBE, Treasury, IEC, OpenStreetMap, WorldPop, MindEarth, Ookla and more."
+>
+  <article style="max-width:52rem">
+    <h1>Data licences and attribution</h1>
+    <p class="lede">
+      za-stats combines public data. Each source is credited here with the terms it is used under. How the
+      figures are worked out is on <a href={url("about/")}>Sources and methods</a>.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <caption class="visually-hidden">Datasets, publishers and licences</caption>
+        <thead>
+          <tr>
+            <th scope="col">Data</th>
+            <th scope="col">Source</th>
+            <th scope="col">Licence</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr>
+              <th scope="row">{r.what}</th>
+              <td>
+                <a href={r.href}>{r.source}</a>
+              </td>
+              <td>{r.nc ? <strong>{r.licence}</strong> : r.licence}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <h2>Non-commercial data</h2>
+    <p>
+      The internet-speed figures come from Ookla's open data under CC BY-NC-SA 4.0, which allows only
+      non-commercial use and requires anything built from them to be shared under the same terms. They may not
+      be used in a paid product without a licence from Ookla.
+    </p>
+    <h2>Using our figures</h2>
+    <p>
+      You may quote za-stats figures with a link to the page they come from. The original publishers' terms
+      above still apply to their data.
+    </p>
+  </article>
+</Base>

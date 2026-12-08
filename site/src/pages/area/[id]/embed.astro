@@ -1,5 +1,9 @@
 ---
-/** A small, self-contained scorecard for other sites to embed in an iframe. Not indexed. */
+/**
+ * A small, self-contained scorecard for other sites to embed in an iframe. Not indexed, and
+ * no canonical (that would contradict noindex). It reports its height to the host page so
+ * the loader in the embed code (public/embed.js) can size the iframe on any screen.
+ */
 import "../../../styles/global.css";
 import "../../../styles/product.css";
 import Scorecard from "../../../components/Scorecard.astro";
@@ -26,7 +30,6 @@ const full = new URL(areaUrl(id), Astro.site).href;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <link rel="canonical" href={full} />
     <title>{name} area scorecard | za-stats</title>
   </head>
   <body class="embed-body">
@@ -49,3 +52,20 @@ const full = new URL(areaUrl(id), Astro.site).href;
     </main>
   </body>
 </html>
+
+<script>
+  import { HEIGHT_MESSAGE } from "../../../lib/embed";
+
+  if (window.parent !== window) {
+    let last = 0;
+    const post = () => {
+      const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+      if (height === last) return;
+      last = height;
+      window.parent.postMessage({ type: HEIGHT_MESSAGE, height }, "*");
+    };
+    new ResizeObserver(post).observe(document.documentElement);
+    window.addEventListener("load", post);
+    post();
+  }
+</script>

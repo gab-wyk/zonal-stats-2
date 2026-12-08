@@ -443,3 +443,50 @@
 .zl-cats.zl-one {
   grid-template-columns: 1fr;
 }
+
+/* The static picture a map shows until a live map is asked for (lib/thumb.ts, scripts/mapslot.ts). */
+.zmap-canvas,
+.tmap-canvas {
+  position: relative;
+  overflow: hidden;
+}
+.zmap-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.zmap-load {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 2;
+  white-space: nowrap;
+  background: var(--surface, #fff);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 4px 12px rgba(0, 0, 0, 0.12);
+}
+/* Wide screens: the key covers the left of the profile map, so centre the button in what shows. */
+@media (min-width: 641px) {
+  .zmap-profile .zmap-load {
+    left: calc(50% + 9rem);
+  }
+}
+
+/* Reserve the key's final height so nothing below moves when the map draws it (CLS). */
+.zmap-explore .zmap-legend {
+  min-height: 4rem;
+}
+/* Credits stay hidden until they have folded behind their (i) button, so they never jump. */
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.zmap-attrib-ready) {
+  visibility: hidden;
+}
+/* Phones: the layer keys describe a map that is not there yet; they appear when it is asked for. */
+@media (max-width: 640px) {
+  .zmap-profile:not(.is-live) .zmap-pins .zl-cats,
+  .zmap-profile:not(.is-live) .zmap-pins .zmap-note {
+    display: none;
+  }
+}

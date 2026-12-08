@@ -24,6 +24,8 @@ import { monthLabel, monthRange, num, ordinal, pct, slug, titleCase } from "../.
 import { nearest } from "../../lib/geo";
 import { AMENITY_COLORS } from "../../lib/amenities";
 import { provinceUrl, areaUrl, url } from "../../lib/paths";
+import { embedSnippet } from "../../lib/embed";
+import { datasetPeriod } from "../../lib/seo";
 
 export function getStaticPaths() {
   return getIndex().map((row) => ({ params: { id: row.id } }));
@@ -140,7 +142,7 @@ const ratioRows = RATIO_KEYS.map((k) => {
   return c && c.vs_nat !== null ? { label: short(k), ratio: c.vs_nat, count: c.count } : null;
 }).filter((r): r is NonNullable<typeof r> => r !== null);
 
-const embedCode = `<iframe src="${new URL(`${areaUrl(s.id)}embed/`, Astro.site).href}" title="${s.name} area scorecard by za-stats" width="100%" height="460" style="border:0;max-width:640px" loading="lazy"></iframe>`;
+const embedCode = embedSnippet(s.id, s.name, Astro.site);
 const verdictText = verdict(s.name, card);
 const faq = areaFaq(s, card, placesNear ? [] : placeNames, latest, meta.station_count, areaMeta);
 const description =
@@ -155,10 +157,17 @@ const jsonLd = {
       "@type": "Dataset",
       name: `${s.name} area profile`,
       description,
-      temporalCoverage: `${(meta.years[0] ?? "").slice(0, 4)}/${partial ? partial.last_month : latest.slice(0, 4)}`,
+      url: new URL(areaUrl(s.id), Astro.site).href,
+      temporalCoverage: datasetPeriod(meta),
       spatialCoverage: { "@type": "Place", name: `${s.name}, ${s.province}, South Africa` },
       creator: { "@type": "Organization", name: "za-stats" },
       isAccessibleForFree: true,
+      license: new URL(url("licences/"), Astro.site).href,
+      distribution: {
+        "@type": "DataDownload",
+        encodingFormat: "application/json",
+        contentUrl: new URL(url(`data/stations/${s.id}.json`), Astro.site).href,
+      },
     },
     ...(faq.length ? [faqJsonLd(faq)] : []),
     {

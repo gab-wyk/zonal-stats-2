@@ -5,6 +5,7 @@
  */
 import "../styles/map.css";
 import MeasurePicker from "./MeasurePicker.astro";
+import { url } from "../lib/paths";
 import type { MetricKey } from "../lib/metrics";
 
 interface Props {
@@ -22,6 +23,11 @@ const { initial = "rate" } = Astro.props;
       aria-label="Map of South Africa's areas, coloured by the measure chosen in the map key. Every area is also listed on the province pages."
     >
       <p class="zmap-wait">The map loads when you scroll to it.</p>
+      <noscript>
+        <p class="zmap-wait">
+          The map needs JavaScript. Every area is listed on the <a href={url("province/")}>province pages</a>.
+        </p>
+      </noscript>
     </div>
     <div class="zmap-panel">
       <MeasurePicker initial={initial} uid="explore" />
