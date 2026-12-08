@@ -115,7 +115,7 @@ FACTORS: list[dict[str, str]] = [
     {"key": "amenities_km2", "label": "Amenities per km²", "unit": "mapped places per km², log"},
     {
         "key": "matric",
-        "label": "Adults with matric (municipality)",
+        "label": "Adults with matric or more (municipality)",
         "unit": "% of adults, Census 2022, whole municipality",
     },
     {
@@ -131,7 +131,7 @@ CORR_FACTORS: list[dict[str, str]] = [
     {"key": "amenities_km2", "label": "Amenities per km²"},
     {"key": "food_km2", "label": "Food shops per km²"},
     {"key": "transport_km2", "label": "Transport stops per km²"},
-    {"key": "matric", "label": "Adults with matric (municipality)"},
+    {"key": "matric", "label": "Adults with matric or more (municipality)"},
     {"key": "formal", "label": "Formal homes (municipality)"},
     {"key": "turnout", "label": "Voter turnout (2024)"},
 ]
@@ -1437,7 +1437,7 @@ def national_findings(n: dict[str, Any], rows: pd.DataFrame) -> list[str]:
             out.append(
                 f"The model's figures and province together account for about {_fmt(m['r2_log_rate'] * 100)}% of "
                 f"the differences in serious-crime rates between residential areas{cv_text}. It has no income or "
-                f"employment data, so much of what it leaves unexplained may be those."
+                f"employment data, which could account for part of the rest."
             )
     pairs = [
         (c["rho"], r["label"], c["key"])

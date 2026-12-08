@@ -142,6 +142,14 @@ def access_by_area(access: pd.DataFrame | None) -> tuple[dict[str, Any], dict[st
     return out, meta
 
 
+def _muni_percentile(values: pd.Series) -> pd.Series:
+    """0-100: share of other councils with a lower value."""
+    valid = values.dropna()
+    if len(valid) < 2:
+        return pd.Series(dtype="float64")
+    return ((valid.rank(method="min") - 1) * 100 / (len(valid) - 1)).round()
+
+
 def services_by_muni(census: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
     if census is None or census.empty:
         return {}, None
@@ -149,7 +157,10 @@ def services_by_muni(census: pd.DataFrame | None) -> tuple[dict[str, Any], dict[
     if "matric" in census and "higher" in census:
         census["matric_plus"] = census["matric"] + census["higher"]
         census["matric_plus_2011"] = census["matric_2011"] + census["higher_2011"]
+    census = census.drop_duplicates("code")
     nat = {k: _num(census[k].median()) for k in SERVICES if k in census}
+    # Where the council stands among all councils (each council counted once, not once per precinct).
+    among = {k: _muni_percentile(census.set_index("code")[k]) for k in SERVICES if k in census}
     out: dict[str, Any] = {}
     for r in census.to_dict("records"):
         items = []
@@ -158,7 +169,16 @@ def services_by_muni(census: pd.DataFrame | None) -> tuple[dict[str, Any], dict[
             if v is None:
                 continue
             before = _num(r.get(f"{k}_2011"))
-            items.append({"key": k, "label": label, "pct": v, "pct_2011": before, "median": nat.get(k)})
+            items.append(
+                {
+                    "key": k,
+                    "label": label,
+                    "pct": v,
+                    "pct_2011": before,
+                    "median": nat.get(k),
+                    "muni_pct": _int(among[k].get(r["code"])) if k in among else None,
+                }
+            )
         out[str(r["code"])] = items
     meta = {"year": 2022, "source": "Stats SA, Census 2022 Municipal factsheet", "labels": SERVICES}
     return out, meta
@@ -175,12 +195,16 @@ def finance_by_muni(fin: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str,
     fin = fin.sort_values(["code", "year"]).drop_duplicates("code", keep="last")
     fin = validate_collection(fin)
     med = {k: _num(fin[k].median()) for k in ("collection_rate", "cash_months")}
+    among = {k: _muni_percentile(fin.set_index("code")[k]) for k in ("collection_rate", "cash_months")}
     out = {
         str(r["code"]): {
             "year": _int(r["year"]),
             "collection_rate": _num(r.get("collection_rate")),
             "collection_note": r.get("collection_note") or None,
             "cash_months": _num(r.get("cash_months")),
+            # Percentile among councils, for "better than N% of councils" (never among precincts).
+            "collection_rate_muni_pct": _int(among["collection_rate"].get(r["code"])),
+            "cash_months_muni_pct": _int(among["cash_months"].get(r["code"])),
         }
         for r in fin.to_dict("records")
     }

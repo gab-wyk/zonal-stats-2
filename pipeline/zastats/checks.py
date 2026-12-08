@@ -197,9 +197,7 @@ def run(canon: Canonical, src: Path | None = None) -> list[dict[str, str]]:
         any_total = c[c["category"] == config.TOTAL].groupby("station_id")["count"].sum()
         empty = sorted(any_total[any_total <= 0].index)
         if empty:
-            warn(
-                f"{len(empty)} stations have no recorded crime in any year (shown as no data): {', '.join(empty[:10])}"
-            )
+            warn(f"{len(empty)} stations have no recorded crime in any period (no data): {', '.join(empty[:10])}")
 
     # Annual figures against the sum of the quarterly releases for the same year.
     months = c[(c["period_type"] == "month") & (c["category"] == "murder")].copy()

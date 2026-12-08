@@ -20,19 +20,35 @@ jobs:
     timeout-minutes: 90
     defaults:
       run:
+        shell: bash
         working-directory: pipeline
     steps:
       - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -e ".[areas]"
+      - run: pip install -c constraints.txt -e ".[dev,areas]"
       - name: Local election results
-        run: python -m zastats elections ${{ github.event.inputs.years && format('--years {0}', github.event.inputs.years) || '' }}
+        env:
+          # Passed through the environment, never pasted into the script.
+          YEARS: ${{ github.event.inputs.years }}
+        run: |
+          if [[ -n "$YEARS" ]]; then
+            if [[ ! "$YEARS" =~ ^[0-9]{4}( [0-9]{4})*$ ]]; then echo "years must be four-digit years"; exit 1; fi
+            read -ra years <<< "$YEARS"
+            python -m zastats elections --years "${years[@]}"
+          else
+            python -m zastats elections
+          fi
+      - name: Check the data
+        run: python -m zastats check
       - name: Check the site data still builds
         run: python -m zastats build
       - uses: peter-evans/create-pull-request@v7
         with:
+          token: ${{ secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
           branch: data/elections
           delete-branch: true
           add-paths: data/canonical/electoral.csv

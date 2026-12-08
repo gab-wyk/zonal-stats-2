@@ -3,6 +3,11 @@ name: Refresh SAPS data
 # Checks SAPS for new crime-statistics workbooks every Monday. When there is
 # one, it ingests it, runs the data checks, and opens a pull request so a
 # person reviews the new numbers before they go live.
+#
+# The pull request is opened with the BOT_TOKEN secret when it exists (a fine-grained
+# personal access token or GitHub App token with contents and pull-requests write).
+# Pull requests opened with the default GITHUB_TOKEN do not start other workflows, so
+# without BOT_TOKEN CI does not run on the refresh pull request: the owner must add it.
 
 on:
   schedule:
@@ -22,15 +27,19 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
+        # bash = `set -eo pipefail`: `zastats check | tee` fails the step when the check fails.
+        shell: bash
         working-directory: pipeline
     steps:
       - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: pipeline/pyproject.toml
-      - run: pip install -e .
+          cache-dependency-path: pipeline/constraints.txt
+      - run: pip install -c constraints.txt -e ".[dev]"
       - name: Download new SAPS workbooks
         run: python -m zastats fetch
       - name: Ingest
@@ -44,14 +53,26 @@ jobs:
           fi
       - name: Check
         if: steps.ingest.outputs.changed == 'true'
-        run: python -m zastats check | tee ../check.txt
+        run: |
+          python -m zastats check | tee ../check-output.txt
+          {
+            echo "New SAPS release ingested. \`zastats check\` passed; its warnings are below."
+            echo
+            echo '```'
+            cat ../check-output.txt
+            echo '```'
+          } > ../check.txt
       - name: Build (smoke test)
         if: steps.ingest.outputs.changed == 'true'
         run: python -m zastats build
+      - name: Tests
+        if: steps.ingest.outputs.changed == 'true'
+        run: pytest -q
       - name: Open pull request
         if: steps.ingest.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
+          token: ${{ secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
           branch: data/saps-refresh
           delete-branch: true
           add-paths: data/canonical

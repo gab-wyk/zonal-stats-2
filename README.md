@@ -2,7 +2,9 @@
 
 **A profile of every area in South Africa**, one for each of the 1,174 police precincts, built from free public data and kept up to date automatically.
 
-Search an address or explore the national map, and see an area's night-time activity, residents and density, everyday amenities, local government (ward results and audit outcomes) and safety: what stands out against the national average, the safety tier, an 18-year crime trend and every SAPS category.
+Search an address or explore the national map, and see an area's night-time activity, residents and density, everyday amenities, local government (ward results and audit outcomes) and safety: violent crime and break-ins per resident on one Very low … Very high scale, an 18-year crime trend and every SAPS category.
+
+Crime is compared **per resident**, with small-area noise smoothed towards the province's typical area. Areas with fewer than 2,000 residents, and areas SAPS publishes no figures for, get no rating. Airports, harbours and business districts are flagged, because far more people pass through them than live there.
 
 v2 is a ground-up rebuild of [zonal_intel](https://github.com/gab-wyk/zonal_intel) (v1).
 
@@ -31,7 +33,8 @@ SAPS workbooks (.xlsx) ──► pipeline/ (Python) ──► data/canonical/ �
   - `saps.py` reads the `RAW Data` sheet that every SAPS release since 2023 carries.
   - `ingest.py` merges releases into canonical tables. The newest release wins where figures overlap, and SAPS station renames are detected from identical history.
   - `analysis.py` does the statistics: rates per resident, expected-vs-actual models, peer areas, trend tests, hotspots and crime mix.
-  - `build.py` computes every figure the site shows. `checks.py` validates the data: aggregates must add up, no duplicates, no unknown categories.
+  - `flags.py` decides who can be rated: `data_status` (ok, no data, too small), `nonresidential` (port, airport, CBD, commercial) and, for no-data areas, the `neighbour` that probably records their crime.
+  - `build.py` computes every figure the site shows. `checks.py` validates the data and fails the build on errors: aggregates must add up, no duplicates or unknown categories, every station point inside its own area, no implausible council collection rate, no council listed twice.
 - **`data/canonical/`**: the reviewed source of truth, about 3 MB: counts (Parquet), stations, aliases, population, electoral and source hashes.
 - **`site/`**: Astro + TypeScript, built to static HTML.
   - Charts use tree-shaken Chart.js and are only loaded on pages that have them.
@@ -42,20 +45,22 @@ Design decisions and trade-offs are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Keeping the data current
 
-| Workflow           | When                | What                                                                                                                              |
-| ------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `data-refresh.yml` | Mondays, or by hand | Downloads new SAPS workbooks, ingests and checks them, and opens a pull request with the changes                                  |
-| `nightlights.yml`  | Yearly, or by hand  | Summarises MindEarth SUPR-NTL night-time light around each station and opens a pull request                                       |
-| `area-data.yml`    | Yearly, or by hand  | Precinct boundaries and Census 2022 population, OpenStreetMap amenities and Municipal Money audit outcomes, as a pull request     |
-| `ci.yml`           | Every PR            | Ruff, pytest, data checks, `astro check`, Vitest, build, and Playwright tests with axe accessibility checks on desktop and mobile |
-| `deploy.yml`       | Push to `main`      | Builds the data and the site, and deploys to GitHub Pages                                                                         |
+| Workflow           | When                      | What                                                                                                                               |
+| ------------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `data-refresh.yml` | Mondays, or by hand       | Downloads new SAPS workbooks, ingests and checks them, and opens a pull request with the changes                                   |
+| `nightlights.yml`  | Yearly, or by hand        | Summarises MindEarth SUPR-NTL night-time light around each station and opens a pull request                                        |
+| `area-data.yml`    | Yearly, or by hand        | Precinct boundaries and Census 2022 population, OpenStreetMap amenities and municipal data, as a pull request listing failed steps |
+| `ci.yml`           | Every PR                  | Ruff, pytest, data checks, `astro check`, Vitest, build, and Playwright tests with axe accessibility checks on desktop and mobile  |
+| `deploy.yml`       | After CI passes on `main` | Re-runs pytest and the data checks, builds the data and the site, and deploys to GitHub Pages                                      |
 
-New data never goes live without a reviewed merge.
+New data never goes live without a reviewed merge and a green CI run. Every workflow runs with `pipefail`, and Python packages are pinned in `pipeline/constraints.txt`.
 
 ### Repository settings these workflows need
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**, for `deploy.yml`.
 2. **Settings → Actions → General → Workflow permissions: tick “Allow GitHub Actions to create and approve pull requests”**, so `data-refresh.yml`, `nightlights.yml` and `area-data.yml` can open their pull requests.
+3. **Settings → Secrets and variables → Actions → Secrets: add `BOT_TOKEN`**, a fine-grained personal access token (or GitHub App token) for this repository with Contents and Pull requests read/write. Pull requests opened with the default token do not trigger CI, so without it the data pull requests are never tested.
+4. **Settings → Secrets and variables → Actions → Variables: add `PUBLIC_SIGNUP_URL`**, the waitlist form endpoint, which `deploy.yml` passes to the site build.
 
 ## Run it locally
 
@@ -63,8 +68,9 @@ New data never goes live without a reviewed merge.
 # 1. Pipeline (Python 3.12+)
 cd pipeline
 python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
+pip install -c constraints.txt -e ".[dev]"
 pytest
+python -m zastats check          # fails on data errors
 python -m zastats build          # data/canonical -> site/public/data
 
 # 2. Website (Node 22+)
@@ -89,6 +95,7 @@ python -m zastats bootstrap --raw ../data/raw --v1 path/to/v1/data/stations.json
 - **MindEarth SUPR-NTL**: super-resolution night-time lights, CC BY 4.0.
 - **Stats SA police district boundaries** (the SAPS precincts Census 2022 was counted in) and **Census 2022 population per precinct**, via [afrith/crime-stats](https://github.com/afrith/crime-stats) (cleaning dedicated to the public domain, PDDL).
 - **OpenStreetMap**: amenities (Geofabrik extract, ODbL), Nominatim geocoding, and map tiles via OpenFreeMap.
-- **National Treasury Municipal Money**: Auditor-General audit outcomes per municipality.
+- **National Treasury Municipal Money**: Auditor-General audit outcomes and audited finances per municipality (collection rates outside 30–120% are not shown).
+- **Statistics South Africa**: Census 2022 municipal factsheets (services, housing, education; also used as the expected-crime model's socio-economic factors).
 
 The site is informational only and is not security, insurance or investment advice.

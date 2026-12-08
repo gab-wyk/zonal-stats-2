@@ -604,6 +604,15 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         "groups": config.GROUPS,
         "nightlights": lights_meta,
         "flags": flags.summary(status, nonres),
+        # The newest data in the canonical tables (not the build time): last SAPS month or newest fetch.
+        "data_updated": data_updated(canonical, month_periods),
+        "denominator_note": (
+            "Rates use Census 2022 residents per precinct. Census 2022 had a large undercount that Stats SA "
+            "adjusted for nationally, so small-area counts carry uncertainty these intervals do not include; "
+            "fast-growing areas have more residents now than in 2022, and precincts created after 2022 have no "
+            "population, so their crime is counted but not rated, and their parent precincts keep the 2022 "
+            "population."
+        ),
         "trend_basis": {
             "latest_adjusted": adjust is not None,
             "note": (
@@ -632,10 +641,21 @@ def ses_by_muni(census: pd.DataFrame | None) -> pd.DataFrame | None:
     """Municipal Census 2022 shares used as socio-economic covariates, one row per municipality code."""
     if census is None or census.empty:
         return None
-    cols = [c for c in ("matric", "formal_dwelling") if c in census]
-    if len(cols) < 2:
+    if not {"matric", "formal_dwelling"} <= set(census.columns):
         return None
-    return census.drop_duplicates("code").set_index("code")[cols].astype("float64")
+    c = census.drop_duplicates("code").set_index("code")
+    # Census "matric" is the share whose highest level is matric; add post-school for "matric or more".
+    matric = c["matric"] + c.get("higher", 0)
+    return pd.DataFrame({"matric": matric, "formal_dwelling": c["formal_dwelling"]}).astype("float64")
+
+
+def data_updated(canonical: dict[str, Any], month_periods: list[str]) -> str | None:
+    """The newest date in the data itself: the last SAPS month, or a newer 'fetched' date on any table."""
+    dates = [f"{month_periods[-1]}-01"] if month_periods else []
+    for v in canonical.values():
+        if isinstance(v, pd.DataFrame) and "fetched" in v.columns and v["fetched"].notna().any():
+            dates.append(str(v["fetched"].dropna().astype(str).max())[:10])
+    return max(dates) if dates else None
 
 
 def nearest_points(sid: str, coords: dict[str, tuple[float | None, float | None]], k: int = 6) -> list[str]:
