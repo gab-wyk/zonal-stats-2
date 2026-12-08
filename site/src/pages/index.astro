@@ -5,6 +5,7 @@ import { METROS } from "../lib/rankings";
 import { PRESETS } from "../lib/finder";
 import { getScorecard } from "../lib/scores";
 import { num } from "../lib/format";
+import { districtLabel } from "../lib/scale";
 import ExploreMap from "../components/ExploreMap.astro";
 import { areaUrl, url } from "../lib/paths";
 
@@ -39,8 +40,8 @@ const jsonLd = {
       before you sign.
     </h1>
     <p class="lede">
-      Safety, schools, services and the council, for every suburb and town in South Africa. Official data, in
-      plain words.
+      Crime per resident, schools, services and the council, for every police precinct in South Africa. Public
+      data, in plain words.
     </p>
     <form id="search-form" role="search" autocomplete="off" class="home-search">
       <label for="q" class="visually-hidden">
@@ -51,7 +52,7 @@ const jsonLd = {
           id="q"
           name="q"
           type="search"
-          placeholder="Search a suburb, town or address"
+          placeholder="Suburb or town"
           required
           minlength="2"
           aria-describedby="status"
@@ -82,7 +83,8 @@ const jsonLd = {
           <th scope="col">Area</th>
           <th scope="col">City</th>
           <th scope="col">Violent crime</th>
-          <th scope="col">Break-ins and car crime</th>
+          <th scope="col">Crime trend</th>
+          <th scope="col">Schools</th>
         </tr>
       </thead>
       <tbody>
@@ -93,9 +95,14 @@ const jsonLd = {
               <th scope="row">
                 <a href={areaUrl(r.id)}>{r.name}</a>
               </th>
-              <td>{r.district.replace(/ District$/, "").replace(/^City of /, "")}</td>
+              <td>
+                {districtLabel(r.district)
+                  .replace(/ District$/, "")
+                  .replace(/^City of /, "")}
+              </td>
               <td class={`tone-${c.violent?.tone ?? "none"}`}>{c.violent?.word ?? "–"}</td>
-              <td class={`tone-${c.property?.tone ?? "none"}`}>{c.property?.word ?? "–"}</td>
+              <td class={`tone-${c.direction?.tone ?? "none"}`}>{c.direction?.word ?? "–"}</td>
+              <td class={`tone-${c.schools?.tone ?? "none"}`}>{c.schools?.word ?? "Too few to rate"}</td>
             </tr>
           );
         })}
@@ -106,7 +113,10 @@ const jsonLd = {
   <section class="home-section split" aria-labelledby="finder-h">
     <h2 id="finder-h">Not sure where to look?</h2>
     <div>
-      <p class="muted">Pick who it's for, and we rank every area in the country for you.</p>
+      <p class="muted">
+        Pick who it's for and the city or province you're looking in, and we rank its areas. Each list has
+        minimums, so a place with high violent crime or no clinic nearby can't top it.
+      </p>
       <ul class="plain-links">
         {PRESETS.map((p) => (
           <li>
@@ -121,7 +131,7 @@ const jsonLd = {
   </section>
 
   <section class="home-section split" aria-labelledby="rank-h">
-    <h2 id="rank-h">Best areas by city</h2>
+    <h2 id="rank-h">Areas ranked, by city</h2>
     <ul class="plain-links cols">
       {METROS.map((m) => (
         <li>
@@ -135,14 +145,18 @@ const jsonLd = {
     <h2 id="why-h">How it works</h2>
     <ol class="how">
       <li>
-        <b>Per resident.</b> Crime is counted against the people who live there, across all{" "}
-        {num(meta.station_count)} areas, so big suburbs don't look worse for being big.
+        <b>Per resident.</b> Crime is divided by the people who live in each of the {num(meta.station_count)}{" "}
+        police precincts (Census 2022), so a big suburb doesn't look worse for being big. Business districts,
+        where visitors far outnumber residents, are marked.
       </li>
       <li>
-        <b>Official sources.</b> SAPS, Census 2022, Basic Education, Treasury and the Auditor-General.
+        <b>Public data.</b> SAPS crime statistics, Census 2022, Basic Education, Treasury, the
+        Auditor-General, OpenStreetMap and satellite data. Every source is listed on the{" "}
+        <a href={url("about/")}>sources and methods</a> page.
       </li>
       <li>
-        <b>Free.</b> No sign-up, no ads, nothing sold. <a href={url("about/")}>Sources and methods</a>
+        <b>Free for home-seekers.</b> No sign-up and no ads. Estate agents will be able to pay for reports
+        with their own branding; <a href={url("agents/")}>see the plans</a>.
       </li>
     </ol>
   </section>
@@ -180,6 +194,14 @@ const jsonLd = {
     .result:hover,
     .result:focus-visible {
       background: var(--surface-2);
+    }
+    .result-group {
+      padding: 0.2rem 0;
+      color: var(--ink-2);
+    }
+    .result-words {
+      text-align: right;
+      white-space: nowrap;
     }
     .result .where {
       color: var(--ink-2);

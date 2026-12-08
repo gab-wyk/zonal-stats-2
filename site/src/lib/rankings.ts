@@ -1,5 +1,6 @@
 /** Ranked lists of areas per metro and province, from the scorecard. Build-time only. */
-import { slug } from "./format";
+import { num, slug } from "./format";
+import { rankable } from "./scale";
 import { allStations, finderRows, getScorecards, type Scorecard } from "./scores";
 import { METROS, MIN_RESIDENTS, PRESETS, rank } from "./finder";
 
@@ -30,7 +31,7 @@ export function groups(): Group[] {
   return [...metros, ...provinces];
 }
 
-const lowerThan = (pct: number) => `Lower than ${Math.min(99, 100 - pct)}% of SA`;
+const lowerThan = (pct: number) => `Lower than in ${Math.max(1, Math.min(99, 100 - pct))}% of SA`;
 
 export interface Ranked {
   s: Station;
@@ -42,15 +43,24 @@ export interface RankList {
   key: string;
   title: string;
   blurb: string;
+  /** A caveat shown under the list. */
+  note?: string;
   rows: Ranked[];
+}
+
+/** Areas that can be ranked: rated, residential (no business districts, ports or airports), 5,000+ residents. */
+export function rankPool(ids: string[]): { s: Station; c: Scorecard }[] {
+  const stations = allStations();
+  const cards = getScorecards();
+  return ids
+    .map((id) => ({ s: stations.get(id)!, c: cards.get(id)! }))
+    .filter((x) => x.s && x.c && rankable(x.c.status, x.s.area?.population));
 }
 
 export function rankLists(ids: string[], n = 10): RankList[] {
   const stations = allStations();
   const cards = getScorecards();
-  const pool = ids
-    .map((id) => ({ s: stations.get(id)!, c: cards.get(id)! }))
-    .filter((x) => x.s && x.c && (x.s.area?.population ?? 0) >= MIN_RESIDENTS);
+  const pool = rankPool(ids);
   const take = (
     filter: (x: { s: Station; c: Scorecard }) => boolean,
     sort: (x: { s: Station; c: Scorecard }) => number,
@@ -69,7 +79,7 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     key: p.key,
     title: `Best for ${p.label.toLowerCase()}`,
     blurb: `${p.blurb} Ranked by the area finder's ${p.label.toLowerCase()} preset.`,
-    rows: rank(poolRows, p.weights)
+    rows: rank(poolRows, p.weights, MIN_RESIDENTS, p.floors)
       .slice(0, n)
       .map((x) => ({ s: stations.get(x.r.id)!, c: cards.get(x.r.id)!, value: `${x.m}% match` })),
   }));
@@ -79,7 +89,8 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     {
       key: "violent",
       title: "Lowest violent crime",
-      blurb: "Murder, rape, serious assault, armed robbery and carjacking per resident.",
+      blurb:
+        "Murder, rape, armed robbery, serious assault and carjacking per resident, murder weighted most.",
       rows: take(
         (x) => x.c.violent !== null,
         (x) => x.c.violent!.pct,
@@ -88,8 +99,9 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     },
     {
       key: "property",
-      title: "Lowest burglary and car crime",
-      blurb: "Home burglary and theft from cars per resident.",
+      title: "Lowest recorded burglary and car crime",
+      blurb: "Home burglary and theft from cars reported to the police, per resident.",
+      note: "Low recorded burglary often reflects under-reporting and fewer cars, not safer homes: people without insurance seldom report a break-in. Read this list with the violent-crime one.",
       rows: take(
         (x) => x.c.property !== null,
         (x) => x.c.property!.pct,
@@ -98,18 +110,19 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     },
     {
       key: "improving",
-      title: "Most improved",
-      blurb: "Clearest ten-year fall in serious crime (tested trend, not one good year).",
+      title: "Clearest fall in recorded crime",
+      blurb: "Clearest ten-year fall in recorded serious crime (a tested trend, not one good year).",
+      note: "A fall can also come from a new police station taking over part of the area.",
       rows: take(
         (x) => trend(x.s)?.label === "falling",
         (x) => trend(x.s)?.slope_pct ?? 0,
-        (x) => `${String(Math.abs(trend(x.s)?.slope_pct ?? 0).toFixed(1)).replace(".", ",")}% a year`,
+        (x) => `${num(Math.abs(trend(x.s)?.slope_pct ?? 0), 1)}% a year`,
       ),
     },
     {
       key: "amenities",
-      title: "Best served",
-      blurb: "Most schools, clinics, shops, transport stops, parks and libraries in and around the area.",
+      title: "Most everyday places nearby",
+      blurb: "Most clinics, shops, transport stops, parks and libraries mapped in and around the area.",
       rows: take(
         (x) => x.c.convenience !== null,
         (x) => -x.c.convenience!.pct,

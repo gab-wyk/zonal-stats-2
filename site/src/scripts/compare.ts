@@ -1,10 +1,13 @@
-/** Compare page: state lives in the URL (?ids=a,b,c). DOM built with textContent only. */
-import { direction, num, pct } from "../lib/format";
-import { dataUrl, areaUrl } from "../lib/paths";
+/**
+ * Compare page: the area page's ratings side by side, then residents and crime per resident.
+ * State lives in the URL (?ids=a,b,c). DOM built with textContent only.
+ */
+import { num, pct } from "../lib/format";
+import type { AreaCard } from "../lib/glance";
+import { areaUrl, url } from "../lib/paths";
 import { matchedPlace, searchAreas } from "../lib/search";
-import type { Station } from "../lib/types";
 import { lineChart } from "./charts";
-import { loadIndex, TIER_LABEL } from "./stations";
+import { loadIndex } from "./stations";
 
 const MAX = 3;
 const SERIES = ["--series-1", "--series-2", "--series-3"];
@@ -13,8 +16,7 @@ interface Config {
   years: string[];
   latest: string;
   previous: string | null;
-  headline: string[];
-  labels: Record<string, string>;
+  pairs: { label: string; ids: string }[];
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -28,24 +30,24 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
-function delta(change: number | null): HTMLSpanElement {
-  const span = el("span", `delta ${direction(change)}`, pct(change));
-  return span;
+const cardCache = new Map<string, Promise<AreaCard>>();
+function loadCard(id: string): Promise<AreaCard> {
+  if (!cardCache.has(id)) {
+    const p = fetch(url(`area/${encodeURIComponent(id)}/card.json`)).then((r) => {
+      if (!r.ok) throw new Error(`Unknown area "${id}"`);
+      return r.json() as Promise<AreaCard>;
+    });
+    p.catch(() => cardCache.delete(id));
+    cardCache.set(id, p);
+  }
+  return cardCache.get(id) as Promise<AreaCard>;
 }
 
-const stationCache = new Map<string, Promise<Station>>();
-function loadStation(id: string): Promise<Station> {
-  if (!stationCache.has(id)) {
-    stationCache.set(
-      id,
-      fetch(dataUrl(`stations/${encodeURIComponent(id)}.json`)).then((r) => {
-        if (!r.ok) throw new Error(`Unknown area "${id}"`);
-        return r.json() as Promise<Station>;
-      }),
-    );
-  }
-  return stationCache.get(id) as Promise<Station>;
-}
+/** "3,4× SA" for a rate against the national rate. */
+const times = (rate: number, national: number) => {
+  const r = rate / national;
+  return r >= 0.87 && r <= 1.15 ? "about the SA rate" : `${num(r, r < 10 ? 1 : 0)}× SA`;
+};
 
 function idsFromUrl(): string[] {
   const raw = new URLSearchParams(window.location.search).get("ids") ?? "";
@@ -111,87 +113,157 @@ export async function initCompare(): Promise<void> {
         )
       : null;
     if (!ids.length) {
-      out.replaceChildren(...(note ? [note] : []), el("p", "muted", "No areas selected yet."));
+      const empty = el("div", "compare-empty");
+      empty.append(el("p", "muted", "No areas picked yet. Try one of these:"));
+      const ul = el("ul", "plain-links");
+      for (const p of cfg.pairs) {
+        const li = el("li");
+        const a = el("a", undefined, p.label);
+        a.href = `?ids=${p.ids}`;
+        li.append(a);
+        ul.append(li);
+      }
+      empty.append(ul);
+      out.replaceChildren(...(note ? [note] : []), empty);
       return;
     }
-    let stations: Station[];
+    let cards: AreaCard[];
     try {
-      stations = await Promise.all(ids.map(loadStation));
+      cards = await Promise.all(ids.map(loadCard));
     } catch {
       out.replaceChildren(el("p", undefined, "Couldn't load the figures for these areas. Please try again."));
       return;
     }
 
-    const table = el("table");
+    const table = el("table", "compare-table");
     const thead = el("thead");
     const hr = el("tr");
     hr.append(el("th", undefined, ""));
-    stations.forEach((s, i) => {
-      const th = el("th", "r");
-      const a = el("a", undefined, s.name);
-      a.href = areaUrl(s.id);
-      th.append(a);
+    cards.forEach((c, i) => {
+      const th = el("th");
+      th.scope = "col";
+      const a = el("a", undefined, c.name);
+      a.href = areaUrl(c.id);
+      th.append(a, el("div", "small muted", c.where));
       th.style.borderBottom = `3px solid var(${SERIES[i]})`;
       hr.append(th);
     });
     thead.append(hr);
     const tbody = el("tbody");
-    const addRow = (label: string, cells: (s: Station) => Node | string) => {
+    const section = (label: string) => {
+      const tr = el("tr", "compare-section");
+      const th = el("th", undefined, label);
+      th.colSpan = cards.length + 1;
+      th.scope = "colgroup";
+      tr.append(th);
+      tbody.append(tr);
+    };
+    const addRow = (label: string, cell: (c: AreaCard) => Node | string, cls = "") => {
       const tr = el("tr");
-      tr.append(el("th", undefined, label));
-      for (const s of stations) {
-        const td = el("td", "r num");
-        const c = cells(s);
-        td.append(typeof c === "string" ? document.createTextNode(c) : c);
+      const th = el("th", undefined, label);
+      th.scope = "row";
+      tr.append(th);
+      for (const c of cards) {
+        const td = el("td", cls);
+        const v = cell(c);
+        td.append(typeof v === "string" ? document.createTextNode(v) : v);
         tr.append(td);
       }
       tbody.append(tr);
     };
-    addRow("Overall crime level", (s) =>
-      el("span", `tier tier-${s.tier ?? "none"}`, s.tier ? TIER_LABEL[s.tier] : "Not scored"),
-    );
-    addRow("Province", (s) => s.province);
-    addRow(`Serious crimes ${cfg.latest}`, (s) => num(s.total));
-    addRow(`Change vs ${cfg.previous}`, (s) => delta(s.yoy));
-    addRow("National rank", (s) => (s.nat_rank ? `#${num(s.nat_rank)}` : "–"));
-    for (const key of cfg.headline) {
-      addRow(cfg.labels[key] ?? key, (s) => num(s.categories.find((c) => c.key === key)?.count));
+    const rating = (word: string, tone: string, note?: string) => {
+      const span = el("span");
+      span.append(el("b", `tone-${tone}`, word));
+      if (note) span.append(el("div", "small muted", note));
+      return span;
+    };
+
+    addRow("In short", (c) => el("span", "small", c.verdict));
+    addRow("Residents (Census 2022)", (c) => num(c.population), "num");
+    section("Ratings, the same as on each area page");
+    for (const [i, t0] of (cards[0]?.tiles ?? []).entries()) {
+      addRow(t0.label, (c) => {
+        const t = c.tiles[i]!;
+        return rating(t.word, t.tone, t.note);
+      });
     }
+    addRow("Crime trend", (c) =>
+      c.trend ? rating(c.trend.word, c.trend.tone, c.trend.detail) : el("span", "muted", "Not rated"),
+    );
+    if (cards.some((c) => c.caveat))
+      addRow("Visitors", (c) =>
+        c.caveat ? el("span", "small", "Many visitors or commuters: per-resident crime reads high") : "–",
+      );
+    section(`Crime per 100 000 residents, ${cfg.latest} (smoothed where numbers are small)`);
+    for (const [i, r0] of (cards[0]?.rates ?? []).entries()) {
+      addRow(
+        r0.label,
+        (c) => {
+          const r = c.rates[i]!;
+          if (r.rate === null || !r.national)
+            return el("span", "muted", c.status === "ok" ? "–" : "Not rated");
+          const span = el("span");
+          span.append(
+            el("b", undefined, num(r.rate, r.rate < 10 ? 1 : 0)),
+            el("div", "small muted", `${times(r.rate, r.national)}; ${num(r.count)} cases`),
+          );
+          return span;
+        },
+        "num",
+      );
+    }
+    addRow(`Serious crimes, ${cfg.latest}`, (c) => num(c.total), "num");
+    addRow(`Change, ${cfg.latest} on ${cfg.previous ?? "the year before"}`, (c) => pct(c.yoy), "num");
     table.append(thead, tbody);
 
-    const card = el("div", "card");
-    const h = el("h2", undefined, "Yearly serious crimes");
-    h.style.marginTop = "0";
-    const legend = el("div", "legend");
-    stations.forEach((s, i) => {
-      const span = el("span", undefined, s.name);
-      span.style.setProperty("--swatch", `var(${SERIES[i]})`);
-      legend.append(span);
-    });
     const box = el("div", "chart-box");
     const canvas = el("canvas");
     canvas.setAttribute("role", "img");
     canvas.setAttribute(
       "aria-label",
-      `Line chart comparing yearly serious crimes at ${stations.map((s) => s.name).join(", ")}. The table below has the figures.`,
+      `Line chart of yearly serious crime per 100,000 residents at ${cards.map((c) => c.name).join(", ")}.`,
     );
     box.append(canvas);
-    card.append(h, legend, box);
+    const card = el("div", "card");
+    const h = el("h2", undefined, "Serious crime per 100 000 residents, each year");
+    h.style.marginTop = "0";
+    const legend = el("div", "legend");
+    cards.forEach((c, i) => {
+      const span = el("span", undefined, c.name);
+      span.style.setProperty("--swatch", `var(${SERIES[i]})`);
+      legend.append(span);
+    });
+    card.append(
+      h,
+      legend,
+      box,
+      el(
+        "p",
+        "small muted",
+        "Every year is divided by the Census 2022 population, so this shows the shape over time, not exact past rates.",
+      ),
+    );
 
     const tableCard = el("div", "card table-wrap");
-    tableCard.style.marginTop = "1rem";
     tableCard.tabIndex = 0;
     tableCard.setAttribute("role", "region");
     tableCard.setAttribute("aria-label", "Comparison table");
     tableCard.append(table);
     const wrap = el("div");
     wrap.style.marginTop = "1.5rem";
-    wrap.append(card, tableCard);
+    card.style.marginTop = "1rem";
+    wrap.append(tableCard, card);
     out.replaceChildren(...(note ? [note] : []), wrap);
     chart = lineChart(
       canvas,
       cfg.years,
-      stations.map((s, i) => ({ label: s.name, data: s.series, colorVar: SERIES[i] as string })),
+      cards.map((c, i) => ({
+        label: c.name,
+        data: c.series.map((v) =>
+          v === null || !c.population || c.status !== "ok" ? null : Math.round((v / c.population) * 1e5),
+        ),
+        colorVar: SERIES[i] as string,
+      })),
     );
   };
 

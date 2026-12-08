@@ -8,17 +8,24 @@ const config = {
   years: meta.years,
   latest: meta.latest_year,
   previous: meta.previous_year,
-  headline: meta.model.headline,
-  labels: Object.fromEntries(meta.categories.map((c) => [c.key, c.label])),
+  pairs: [
+    { label: "Sea Point and Camps Bay", ids: "sea-point,camps-bay" },
+    { label: "Moroka and Orlando (Soweto)", ids: "moroka,orlando" },
+    { label: "Sandton, Randburg and Rosebank", ids: "sandton,randburg,rosebank" },
+    { label: "Durban North and Westville", ids: "durban-north,westville" },
+  ],
 };
 ---
 
 <Base
   title="Compare areas"
-  description="Compare up to three South African areas side by side: people, safety tier, yearly trend and crime categories."
+  description="Compare up to three South African areas side by side: the same ratings as each area page, residents, and the main crimes per resident."
 >
   <h1>Compare areas</h1>
-  <p class="muted">Pick up to three areas. The link updates, so you can share the comparison.</p>
+  <p class="muted">
+    Pick up to three areas to see their ratings side by side, with residents and the main crimes per resident.
+    The link updates, so you can share the comparison.
+  </p>
 
   <div class="card no-print">
     <label for="add" class="small muted">
@@ -33,12 +40,12 @@ const config = {
       style="margin-top:.35rem"
     />
     <div id="add-results" class="chips" style="margin-top:.75rem" aria-live="polite"></div>
-    <div id="picked" class="chips" style="margin-top:.75rem" aria-label="Selected areas"></div>
+    <div id="picked" class="chips" style="margin-top:.75rem" role="group" aria-label="Selected areas"></div>
   </div>
 
   <div id="out" aria-live="polite">
     <p class="muted" style="margin-top:2rem">
-      No areas selected yet.
+      Loading…
     </p>
   </div>
 

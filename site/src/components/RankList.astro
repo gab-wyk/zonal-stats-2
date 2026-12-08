@@ -1,6 +1,7 @@
 ---
 import type { RankList } from "../lib/rankings";
 import { areaUrl } from "../lib/paths";
+import { districtLabel } from "../lib/scale";
 
 interface Props {
   list: RankList;
@@ -21,13 +22,16 @@ const H = level === 2 ? "h2" : "h3";
         <li>
           <span>
             <a href={areaUrl(r.s.id)}>{r.s.name}</a>
-            {showWhere && <span class="muted small"> {r.s.district.replace(/ District$/, "")}</span>}
+            {showWhere && (
+              <span class="muted small"> {districtLabel(r.s.district).replace(/ District$/, "")}</span>
+            )}
           </span>
           <span class="rank-value small">{r.value}</span>
         </li>
       ))}
     </ol>
   ) : (
-    <p class="muted small">No area here qualifies yet.</p>
+    <p class="muted small">No area here meets the minimums for this list.</p>
   )}
+  {list.note && <p class="small muted rank-note">{list.note}</p>}
 </section>

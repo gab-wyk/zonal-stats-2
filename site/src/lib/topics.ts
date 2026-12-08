@@ -14,13 +14,27 @@ import {
   environmentNums,
   internetLine,
   serviceLede,
+  validCollection,
+  wsaShort,
   serviceNums,
   type KeyNum,
 } from "./living";
-import { getScorecard, getScorecards, verdict } from "./scores";
+import { getScorecard, getScorecards, hubInside, recentWindow, verdict } from "./scores";
+import { NONRES_NOTE } from "./scale";
 import type { Station } from "./types";
 
 export type { KeyNum };
+
+/** The crimes compared per resident against the national rate (bars, lede, compare). */
+export const RATIO_KEYS = [
+  "murder",
+  "rape",
+  "assault-gbh",
+  "robbery-aggravating",
+  "carjacking",
+  "burglary-residential",
+  "theft-from-motor-vehicle",
+];
 
 const listed = (xs: string[]) =>
   xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
@@ -34,37 +48,56 @@ export function areaTopics(s: Station) {
   const audit = s.municipality?.audit ?? [];
   const lastAudit = audit.at(-1) ?? null;
 
-  // What stands out: crimes well above and well below the average station.
-  const comparable = s.categories.filter((c) => {
-    const m = meta.categories.find((x) => x.key === c.key);
-    return m && !m.aggregate && ["contact", "contact-related", "property", "other-serious"].includes(m.group);
-  });
-  const above = comparable
-    .filter((c) => (c.vs_nat ?? 0) >= 1.5 && (c.count ?? 0) >= 10)
-    .sort((a, b) => (b.vs_nat ?? 0) - (a.vs_nat ?? 0))
-    .slice(0, 4);
-  const below = comparable
-    .filter(
-      (c) =>
-        c.vs_nat !== null &&
-        c.vs_nat <= 0.67 &&
-        ["murder", "assault-gbh", "robbery-aggravating", "rape", "burglary-residential"].includes(c.key),
-    )
-    .sort((a, b) => (a.vs_nat ?? 0) - (b.vs_nat ?? 0))
-    .slice(0, 3);
-  const short = (key: string) => shortLabel(key, categoryLabel(key));
-
   const card = getScorecard(s.id);
   const cards = getScorecards();
+  const st = card.status;
+  const rated = st.status === "ok";
+  const short = (key: string) => shortLabel(key, categoryLabel(key));
+
+  // What stands out: crimes well above and well below the national rate, per resident.
+  const rateRows = (s.analysis?.rates ?? [])
+    .filter((r) => RATIO_KEYS.includes(r.key) && r.national)
+    .map((r) => {
+      const rate = r.eb ?? r.rate;
+      const c = s.categories.find((x) => x.key === r.key);
+      return rate === null
+        ? null
+        : {
+            key: r.key,
+            rate,
+            national: r.national!,
+            ratio: rate / r.national!,
+            count: c?.count ?? r.count,
+            yoy: c?.yoy ?? null,
+          };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+  const above = rated
+    ? rateRows
+        .filter((c) => c.ratio >= 1.5 && c.count >= 10)
+        .sort((a, b) => b.ratio - a.ratio)
+        .slice(0, 4)
+    : [];
+  const below = rated
+    ? rateRows
+        .filter(
+          (c) =>
+            c.ratio <= 0.67 &&
+            ["murder", "assault-gbh", "robbery-aggravating", "rape", "burglary-residential"].includes(c.key),
+        )
+        .sort((a, b) => a.ratio - b.ratio)
+        .slice(0, 3)
+    : [];
+
   const indexById = new Map(index.map((r) => [r.id, r]));
   // Alternatives: areas most like this one (pipeline peers) and neighbours, with less crime.
   const safety = (id: string) => {
     const c = cards.get(id);
-    return c?.violent && c.property ? (c.violent.pct + c.property.pct) / 2 : null;
+    return c?.violent && c.property && c.status.nonres === null ? (c.violent.pct + c.property.pct) / 2 : null;
   };
-  const mine = safety(s.id);
+  const mine = rated ? safety(s.id) : null;
   const alt = (ids: string[]) =>
-    mine === null
+    mine === null || !card.violent || !card.property
       ? []
       : ids
           .map((id) => ({ id, v: safety(id), row: indexById.get(id), c: cards.get(id) }))
@@ -83,6 +116,7 @@ export function areaTopics(s: Station) {
   const saferPeers = alt((s.analysis?.peers?.areas ?? []).map((p) => p.id));
   const saferNear = alt(s.neighbours.map((n) => n.id)).filter((x) => !saferPeers.some((y) => y.id === x.id));
   const dataTo = partial ? monthLabel(partial.last_month) : latest;
+  const prevYear = meta.previous_year;
   // Plain-language summaries and three key numbers per topic.
   const ebRate = (key: string) => s.analysis?.rates.find((r) => r.key === key)?.eb ?? null;
   const RATE_DIST: Record<string, DistKey> = {
@@ -94,69 +128,94 @@ export function areaTopics(s: Station) {
     "theft-from-motor-vehicle": "rate-car-theft",
     rape: "rate-rape",
   };
-  const withRate = (key: string) => (RATE_DIST[key] ? { dist: RATE_DIST[key], v: ebRate(key) } : {});
+  // Areas too small to rate show their counts without placing them among all areas.
+  const withRate = (key: string) => (rated && RATE_DIST[key] ? { dist: RATE_DIST[key], v: ebRate(key) } : {});
   const change = (c: { yoy: number | null }) =>
-    c.yoy === null
+    c.yoy === null || !prevYear
       ? ""
       : Math.round(c.yoy * 100) === 0
-        ? ", no change"
-        : `, ${c.yoy > 0 ? "up" : "down"} ${num(Math.abs(c.yoy * 100), 0)}%`;
+        ? `, no change on ${prevYear}`
+        : `, ${c.yoy > 0 ? "up" : "down"} ${num(Math.abs(c.yoy * 100), 0)}% on ${prevYear}`;
   const cat = (key: string) => s.categories.find((c) => c.key === key);
+  const w = recentWindow();
+  const tt = s.analysis?.trends.find((x) => x.key === "total");
+  const from = tt?.from ?? "2016/17";
   const trendWord: Record<string, string> = {
-    Steady: "Overall crime has held steady for ten years.",
-    Improving: "Overall crime has been falling.",
-    Worsening: "Overall crime has been rising.",
-    Mixed: "Overall crime is mixed: the long trend and the last year point different ways.",
-    "Rising lately": "Crime has risen over the last twelve months.",
-    "Easing lately": "Crime has eased over the last twelve months.",
+    Steady: `Recorded crime shows no clear rise or fall from ${from} to ${tt?.to ?? latest}.`,
+    Improving: `Recorded crime has been falling since ${from}.`,
+    Worsening: `Recorded crime has been rising since ${from}.`,
+    Mixed: "The long trend and the last 12 months point different ways.",
+    "Rising lately": `Crime rose in ${w ? `${w.now} against ${w.before}` : "the last 12 months"}, more than normal ups and downs.`,
+    "Easing lately": `Crime eased in ${w ? `${w.now} against ${w.before}` : "the last 12 months"}, more than normal ups and downs.`,
   };
+  const per = (v: number) => num(v, v < 10 ? 1 : 0);
   const safetyLede =
-    [
-      above[0]
-        ? `The biggest problem is ${short(above[0].key).toLowerCase()}: ${num(above[0].vs_nat, 0)} times the average area, ${num(above[0].count)} cases in ${latest}.`
-        : "",
-      below.length
-        ? `${listed(below.map((c, i) => (i === 0 ? short(c.key) : short(c.key).toLowerCase())))} ${below.length > 1 ? "are" : "is"} well below the national average.`
-        : "",
-      card.direction ? (trendWord[card.direction.word] ?? "") : "",
-    ]
-      .filter(Boolean)
-      .join(" ") || verdict(s.name, card);
-  const safetyNums: KeyNum[] = [
-    ...(cat("murder")
-      ? [{ value: num(cat("murder")!.count), label: `Murders in ${latest}`, ...withRate("murder") }]
-      : []),
-    ...(cat("burglary-residential")
-      ? [
-          {
-            value: num(cat("burglary-residential")!.count),
-            label: `Home burglaries${change(cat("burglary-residential")!)}`,
-            ...withRate("burglary-residential"),
-          },
-        ]
-      : []),
-    ...(above[0] && above[0].key !== "burglary-residential"
-      ? [
-          {
-            value: num(above[0].count),
-            label: `${short(above[0].key)}${change(above[0])}`,
-            ...withRate(above[0].key),
-          },
-        ]
-      : cat("carjacking")
-        ? [
-            {
-              value: num(cat("carjacking")!.count),
-              label: `Carjackings${change(cat("carjacking")!)}`,
-              ...withRate("carjacking"),
-            },
+    st.status === "no_data"
+      ? ""
+      : st.status === "too_small"
+        ? `About ${num(Math.max(10, Math.round((s.area?.population ?? 0) / 10) * 10))} people live here: so few that one or two cases would swing any rate per resident. These are the cases SAPS recorded in ${latest}, without a rating.`
+        : [
+            st.nonres
+              ? `${s.name} is ${NONRES_NOTE[st.nonres]}. Far more people work, shop or travel here than live here, so rates per resident overstate the risk to the people who do live here.`
+              : "",
+            above[0]
+              ? `The biggest problem is ${short(above[0].key).toLowerCase()}: ${per(above[0].rate)} per 100 000 residents, ${num(above[0].ratio, above[0].ratio < 10 ? 1 : 0)} times the national rate (${num(above[0].count)} cases in ${latest}).`
+              : "",
+            below.length
+              ? `${listed(below.map((c, i) => (i === 0 ? short(c.key) : short(c.key).toLowerCase())))} ${below.length > 1 ? "are" : "is"} well below the national rate per resident.`
+              : "",
+            card.violent?.tone === "poor" && card.property?.tone === "good"
+              ? "Recorded break-ins are low, but people without insurance seldom report them."
+              : "",
+            card.direction ? (trendWord[card.direction.word] ?? "") : "",
           ]
-        : []),
-  ];
-  const people = s.area?.population ? num(Math.round(s.area.population / 100) * 100) : null;
+            .filter(Boolean)
+            .join(" ") || verdict(s, card);
+  const safetyNums: KeyNum[] =
+    st.status === "no_data"
+      ? []
+      : [
+          ...(cat("murder")
+            ? [{ value: num(cat("murder")!.count), label: `Murders in ${latest}`, ...withRate("murder") }]
+            : []),
+          ...(cat("burglary-residential")
+            ? [
+                {
+                  value: num(cat("burglary-residential")!.count),
+                  label: `Home burglaries in ${latest}${change(cat("burglary-residential")!)}`,
+                  ...withRate("burglary-residential"),
+                },
+              ]
+            : []),
+          ...(above[0] && above[0].key !== "burglary-residential" && above[0].key !== "murder"
+            ? [
+                {
+                  value: num(above[0].count),
+                  label: `${short(above[0].key)} in ${latest}${change(above[0])}`,
+                  ...withRate(above[0].key),
+                },
+              ]
+            : cat("carjacking")
+              ? [
+                  {
+                    value: num(cat("carjacking")!.count),
+                    label: `Carjackings in ${latest}${change(cat("carjacking")!)}`,
+                    ...withRate("carjacking"),
+                  },
+                ]
+              : []),
+        ];
+  const pop = s.area?.population ?? null;
+  const people = pop
+    ? num(pop < 1000 ? Math.max(10, Math.round(pop / 10) * 10) : Math.round(pop / 100) * 100)
+    : null;
+  const inside = hubInside(s);
   const livingLede = [
     people ? `About ${people} people live here.` : "",
-    commuteLine(s.living),
+    card.mixed
+      ? `The area takes in a town or city centre and ${s.places.filter((p) => (p.how ?? "inside") === "inside" && p.kind === "suburb").length} suburbs, so one set of figures covers very different streets.`
+      : "",
+    inside ? "" : commuteLine(s.living),
     internetLine(s.living, areaMeta),
     s.access?.length ? aroundText(s.name, s.access) : "",
   ]
@@ -168,9 +227,9 @@ export function areaTopics(s: Station) {
   const fixedDown = s.living?.internet?.fixed_down;
   const livingNums: KeyNum[] = [
     ...(people
-      ? [{ value: people, label: "Residents", dist: "density" as DistKey, v: s.area?.density ?? null }]
+      ? [{ value: people, label: "Residents (Census 2022)", dist: "residents" as DistKey, v: pop }]
       : []),
-    ...(commute?.hub
+    ...(commute?.hub && !inside
       ? [
           {
             value: driveTime(commute.min),
@@ -218,6 +277,7 @@ export function areaTopics(s: Station) {
   const envLede = environmentLede(s, areaMeta);
   const envNums = environmentNums(s);
   const fin = s.municipality?.finance ?? null;
+  const collected = validCollection(fin);
   const water = s.municipality?.services?.find((v) => v.key === "piped_water");
   const cleanRun = audit.length
     ? audit
@@ -226,6 +286,7 @@ export function areaTopics(s: Station) {
         .findIndex((a) => a.code !== "unqualified")
     : -1;
   const muniName = s.municipality?.name ?? "The municipality";
+  const muniShort = s.municipality?.name ? wsaShort(s.municipality.name) : "The municipality";
   const councilLede = s.municipality
     ? [
         lastAudit
@@ -235,32 +296,38 @@ export function areaTopics(s: Station) {
                 : `${lastAudit.label.toLowerCase()} in ${lastAudit.year}`
             }.`
           : `${muniName}.`,
-        fin?.collection_rate !== null && fin?.collection_rate !== undefined
-          ? `It collects ${num(Math.min(fin.collection_rate, 100), 0)}% of what it bills${fin.cash_months !== null ? ` and holds ${num(fin.cash_months, 1)} months of cash` : ""}.`
+        collected !== null
+          ? `It collects ${num(collected, 0)}% of what it bills${fin!.cash_months !== null ? ` and holds ${num(fin!.cash_months, 1)} months of cash` : ""}.`
+          : fin?.cash_months !== null && fin?.cash_months !== undefined
+            ? `It holds ${num(fin.cash_months, 1)} months of cash.`
+            : "",
+        water
+          ? `${num(water.pct, 0)}% of households across the whole municipality have piped water (Census 2022; there is no figure for ${s.name} alone).`
           : "",
-        water ? `${num(water.pct, 0)}% of its households have piped water.` : "",
       ]
         .filter(Boolean)
         .join(" ")
     : "No municipality is linked to this area yet.";
+  // Council figures describe the whole municipality, so they are labelled with its name and placed
+  // among councils, not among areas.
   const councilNums: KeyNum[] = [
     ...(water
       ? [
           {
             value: `${num(water.pct, 0)}%`,
-            label: "Homes with piped water",
+            label: `${muniShort}: homes with piped water`,
             dist: "piped-water" as DistKey,
             v: water.pct,
           },
         ]
       : []),
-    ...(fin?.collection_rate !== null && fin?.collection_rate !== undefined
+    ...(collected !== null
       ? [
           {
-            value: `${num(Math.min(fin.collection_rate, 100), 0)}%`,
-            label: `Of bills collected, ${fin.year}`,
+            value: `${num(collected, 0)}%`,
+            label: `${muniShort}: bills collected, ${fin!.year}`,
             dist: "collection" as DistKey,
-            v: Math.min(fin.collection_rate, 100),
+            v: collected,
           },
         ]
       : []),
@@ -268,7 +335,7 @@ export function areaTopics(s: Station) {
       ? [
           {
             value: num(fin.cash_months, 1),
-            label: "Months of cash in hand",
+            label: `${muniShort}: months of cash in hand`,
             dist: "cash" as DistKey,
             v: fin.cash_months,
           },
@@ -276,20 +343,21 @@ export function areaTopics(s: Station) {
       : []),
   ];
 
+  const m = s.schools?.matric;
+  const ratedSchools = Boolean(card.schools);
   const schoolFigs: KeyNum[] = s.schools
     ? [
-        { value: num(s.schools.count), label: "Schools in the area", dist: "schools", v: s.schools.count },
-        ...(s.schools.matric?.pct !== null && s.schools.matric?.pct !== undefined
+        { value: num(s.schools.count), label: "Schools in the area (DBE list)" },
+        ...(m?.pct !== null && m?.pct !== undefined
           ? [
               {
-                value: `${num(s.schools.matric.pct, 0)}%`,
-                label: `Matric pass, ${areaMeta?.schools?.nsc_year ?? ""}`,
-                dist: "matric" as DistKey,
-                v: s.schools.matric.pct,
+                value: `${num(m.pct, 0)}%`,
+                label: `Matric pass, ${areaMeta?.schools?.nsc_year ?? ""}, ${m.schools} ${m.schools === 1 ? "school" : "schools"}`,
+                ...(ratedSchools ? { dist: "matric" as DistKey, v: m.pct } : {}),
               },
             ]
           : []),
-        { value: num(s.schools.learners), label: "Learners", dist: "learners", v: s.schools.learners },
+        { value: num(s.schools.learners), label: "Learners" },
       ]
     : [];
 

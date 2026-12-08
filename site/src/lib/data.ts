@@ -2,6 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { displayName, named } from "./scale";
 import type { IndexRow, Meta, NationalAnalysis, Station } from "./types";
 
 const DATA_DIR = join(process.cwd(), "public", "data");
@@ -18,16 +19,21 @@ export function getMeta(): Meta {
 }
 
 export function getIndex(): IndexRow[] {
-  return (index ??= read<IndexRow[]>("index.json"));
+  return (index ??= read<IndexRow[]>("index.json").map((r) => ({ ...r, name: displayName(r.id, r.name) })));
 }
 
 let analysis: NationalAnalysis | undefined;
 export function getAnalysis(): NationalAnalysis {
-  return (analysis ??= read<NationalAnalysis>("analysis.json"));
+  if (!analysis) {
+    analysis = read<NationalAnalysis>("analysis.json");
+    for (const id of Object.keys(analysis.names ?? {}))
+      analysis.names[id] = displayName(id, analysis.names[id]!);
+  }
+  return analysis;
 }
 
 export function getStation(id: string): Station {
-  return read<Station>(join("stations", `${id}.json`));
+  return named(read<Station>(join("stations", `${id}.json`)));
 }
 
 export function categoryLabel(key: string): string {

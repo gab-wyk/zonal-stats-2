@@ -1,10 +1,11 @@
 ---
 import Base from "../../layouts/Base.astro";
-import TierBadge from "../../components/TierBadge.astro";
 import Delta from "../../components/Delta.astro";
 import { getIndex, getMeta } from "../../lib/data";
 import { num, slug as toSlug } from "../../lib/format";
 import { areaUrl } from "../../lib/paths";
+import { districtLabel } from "../../lib/scale";
+import { allStations, getScorecard } from "../../lib/scores";
 
 export function getStaticPaths() {
   return [...new Set(getIndex().map((r) => r.province))].map((p) => ({
@@ -15,19 +16,29 @@ export function getStaticPaths() {
 
 const { province } = Astro.props as { province: string };
 const meta = getMeta();
+const stations = allStations();
 const rows = getIndex()
   .filter((r) => r.province === province)
-  .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.name.localeCompare(b.name));
-const districts = [...new Set(rows.map((r) => r.district))].sort();
+  .map((r) => ({ r, c: getScorecard(r.id), pop: stations.get(r.id)?.area?.population ?? null }))
+  .sort((a, b) => a.r.name.localeCompare(b.r.name));
+const districts = [...new Set(rows.map((x) => x.r.district))].sort();
+const word = (x: (typeof rows)[number], key: "violent" | "property") =>
+  x.c[key]?.word ??
+  (x.c.status.status === "no_data"
+    ? "No SAPS figures"
+    : x.c.status.status === "too_small"
+      ? "Not rated"
+      : "–");
 ---
 
 <Base
   title={`${province}: every area`}
-  description={`All ${rows.length} areas of ${province}, with the towns and suburbs each takes in, its safety tier and ${meta.latest_year} serious crime.`}
+  description={`All ${rows.length} areas of ${province}, with the towns and suburbs each takes in, its residents and how its violent crime and break-ins per resident compare with the rest of South Africa.`}
 >
   <h1>{province}</h1>
   <p class="muted">
-    {rows.length} areas in {districts.length} districts, ranked by safety tier ({meta.latest_year}).
+    {rows.length} areas in {districts.length} districts, A to Z. Violent crime and break-ins use the same
+    words as each area's page: per resident, against every rated area in South Africa ({meta.latest_year}).
   </p>
   <div class="card no-print" style="margin-bottom:1rem">
     <label for="filter" class="small muted">
@@ -41,32 +52,33 @@ const districts = [...new Set(rows.map((r) => r.district))].sort();
         <tr>
           <th>Area</th>
           <th>District</th>
-          <th>Safety tier</th>
-          <th class="r">Serious crimes</th>
-          <th class="r">Change</th>
+          <th class="r">Residents</th>
+          <th>Violent crime</th>
+          <th>Break-ins</th>
+          <th class="r">Serious crimes, change on {meta.previous_year}</th>
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
+        {rows.map((x) => (
           <tr
-            data-search={`${r.name} ${r.district} ${r.aliases.join(" ")} ${(r.places ?? []).join(" ")}`.toLowerCase()}
+            data-search={`${x.r.name} ${x.r.district} ${x.r.aliases.join(" ")} ${(x.r.places ?? []).join(" ")}`.toLowerCase()}
           >
             <td>
-              <a href={areaUrl(r.id)}>{r.name}</a>
-              {r.places && r.places.length > 0 && (
+              <a href={areaUrl(x.r.id)}>{x.r.name}</a>
+              {x.c.status.nonres && <span class="small muted"> (business or visitor area)</span>}
+              {x.r.places && x.r.places.length > 0 && (
                 <div class="small muted">
-                  {r.places.slice(0, 4).join(", ")}
-                  {r.places.length > 4 ? ", …" : ""}
+                  {x.r.places.slice(0, 4).join(", ")}
+                  {x.r.places.length > 4 ? ", …" : ""}
                 </div>
               )}
             </td>
-            <td class="small muted">{r.district.replace(/ District$/, "")}</td>
-            <td>
-              <TierBadge tier={r.tier} />
-            </td>
-            <td class="r num">{num(r.total)}</td>
+            <td class="small muted">{districtLabel(x.r.district).replace(/ District$/, "")}</td>
+            <td class="r num">{num(x.pop)}</td>
+            <td class={`tone-${x.c.violent?.tone ?? "none"}`}>{word(x, "violent")}</td>
+            <td class={`tone-${x.c.property?.tone ?? "none"}`}>{word(x, "property")}</td>
             <td class="r">
-              <Delta change={r.yoy} />
+              <Delta change={x.c.status.status === "ok" ? x.r.yoy : null} />
             </td>
           </tr>
         ))}

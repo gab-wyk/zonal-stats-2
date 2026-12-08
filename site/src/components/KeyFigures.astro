@@ -1,9 +1,9 @@
 ---
 /**
  * A topic's key figures, each drawn as a chart: the figure, then a small
- * histogram of the same measure for every area in South Africa with this
- * area's bar picked out, the national median marked and a one-line reading
- * ("Better than 72% of areas"). Built at build time; no script.
+ * histogram of the same measure for every area in South Africa (or every council,
+ * for council figures) with this area's bar picked out, the median marked and a
+ * one-line reading ("Better than 72% of areas"). Built at build time; no script.
  */
 import { measureOf, spreadOf, standing, type DistKey } from "../lib/dist";
 import { num } from "../lib/format";
@@ -54,9 +54,10 @@ const charts = items.map((it) => {
       at: pos(v),
       med: pos(sp.q.p50),
       medLabel: fmt(sp.q.p50),
-      // End labels give way to the median's when they would collide.
-      lo: pos(sp.q.p50) > 24 ? fmt(lo) : "",
-      hi: pos(sp.q.p50) < 76 ? fmt(hi) : "",
+      // Only the median is labelled: end-of-axis numbers read as noise.
+      lo: "",
+      hi: "",
+      of: m.of ?? "areas",
       unit: m.unit,
       mine: fmt(v),
       refs,
@@ -77,7 +78,7 @@ const charts = items.map((it) => {
         <figure
           class="kf-chart"
           role="img"
-          aria-label={`${name}: ${chart.mine} ${chart.unit}. Median for all ${num(chart.n)} areas: ${chart.medLabel}.${chart.st ? ` ${chart.st.text}.` : ""}`}
+          aria-label={`${name}: ${chart.mine} ${chart.unit}. Median of ${num(chart.n)} ${chart.of}: ${chart.medLabel}.${chart.st ? ` ${chart.st.text}.` : ""}`}
         >
           <div class="kf-plot">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -99,7 +100,7 @@ const charts = items.map((it) => {
             <span
               class="kf-med"
               style={`left:${chart.med}%`}
-              title={`Median of all areas: ${chart.medLabel}`}
+              title={`Median of ${chart.of}: ${chart.medLabel}`}
             />
             <span class="kf-me" style={`left:${chart.at}%`} />
           </div>
@@ -109,7 +110,7 @@ const charts = items.map((it) => {
               class:list={["kf-axis-med", { start: chart.med < 14, end: chart.med > 86 }]}
               style={`left:${chart.med}%`}
             >
-              SA median {chart.medLabel}
+              {chart.of === "areas" ? "Median area" : "Median"} {chart.medLabel}
             </span>
             <span>{chart.hi}</span>
           </div>
@@ -117,7 +118,6 @@ const charts = items.map((it) => {
             {chart.st && <span class:list={["kf-st", `tone-${chart.st.tone}`]}>{chart.st.text}</span>}
             <span class="kf-unit">
               {chart.mine} {chart.unit}
-              {chart.log ? " (log scale)" : ""}
             </span>
           </figcaption>
         </figure>

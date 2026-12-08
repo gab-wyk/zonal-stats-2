@@ -1,11 +1,58 @@
 /** Home page search. All DOM is built with textContent: no HTML strings, nothing to inject. */
 import { containingArea, nearest } from "../lib/geo";
-import { matchedPlace, searchAreas } from "../lib/search";
-import { areaUrl } from "../lib/paths";
+import { inUmbrella, matchedPlace, searchAreas, umbrellaFor } from "../lib/search";
+import { areaUrl, url } from "../lib/paths";
+import type { FinderRow } from "../lib/finder";
+import { crimeTone, crimeWord, districtLabel } from "../lib/scale";
 import type { IndexRow } from "../lib/types";
 import { geocode } from "./geocode";
 import { loadAreas } from "./areamap";
-import { loadIndex, TIER_LABEL } from "./stations";
+import { loadIndex } from "./stations";
+import { loadRows } from "./rows";
+
+type Row = IndexRow & { population: number | null; reading: FinderRow | undefined };
+
+/** The index with each area's residents and readings, for ranking and for the words on each result. */
+let merged: Promise<Row[]> | undefined;
+function loadSearchRows(): Promise<Row[]> {
+  const p =
+    merged ??
+    Promise.all([loadIndex(), loadRows().catch(() => [] as FinderRow[])]).then(([index, rows]): Row[] => {
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      return index.map((r) => ({
+        ...r,
+        population: byId.get(r.id)?.population ?? null,
+        reading: byId.get(r.id),
+      }));
+    });
+  merged = p;
+  p.catch(() => (merged = undefined));
+  return p;
+}
+
+/** The same words as the area page's first two ratings. */
+function words(row: Row): HTMLSpanElement {
+  const span = el("span", "result-words small");
+  const r = row.reading;
+  if (!r) return span;
+  if (r.status === "no_data") {
+    span.append(el("span", "muted", "No SAPS figures"));
+    return span;
+  }
+  if (r.status === "too_small" || r.violent === null) {
+    span.append(el("span", "muted", "Too few residents to rate"));
+    return span;
+  }
+  span.append(
+    el("span", `tone-${crimeTone(r.violent)}`, `Violent crime ${crimeWord(r.violent).toLowerCase()}`),
+  );
+  if (r.property !== null)
+    span.append(
+      document.createTextNode(" · "),
+      el("span", `tone-${crimeTone(r.property)}`, `break-ins ${crimeWord(r.property).toLowerCase()}`),
+    );
+  return span;
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -18,17 +65,16 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
-function resultItem(row: IndexRow, extra?: string): HTMLLIElement {
+function resultItem(row: Row, extra?: string): HTMLLIElement {
   const li = el("li");
   const a = el("a", "result");
   a.href = areaUrl(row.id);
   const left = el("div");
   left.append(
     el("div", undefined, row.name),
-    el("div", "where", extra ?? `${row.district}, ${row.province}`),
+    el("div", "where", extra ?? `${districtLabel(row.district)}, ${row.province}`),
   );
-  const tier = el("span", `tier tier-${row.tier ?? "none"}`, row.tier ? TIER_LABEL[row.tier] : "Not scored");
-  a.append(left, tier);
+  a.append(left, words(row));
   li.append(a);
   return li;
 }
@@ -45,18 +91,18 @@ export function initSearch(): void {
   const show = (items: HTMLLIElement[]) => list.replaceChildren(...items);
 
   const showNearest = async (lat: number, lon: number, label: string) => {
-    const rows = await loadIndex();
+    const rows = await loadSearchRows();
     const areas = await loadAreas().catch(() => undefined);
     const inside = areas ? containingArea({ lat, lon }, areas.features) : undefined;
     const home = inside ? rows.find((r) => r.id === inside.properties.id) : undefined;
     const hits = nearest({ lat, lon }, rows, home ? 4 : 3)
       .filter((h) => h.item.id !== home?.id)
       .slice(0, 3);
-    const items = hits.map((h) => resultItem(h.item, `Nearby area · ${h.item.district}`));
+    const items = hits.map((h) => resultItem(h.item, `Nearby area · ${districtLabel(h.item.district)}`));
     const where = `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
     if (home) {
       say(`${where} is in the ${home.name} area. Nearby areas follow.`);
-      show([resultItem(home, `The area this address is in · ${home.district}`), ...items]);
+      show([resultItem(home, `The area this address is in · ${districtLabel(home.district)}`), ...items]);
     } else {
       say(`${where} is outside every mapped area. The closest ones:`);
       show(items);
@@ -71,14 +117,35 @@ export function initSearch(): void {
       say("");
       return;
     }
-    const rows = await loadIndex();
+    let rows: Row[];
+    try {
+      rows = await loadSearchRows();
+    } catch {
+      say("The list of areas didn't load. Check your connection and reload the page.");
+      return;
+    }
+    if (input.value !== q) return; // a newer keystroke is on its way
     const hits = searchAreas(rows, q, 6);
-    show(
-      hits.map((r) => {
+    const u = umbrellaFor(q);
+    const covered = u ? rows.filter((r) => inUmbrella(u, r)).length : 0;
+    const group: HTMLLIElement[] = [];
+    if (u && covered > 1) {
+      const li = el("li", "result-group small");
+      li.append(document.createTextNode(`${u.label} is covered by ${covered} areas, biggest first. `));
+      if (u.rankings) {
+        const a = el("a", undefined, `See all ${u.label} areas ranked`);
+        a.href = url(`rankings/${u.rankings}/`);
+        li.append(a);
+      }
+      group.push(li);
+    }
+    show([
+      ...group,
+      ...hits.map((r) => {
         const place = matchedPlace(r, q);
-        return resultItem(r, place ? `Takes in ${place} · ${r.district}` : undefined);
+        return resultItem(r, place ? `Takes in ${place} · ${districtLabel(r.district)}` : undefined);
       }),
-    );
+    ]);
     say(hits.length ? "" : "No area, town or suburb by that name. Press Search to look up the address.");
   });
 
@@ -112,24 +179,38 @@ export function initSearch(): void {
     event.preventDefault();
     const q = input.value.trim();
     if (q.length < 2) return;
-    const rows = await loadIndex();
+    let rows: Row[];
+    try {
+      rows = await loadSearchRows();
+    } catch {
+      say("The list of areas didn't load. Check your connection and reload the page.");
+      return;
+    }
     const exact = searchAreas(rows, q, 1)[0];
     const named = (n: string) => n.toLowerCase() === q.toLowerCase();
     if (exact && (named(exact.name) || (exact.places ?? []).some(named))) {
       window.location.assign(areaUrl(exact.id));
       return;
     }
-    say("Looking up the address…");
+    if (!navigator.onLine) {
+      say("You seem to be offline, so we can't look up addresses. Area, town and suburb names still work.");
+      return;
+    }
+    say("Looking up the address with OpenStreetMap…");
     try {
       const hit = await geocode(q);
       if (!hit) {
-        say("We couldn't find that address in South Africa. Try adding the suburb or town.");
+        say(
+          `OpenStreetMap found no address matching "${q}" in South Africa. Try the street with its suburb or town, or type just the suburb.`,
+        );
         return;
       }
       await showNearest(hit.lat, hit.lon, hit.label);
     } catch (err) {
       console.warn("Address lookup failed", err);
-      say("The address lookup isn't answering right now. You can still search by area, town or suburb name.");
+      say(
+        "The address lookup (OpenStreetMap) isn't answering, so we couldn't place that address. Type the suburb or town name instead: those are searched on this page and always work.",
+      );
     }
   });
 
