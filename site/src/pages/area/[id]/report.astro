@@ -1,13 +1,20 @@
 ---
-/** A one-page area report, laid out for A4: print it or save it as a PDF. Static, no data fetching. */
+/**
+ * The area report, laid out for A4: page one is the summary (verdict, map, ratings, strengths and
+ * watch-outs), page two the detail (crime per resident, every topic, questions to ask). Print it or
+ * save it as a PDF. Static: everything is drawn at build time.
+ */
 import Base from "../../../layouts/Base.astro";
-import Scorecard from "../../../components/Scorecard.astro";
-import Delta from "../../../components/Delta.astro";
+import Meter from "../../../components/Meter.astro";
 import { categoryLabel, getIndex, getMeta, getStation } from "../../../lib/data";
-import { monthLabel, num } from "../../../lib/format";
+import { monthLabel, monthRange, num } from "../../../lib/format";
 import { shortLabel } from "../../../lib/labels";
-import { getScorecard, verdict } from "../../../lib/scores";
+import { verdict, type Reading } from "../../../lib/scores";
+import { schoolSummary } from "../../../lib/extras";
+import { areaTopics } from "../../../lib/topics";
+import { highlights, place, questions, reportMap, type PlacedFig } from "../../../lib/report";
 import { areaUrl } from "../../../lib/paths";
+import "../../../styles/report.css";
 
 export function getStaticPaths() {
   return getIndex().map((row) => ({ params: { id: row.id } }));
@@ -16,219 +23,562 @@ export function getStaticPaths() {
 const { id } = Astro.params as { id: string };
 const s = getStation(id);
 const meta = getMeta();
-const card = getScorecard(id);
+const t = areaTopics(s);
+const card = t.card;
 const latest = meta.latest_year;
-const prevLabel = meta.previous_year ?? "";
+const partial = meta.partial;
 const pageUrl = new URL(areaUrl(id), Astro.site).href;
-const generated = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "long" });
+const shortUrl = pageUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
+const issued = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "long" });
+const verdictText = verdict(s.name, card);
 
 const ownPlaces = s.places
   .filter((p) => (p.how ?? "inside") === "inside")
   .map((p) => p.name)
   .filter((n) => n.toLowerCase() !== s.name.toLowerCase());
-const keyCrimes = [
+
+// As many place names as fit on one line.
+let placesShown = 0;
+for (let len = 0; placesShown < ownPlaces.length; placesShown++) {
+  len += ownPlaces[placesShown]!.length + 2;
+  if (len > 96 && placesShown > 0) break;
+}
+
+// ---- page one ---------------------------------------------------------------------------------
+const map = reportMap(s, 360, 280);
+const pop = s.area?.population ?? null;
+const glance: PlacedFig[] = [
+  ...(pop
+    ? [
+        place({
+          value: num(Math.round(pop / 100) * 100),
+          label: "Residents (Census 2022)",
+          dist: "residents",
+          v: pop,
+        }),
+      ]
+    : []),
+  ...(s.area?.density
+    ? [place({ value: num(s.area.density), label: "People per km²", dist: "density", v: s.area.density })]
+    : []),
+  ...t.livingNums.filter((k) => k.label !== "Residents").map(place),
+];
+
+type Row = { key: string; label: string; r: Reading | null; invert: boolean; scale: [string, string] };
+const ratings: Row[] = [
+  { key: "violent", label: "Violent crime", r: card.violent, invert: true, scale: ["Worse", "Better"] },
+  {
+    key: "property",
+    label: "Burglary and car crime",
+    r: card.property,
+    invert: true,
+    scale: ["Worse", "Better"],
+  },
+  { key: "direction", label: "Crime trend", r: card.direction, invert: true, scale: ["Worse", "Better"] },
+  {
+    key: "convenience",
+    label: "Everyday amenities",
+    r: card.convenience,
+    invert: false,
+    scale: ["Worse", "Better"],
+  },
+  {
+    key: "lively",
+    label: "Night-time activity",
+    r: card.lively,
+    invert: false,
+    scale: ["Quieter", "Busier"],
+  },
+  { key: "gov", label: "Municipal finances", r: card.gov, invert: false, scale: ["Worse", "Better"] },
+];
+const fifth = (pct: number) => Math.min(4, Math.floor(pct / 20));
+
+// Every placed figure, for strengths and watch-outs and the topic blocks.
+const topics = [
+  // Living figures are already on page one; here, what is in and around the area instead.
+  { n: "02", title: "Living here", lede: t.livingLede, figs: [] as PlacedFig[], amen: true },
+  {
+    n: "03",
+    title: "Schools",
+    lede: s.schools ? schoolSummary(s.name, s.schools, meta.area?.schools) : "",
+    figs: t.schoolFigs.map(place),
+  },
+  { n: "04", title: "Service delivery", lede: t.svcLede, figs: t.svcNums.slice(0, 3).map(place) },
+  { n: "05", title: "Environment", lede: t.envLede, figs: t.envNums.slice(0, 3).map(place) },
+  { n: "06", title: "Council", lede: t.councilLede, figs: t.councilNums.map(place) },
+].filter((x) => x.lede || x.figs.length) as {
+  n: string;
+  title: string;
+  lede: string;
+  figs: PlacedFig[];
+  amen?: boolean;
+}[];
+// "Home burglaries, up 12%" reads oddly as a heading: keep the change for the page, not the highlight.
+// Two columns of topics, balanced by a rough height estimate in mm (CSS columns balance poorly
+// when blocks must not split).
+const est = (x: (typeof topics)[number]) =>
+  9 +
+  Math.ceil(x.lede.length / 88) * 4.1 +
+  x.figs.reduce((a, g) => a + (g.label.length > 22 ? 8.6 : 6.4), 0) +
+  (x.amen ? 24 : 0);
+const cols: [typeof topics, typeof topics] = [[], []];
+const h = [0, 0];
+for (const x of topics) {
+  const i = h[0]! <= h[1]! ? 0 : 1;
+  cols[i].push(x);
+  h[i]! += est(x);
+}
+const safetyFigs = t.safetyNums.map((k) =>
+  place({ ...k, label: k.label.replace(/, (up \d+%|down \d+%|no change)$/, "") }),
+);
+const allFigs = [...safetyFigs, ...glance, ...topics.flatMap((x) => x.figs)];
+const amenities = (meta.area?.amenities?.categories ?? [])
+  .map((c) => {
+    const x = s.amenities?.counts.find((k) => k.key === c.key);
+    return { label: c.label, inside: x?.in_area ?? 0, near: x?.near ?? 0 };
+  })
+  .filter(() => Boolean(s.amenities));
+const { good, watch } = highlights(card, allFigs, 3);
+const asks = questions(watch);
+
+// ---- page two: crime per resident -------------------------------------------------------------
+const CRIMES = [
   "murder",
+  "rape",
+  "assault-gbh",
   "robbery-aggravating",
   "carjacking",
-  "assault-gbh",
   "burglary-residential",
-  "theft-motor-vehicle",
   "theft-from-motor-vehicle",
-]
-  .map((k) => s.categories.find((c) => c.key === k))
-  .filter((c): c is NonNullable<typeof c> => Boolean(c));
-
-// Ten-year line, drawn at build time.
-const years = meta.years.slice(-10);
-const series = s.series.slice(-10);
-const vals = series.filter((v): v is number => typeof v === "number");
-const max = Math.max(1, ...vals);
-const min = Math.min(...vals, max);
-const W = 300;
-const H = 70;
-const pts = series
-  .map((v, i) =>
-    v === null
-      ? null
-      : [(i / Math.max(1, series.length - 1)) * W, H - 6 - ((v - min) / Math.max(1, max - min)) * (H - 12)],
-  )
-  .filter((p): p is number[] => p !== null);
-const path = pts.map((p, i) => `${i ? "L" : "M"}${p[0]!.toFixed(1)},${p[1]!.toFixed(1)}`).join(" ");
-
-const amen = meta.area?.amenities?.categories ?? [];
-const audit = s.municipality?.audit.at(-1);
-const fin = s.municipality?.finance ?? null;
-const water = s.municipality?.services?.find((v) => v.key === "piped_water") ?? null;
-const near = (s.access ?? []).filter((a) => a.key === "hospital" || a.key === "rail");
-const vote = s.electoral?.results.at(-1);
+];
+const rateOf = (key: string) => s.analysis?.rates.find((r) => r.key === key) ?? null;
+const crimeRows = [...CRIMES, "total"]
+  .map((key) => {
+    const c = key === "total" ? null : s.categories.find((x) => x.key === key);
+    const r = rateOf(key);
+    const count = key === "total" ? s.total : (c?.count ?? null);
+    const now = key === "total" ? (s.partial?.total ?? null) : (c?.partial ?? null);
+    const before = key === "total" ? (s.partial?.previous ?? null) : (c?.partial_prev ?? null);
+    // Small counts swing wildly: show the two figures rather than a percentage.
+    const recent =
+      now === null || before === null
+        ? null
+        : before < 20
+          ? { text: `${num(before)} → ${num(now)}`, tone: "fair" }
+          : {
+              text: `${now >= before ? "+" : "−"}${num(Math.abs((now / before - 1) * 100), 0)}%`,
+              tone: now / before - 1 > 0.1 ? "poor" : now / before - 1 < -0.1 ? "good" : "fair",
+            };
+    return {
+      key,
+      label: key === "total" ? "All serious crime" : shortLabel(key, categoryLabel(key)),
+      count,
+      recent,
+      rate: r?.eb ?? r?.rate ?? null,
+      national: r?.national ?? null,
+      // r.pct: share of areas with a lower rate. Flip so the dot sits right when the area does better.
+      better: r && r.pct !== null ? 100 - r.pct : null,
+    };
+  })
+  .filter((r) => r.count !== null);
+const rateFmt = (v: number | null) => (v === null ? "–" : num(v, v < 10 ? 1 : 0));
+const provAvg = meta.provinces[s.province] ?? [];
+// Ten-year line against the province's average area, drawn here so it fits a narrow column.
+const yrs = meta.years.slice(-10);
+const mineS = s.series.slice(-10);
+const provS = provAvg.slice(-10);
+const TW = 200;
+const TH = 120;
+const tVals = [...mineS, ...provS].filter((v): v is number => typeof v === "number");
+const tRaw = Math.max(1, ...tVals);
+const tMag = 10 ** Math.floor(Math.log10(tRaw));
+const tStep = [1, 2, 2.5, 5, 10].map((m) => m * tMag).find((x) => tRaw / x <= 3) ?? tMag * 10;
+const tTop = Math.ceil(tRaw / tStep) * tStep;
+const tTicks = Array.from({ length: Math.round(tTop / tStep) + 1 }, (_, i) => i * tStep);
+const PL = 30;
+const PR = 4;
+const PT = 6;
+const PB = 16;
+const tx = (i: number) => PL + (i / Math.max(1, yrs.length - 1)) * (TW - PL - PR);
+const ty = (v: number) => PT + (1 - v / tTop) * (TH - PT - PB);
+const line = (xs: (number | null)[]) =>
+  xs
+    .map((v, i) =>
+      v === null ? "" : `${i === 0 || xs[i - 1] === null ? "M" : "L"}${tx(i).toFixed(1)},${ty(v).toFixed(1)}`,
+    )
+    .join("");
+const yrLabel = (y: string | undefined) => (y ?? "").replace(/^20(\d\d)\/(\d\d)$/, "’$1/$2");
+const alts = [...t.saferNear, ...t.saferPeers].slice(0, 5);
+const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <= 40 ? "poor" : "fair");
 ---
 
-<Base
-  title={`${s.name} area report`}
-  description={`A one-page report on ${s.name}: ${verdict(s.name, card)}`}
->
+<Base title={`${s.name} area report`} description={`A two-page report on ${s.name}: ${verdictText}`}>
   <div class="report-tools no-print">
     <a href={areaUrl(id)}>← Back to {s.name}</a>
+    <span class="small muted">Two A4 pages. Use your browser's print dialog and choose “Save as PDF”.</span>
     <button type="button" class="btn primary" id="print">
       Print or save as PDF
     </button>
   </div>
 
-  <article class="report-sheet">
-    <header class="report-head">
-      <div class="report-brand">
-        za<span>-stats</span> <small>Area report</small>
+  <div class="rp" role="region" aria-label={`${s.name} area report, two A4 pages`} tabindex="0">
+    <!-- ================================ page 1 ================================ -->
+    <article class="rp-page">
+      <header class="rp-head">
+        <div class="rp-brand">
+          za-stats <span>Area report</span>
+        </div>
+        <div class="rp-issue">
+          Issued {issued} · Crime data to {partial ? monthLabel(partial.last_month) : latest}
+        </div>
+      </header>
+
+      <div class="rp-title">
+        <h1>{s.name}</h1>
+        <p class="rp-where">
+          {s.district}, {s.province}
+          {s.area?.area_km2 ? ` · ${num(s.area.area_km2, s.area.area_km2 < 10 ? 1 : 0)} km²` : ""}
+        </p>
+        {ownPlaces.length > 0 && (
+          <p class="rp-places">
+            <b>Takes in</b> {ownPlaces.slice(0, placesShown).join(", ")}
+            {ownPlaces.length > placesShown ? ` and ${ownPlaces.length - placesShown} more` : ""}
+          </p>
+        )}
       </div>
-      <div class="small muted">
-        Data to {meta.partial ? monthLabel(meta.partial.last_month) : latest} · issued {generated}
-      </div>
-    </header>
 
-    <h1>{s.name}</h1>
-    <p class="small muted" style="margin:0">
-      {s.district}, {s.province}
-      {ownPlaces.length > 0 &&
-        ` · Takes in ${ownPlaces.slice(0, 8).join(", ")}${ownPlaces.length > 8 ? ` and ${ownPlaces.length - 8} more` : ""}`}
-    </p>
-    <p class="verdict-line">{verdict(s.name, card)}</p>
-
-    <Scorecard card={card} />
-
-    <div class="report-cols">
-      <section>
-        <h2>Crime, {latest}</h2>
-        <table class="compact">
-          <thead>
-            <tr>
-              <th>Crime</th>
-              <th class="r">Cases</th>
-              <th class="r">vs {prevLabel}</th>
-              <th class="r">vs SA avg</th>
-            </tr>
-          </thead>
-          <tbody>
-            {keyCrimes.map((c) => (
-              <tr>
-                <td>{shortLabel(c.key, categoryLabel(c.key))}</td>
-                <td class="r num">{num(c.count)}</td>
-                <td class="r">
-                  <Delta change={c.yoy} />
-                </td>
-                <td class="r num">{c.vs_nat !== null ? `${num(c.vs_nat, 1)}×` : "–"}</td>
-              </tr>
+      <div class="rp-intro">
+        <div>
+          <p class="rp-verdict">{verdictText}</p>
+          {card.visitorCaveat && (
+            <p class="rp-note">
+              Many visitors, few residents: crime per resident overstates the risk to the people who live
+              here.
+            </p>
+          )}
+          <dl class="rp-glance">
+            {glance.slice(0, 6).map((f) => (
+              <div>
+                <dt>{f.label}</dt>
+                <dd>
+                  <b>{f.value}</b>
+                  {f.text && <span class:list={["rp-st", `tone-${f.tone}`]}>{f.text}</span>}
+                </dd>
+              </div>
             ))}
-          </tbody>
-        </table>
-        {pts.length > 1 && (
-          <figure class="spark">
+          </dl>
+        </div>
+        {map && (
+          <figure class="rp-map">
             <svg
-              viewBox={`0 0 ${W} ${H}`}
+              viewBox={`0 0 ${map.w} ${map.h}`}
               role="img"
-              aria-label={`Serious crime each year, ${years[0]} to ${years.at(-1)}`}
+              aria-label={`Map of ${s.name} and the areas around it, shaded by violent crime`}
             >
-              <path d={path} fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" />
+              <rect width={map.w} height={map.h} class="sea" />
+              {map.shapes.map((sh) => (
+                <path d={sh.d} class:list={["shape", `tone-${sh.tone}`, { self: sh.self }]} />
+              ))}
+              {map.shapes
+                .filter((sh) => sh.label)
+                .map((sh) => (
+                  <text x={sh.label!.x} y={sh.label!.y} class:list={["lbl", { self: sh.self }]}>
+                    {sh.label!.name}
+                  </text>
+                ))}
+              <g transform={`translate(10 ${map.h - 12})`} class="bar">
+                <rect width={map.bar.px} height="3" />
+                <text x={map.bar.px + 5} y="4">
+                  {num(map.bar.km)} km
+                </text>
+              </g>
             </svg>
-            <figcaption class="small muted">
-              Serious crime, {years[0]} to {years.at(-1)}: from {num(series[0])} to {num(series.at(-1))} a
-              year.
+            <figcaption>
+              <span>
+                <i class="sw tone-good" />
+                Less violent crime
+              </span>
+              <span>
+                <i class="sw tone-fair" />
+                Average
+              </span>
+              <span>
+                <i class="sw tone-poor" />
+                More
+              </span>
+              <span class="muted">than most of South Africa, per resident</span>
             </figcaption>
           </figure>
         )}
+      </div>
+
+      <section class="rp-ratings" aria-labelledby="h-ratings">
+        <h2 id="h-ratings">
+          Ratings{" "}
+          <span>
+            Each compares {s.name} with all {num(meta.station_count)} areas in South Africa
+          </span>
+        </h2>
+        <ul>
+          {ratings.map((x) => (
+            <li class:list={[x.r ? `tone-${x.r.tone}` : "tone-none"]}>
+              <span class="rl">{x.label}</span>
+              <b class="rw">{x.r ? x.r.word : "No figure"}</b>
+              <span class="rm">
+                {x.r && (
+                  <Meter
+                    level={x.invert ? 4 - fifth(x.r.pct) : fifth(x.r.pct)}
+                    tone={x.key === "lively" ? "neutral" : x.r.tone}
+                    label={`${x.scale[0]} to ${x.scale[1].toLowerCase()}: fifth ${(x.invert ? 4 - fifth(x.r.pct) : fifth(x.r.pct)) + 1} of 5`}
+                  />
+                )}
+              </span>
+              <span class="rd">
+                {x.r ? (x.r.local ? `${x.r.local}.` : x.r.detail) : "Not enough data for this area yet."}
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section>
-        <h2>The area</h2>
-        <table class="compact report-facts">
-          <tbody>
-            <tr>
-              <th scope="row">Residents</th>
-              <td class="r num">
-                {s.area?.population ? num(Math.round(s.area.population / 100) * 100) : "–"}
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">People per km²</th>
-              <td class="r num">{num(s.area?.density)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Municipality</th>
-              <td class="r">{s.municipality?.name ?? "–"}</td>
-            </tr>
-            <tr>
-              <th scope="row">Audit {audit?.year}</th>
-              <td class="r">{audit?.label ?? "–"}</td>
-            </tr>
-            {fin?.collection_rate !== null && fin?.collection_rate !== undefined && (
-              <tr>
-                <th scope="row">Council bills collected, {fin.year}</th>
-                <td class="r num">{num(Math.min(fin.collection_rate, 150), 0)}%</td>
-              </tr>
-            )}
-            {water && (
-              <tr>
-                <th scope="row">Households with piped water, 2022</th>
-                <td class="r num">{num(water.pct, 0)}%</td>
-              </tr>
-            )}
-            {s.schools && (
-              <tr>
-                <th scope="row">Schools in the area</th>
-                <td class="r">
-                  {num(s.schools.count)}
-                  {s.schools.matric?.pct !== null && s.schools.matric?.pct !== undefined
-                    ? `, matric pass ${num(s.schools.matric.pct, 0)}% (national ${num(meta.area?.schools?.national_pass, 0)}%)`
-                    : ""}
-                </td>
-              </tr>
-            )}
-            {near.map((a) => (
-              <tr>
-                <th scope="row">Nearest {a.label.toLowerCase()}</th>
-                <td class="r">
-                  {a.name ? `${a.name}, ` : ""}
-                  {num(a.km, a.km < 10 ? 1 : 0)} km
-                </td>
-              </tr>
-            ))}
-            {vote && (
-              <tr>
-                <th scope="row">Ward vote, {vote.year}</th>
-                <td class="r">
-                  {vote.top_party} {num(vote.top_party_share_pct, 0)}%, turnout {num(vote.turnout_pct, 0)}%
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-        {s.amenities && (
-          <>
-            <h3>Amenities in and around the area</h3>
-            <ul class="report-amen">
-              {amen.map((c) => {
-                const x = s.amenities?.counts.find((k) => k.key === c.key);
-                return (
-                  <li>
-                    <span>{c.label}</span> <b class="num">{num((x?.in_area ?? 0) + (x?.near ?? 0))}</b>
-                  </li>
-                );
-              })}
+      <div class="rp-hl">
+        <section aria-labelledby="h-good">
+          <h2 id="h-good" class="tone-good">
+            Strengths
+          </h2>
+          {good.length ? (
+            <ul>
+              {good.map((p) => (
+                <li>
+                  <b>{p.head}</b> {p.text}
+                </li>
+              ))}
             </ul>
-          </>
+          ) : (
+            <p class="muted">Nothing stands far above the national middle.</p>
+          )}
+        </section>
+        <section aria-labelledby="h-watch">
+          <h2 id="h-watch" class="tone-poor">
+            Watch out for
+          </h2>
+          {watch.length ? (
+            <ul>
+              {watch.map((p) => (
+                <li>
+                  <b>{p.head}</b> {p.text}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="muted">Nothing stands far below the national middle.</p>
+          )}
+        </section>
+      </div>
+
+      <section class="rp-topic rp-ask" aria-labelledby="h-ask">
+        <h2 id="h-ask">Before you sign</h2>
+        <ol>
+          {asks.map((q) => (
+            <li>{q}</li>
+          ))}
+        </ol>
+      </section>
+
+      <footer class="rp-foot">
+        <span>
+          Full profile, maps and methods: <b>{shortUrl}</b>
+        </span>
+        <span>Page 1 of 2</span>
+      </footer>
+    </article>
+
+    <!-- ================================ page 2 ================================ -->
+    <article class="rp-page">
+      <header class="rp-head">
+        <div class="rp-brand">
+          za-stats <span>{s.name}</span>
+        </div>
+        <div class="rp-issue">Issued {issued}</div>
+      </header>
+
+      <section class="rp-topic rp-safety" aria-labelledby="h-safety">
+        <h2 id="h-safety">
+          <span>01</span> Safety
+        </h2>
+        <p class="rp-lede">{t.safetyLede}</p>
+        <div class="rp-safety-grid">
+          <table class="rp-crime">
+            <colgroup>
+              <col style="width:27mm" />
+              <col style="width:15mm" />
+              {partial && <col style="width:19mm" />}
+              <col style="width:16mm" />
+              <col style="width:13mm" />
+              <col style="width:26mm" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Crime</th>
+                <th class="r">Cases {latest}</th>
+                {partial && <th class="r">{monthRange(partial.first_month, partial.last_month)}, change</th>}
+                <th class="r">Per 100k residents</th>
+                <th class="r">SA per 100k</th>
+                <th>Against all areas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {crimeRows.map((r) => (
+                <tr class:list={{ total: r.key === "total" }}>
+                  <td>{r.label}</td>
+                  <td class="r num">{num(r.count)}</td>
+                  {partial && (
+                    <td class:list={["r num", r.recent ? `tone-${r.recent.tone}` : ""]}>
+                      {r.recent?.text ?? "–"}
+                    </td>
+                  )}
+                  <td class="r num">{rateFmt(r.rate)}</td>
+                  <td class="r num muted">{rateFmt(r.national)}</td>
+                  <td>
+                    {r.better !== null && (
+                      <span
+                        class:list={["rp-pos", `tone-${bands(r.better)}`]}
+                        role="img"
+                        aria-label={`Better than ${r.better}% of areas`}
+                      >
+                        <i style={`left:${Math.max(2, Math.min(98, r.better))}%`} />
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <figure class="rp-trend">
+            <svg
+              viewBox={`0 0 ${TW} ${TH}`}
+              role="img"
+              aria-label={`Serious crime each year in ${s.name}, ${yrs[0]} to ${yrs.at(-1)}, against the average area in ${s.province}`}
+            >
+              {tTicks.map((v) => (
+                <g>
+                  <line x1={PL} x2={TW - PR} y1={ty(v)} y2={ty(v)} class="grid" />
+                  <text x={PL - 3} y={ty(v)} class="ytick">
+                    {num(v)}
+                  </text>
+                </g>
+              ))}
+              <path d={line(provS)} class="prov" />
+              <path d={line(mineS)} class="mine" />
+              <text x={tx(0)} y={TH - 3} class="xtick start">
+                {yrLabel(yrs[0])}
+              </text>
+              <text x={tx(yrs.length - 1)} y={TH - 3} class="xtick end">
+                {yrLabel(yrs.at(-1))}
+              </text>
+            </svg>
+            <figcaption>
+              <span>
+                <i class="k mine" />
+                {s.name}
+              </span>
+              <span>
+                <i class="k prov" />
+                Average area, {s.province}
+              </span>
+              <span class="muted">
+                Serious crime a year, {yrs[0]} to {yrs.at(-1)}
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+        <p class="rp-cap">
+          Rates are smoothed where counts are small, so one or two cases do not swing them. The dot sits
+          further right the better {s.name} does.
+        </p>
+        {alts.length > 0 && (
+          <p class="rp-alts">
+            <b>Nearby or similar, with less crime:</b>{" "}
+            {alts.map((x, i) => (
+              <span>
+                {x.row!.name}{" "}
+                <span class="muted">
+                  (violent {x.c!.violent!.word.toLowerCase()}, burglary {x.c!.property!.word.toLowerCase()})
+                </span>
+                {i < alts.length - 1 ? "; " : ""}
+              </span>
+            ))}
+          </p>
         )}
       </section>
-    </div>
 
-    <footer class="report-foot small muted">
-      <p>
-        Crime: SAPS statistics for the {s.name} police precinct, per resident and against all{" "}
-        {num(meta.station_count)} South African areas. People: Census 2022 (Stats SA). Amenities: ©
-        OpenStreetMap contributors (ODbL). Night lights: MindEarth SUPR-NTL. Elections: IEC. Audits: Municipal
-        Money (National Treasury). Schools: Department of Basic Education. Services: Census 2022 Municipal
-        factsheet. Informational only, not security, financial or legal advice.
-      </p>
-      <p>Full profile and methods: {pageUrl}</p>
-    </footer>
-  </article>
+      <div class="rp-topics">
+        {cols.map((col) => (
+          <div>
+            {col.map((x) => (
+              <section class="rp-topic" aria-label={x.title}>
+                <h2>
+                  <span>{x.n}</span> {x.title}
+                </h2>
+                {x.lede && <p class="rp-lede">{x.lede}</p>}
+                {x.amen && amenities.length > 0 && (
+                  <ul class="rp-amen">
+                    {amenities.map((a) => (
+                      <li>
+                        <span>{a.label}</span>
+                        <b class="num">{num(a.inside)}</b>
+                        <span class="num muted">+{num(a.near)}</span>
+                      </li>
+                    ))}
+                    <li class="rp-amen-key muted">
+                      In the area, + within {num(meta.area?.amenities?.near_km ?? 0)} km outside it
+                    </li>
+                  </ul>
+                )}
+                {x.figs.length > 0 && (
+                  <ul class="rp-figs">
+                    {x.figs.map((f) => (
+                      <li>
+                        <b class="num">{f.value}</b>
+                        <span class="fl">{f.label}</span>
+                        {f.pos !== null ? (
+                          <span class="fs">
+                            <span class:list={["rp-pos", f.better === null ? "neutral" : `tone-${f.tone}`]}>
+                              <i style={`left:${Math.max(2, Math.min(98, f.better ?? f.pos))}%`} />
+                            </span>
+                            <span class="ft">{f.text.replace(/ of areas$/, "")}</span>
+                          </span>
+                        ) : (
+                          <span class="fs" />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <footer class="rp-foot rp-sources">
+        <p>
+          <b>Sources.</b> SAPS crime statistics per Census 2022 resident (Stats SA); © OpenStreetMap
+          contributors (ODbL); MindEarth SUPR-NTL night lights; Department of Basic Education; DWS Blue Drop;
+          Auditor-General and Municipal Money (National Treasury); IEC. Area outlines: Stats SA police
+          districts. Full list and methods at {shortUrl}.
+        </p>
+        <p>
+          Compared with South Africa's {num(meta.station_count)} police-precinct areas; figures describe the
+          whole area, not one street. Informational only, not security, financial or legal advice.
+        </p>
+        <div class="rp-foot-line">
+          <span>za-stats · {shortUrl}</span>
+          <span>Page 2 of 2</span>
+        </div>
+      </footer>
+    </article>
+  </div>
 </Base>
 
 <script>
