@@ -1,0 +1,15 @@
+id,kind,reason
+int-airp-king-shaka,airport,King Shaka International Airport: almost no residents
+or-tambo-intern-airp,airport,OR Tambo International Airport: almost no residents
+maydon-wharf,port,Durban harbour and port industry: almost no residents
+table-bay-harbour,port,Cape Town harbour: few residents
+jhb-central,cbd,Johannesburg CBD: far more people by day than live there
+cape-town-central,cbd,Cape Town city centre
+durban-central,cbd,Durban city centre
+pretoria-central,cbd,Pretoria city centre
+park-road,cbd,Bloemfontein CBD
+hillbrow,cbd,Johannesburg inner city next to the CBD
+sandton,commercial,Sandton business district and malls
+bramley,commercial,Office parks and malls (Rosebank-Illovo-Melrose Arch corridor)
+rosebank,commercial,Rosebank business district and malls
+kugompo,commercial,One precinct for most of East London including its CBD

@@ -169,14 +169,28 @@ def finance_by_muni(fin: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str,
         return {}, None
     # Irregular/wasteful spending is not shown: the uifwexp cube mixes balances carried
     # forward with amounts incurred in the year, so a share of one year's spending misleads.
+    from .munifinance import COLLECTION_RANGE, validate_collection
+
+    # One row per council (the newest year), and no collection rate outside the credible range.
+    fin = fin.sort_values(["code", "year"]).drop_duplicates("code", keep="last")
+    fin = validate_collection(fin)
     med = {k: _num(fin[k].median()) for k in ("collection_rate", "cash_months")}
     out = {
         str(r["code"]): {
             "year": _int(r["year"]),
             "collection_rate": _num(r.get("collection_rate")),
+            "collection_note": r.get("collection_note") or None,
             "cash_months": _num(r.get("cash_months")),
         }
         for r in fin.to_dict("records")
     }
-    meta = {"median": med, "source": "Municipal Money (National Treasury), audited figures"}
+    meta = {
+        "median": med,
+        "collection_range": list(COLLECTION_RANGE),
+        "source": "Municipal Money (National Treasury), audited figures",
+        "note": (
+            f"Collection rates outside {COLLECTION_RANGE[0]:.0f}-{COLLECTION_RANGE[1]:.0f}% are left out: for those "
+            "councils the published receipts and billing lines do not match up."
+        ),
+    }
     return out, meta

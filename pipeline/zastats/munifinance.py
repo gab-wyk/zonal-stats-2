@@ -14,6 +14,13 @@ amounts (``amount_type.code = AUDA``) for the newest year each municipality has:
 
 These follow Treasury's own Municipal Money indicators. Writes
 ``data/canonical/muni_finance.csv``.
+
+Validation. For about a quarter of councils the audited cash-flow lines do not
+match the billing lines (Overstrand: 0.1%, Tshwane: 200%), almost certainly
+because receipts are booked under other items. A collection rate outside
+``COLLECTION_RANGE`` (30-120%) is not credible for a council that is still
+operating, so it is published as missing with a reason, never clamped. The
+computed value is kept in ``collection_rate_raw`` so the problem stays visible.
 """
 
 from __future__ import annotations
@@ -40,7 +47,35 @@ COLUMNS = [
     "collection_rate",
     "cash_months",
     "uifw_pct",
+    "collection_rate_raw",
+    "collection_note",
 ]
+COLLECTION_RANGE = (30.0, 120.0)  # % of billing; outside it the line items do not match up
+
+
+def validate_collection(df: pd.DataFrame) -> pd.DataFrame:
+    """Keep the computed rate in ``collection_rate_raw``; blank ``collection_rate`` where it is not credible."""
+    out = df.copy()
+    raw = out["collection_rate_raw"] if "collection_rate_raw" in out else out["collection_rate"]
+    raw = pd.to_numeric(raw, errors="coerce")
+    out["collection_rate_raw"] = raw
+    lo, hi = COLLECTION_RANGE
+    notes = []
+    for r, billed, received in zip(raw, out.get("billed", raw * 0), out.get("received", raw * 0), strict=True):
+        if pd.isna(billed) or pd.isna(received):
+            notes.append("not reported: no audited billing or receipts")
+        elif pd.isna(r):
+            notes.append("not reported")
+        elif r < lo or r > hi:
+            notes.append(
+                f"not credible: receipts are {r:.1f}% of billing, outside {lo:.0f}-{hi:.0f}%, so the Treasury "
+                "line items probably do not match up"
+            )
+        else:
+            notes.append("")
+    out["collection_note"] = notes
+    out["collection_rate"] = raw.where((raw >= lo) & (raw <= hi)).round(1)
+    return out
 
 
 def _cells_to_frame(cells: list[dict[str, Any]]) -> pd.DataFrame:
@@ -66,7 +101,10 @@ def indicators(
     revenue, spend = item(incexp, "2900"), item(incexp, "4400")
     out = pd.DataFrame({"revenue": revenue, "expenditure": spend})
     out["billed"] = items(incexp, BILLED)
-    out["received"] = items(cflow, RECEIVED).abs()
+    # Receipts are inflows; some councils book them with a negative sign. Take each line's size before
+    # adding, so mixed signs cannot cancel out.
+    receipts = cflow[cflow["item"].isin(RECEIVED)].assign(amount=lambda d: d["amount"].abs())
+    out["received"] = receipts.groupby("code")["amount"].sum(min_count=1)
     out["cash"] = item(position, "0120")
     out["uifw"] = uifw.groupby("code")["amount"].sum(min_count=1) if len(uifw) else None
     non_cash = items(incexp, ("3600", "3500")).reindex(out.index).fillna(0)
@@ -76,14 +114,15 @@ def indicators(
     out["uifw_pct"] = (out["uifw"] / out["expenditure"] * 100).where(out["expenditure"] > 0).round(1)
     out = out.dropna(subset=["revenue", "expenditure"], how="all").reset_index(names="code")
     out["year"] = year
-    return out[COLUMNS]
+    out["collection_rate_raw"] = out["collection_rate"]
+    return validate_collection(out)[COLUMNS]
 
 
 def latest_per_muni(frames: list[pd.DataFrame]) -> pd.DataFrame:
     """Each municipality's newest year that has both billing and spending."""
     df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=COLUMNS)
-    df = df.dropna(subset=["collection_rate", "cash_months"], how="all")
-    return df.sort_values(["code", "year"]).groupby("code").tail(1).reset_index(drop=True)
+    df = df.dropna(subset=["collection_rate_raw", "cash_months"], how="all")
+    return df.sort_values(["code", "year"]).drop_duplicates("code", keep="last").reset_index(drop=True)
 
 
 def _aggregate(cube: str, year: int, audited: bool = True) -> pd.DataFrame:  # pragma: no cover - network
@@ -144,5 +183,6 @@ def run(canonical_dir: Path, years: tuple[int, ...] = (2025, 2024, 2023)) -> dic
         "municipalities": len(table),
         "years": table["year"].value_counts().to_dict(),
         "collection_median": float(table["collection_rate"].median()),
+        "collection_not_credible": int(table["collection_note"].str.startswith("not credible").sum()),
         "cash_months_median": float(table["cash_months"].median()),
     }

@@ -132,7 +132,7 @@ def assign(points: pd.DataFrame, fc: dict[str, Any], stations: pd.DataFrame) -> 
     pts = points.assign(station_id=owner).dropna(subset=["station_id"])
 
     where = stations.dropna(subset=["lat", "lon"]).set_index("id")[["lat", "lon"]]
-    pts = pts.join(where, on="station_id", rsuffix="_st")
+    pts = pts.join(where.add_suffix("_st"), on="station_id")
     pts["near"] = [
         km_between(a, b, c, d) <= NEAR_KM for a, b, c, d in zip(pts.lat, pts.lon, pts.lat_st, pts.lon_st, strict=True)
     ]

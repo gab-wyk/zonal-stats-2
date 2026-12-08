@@ -48,7 +48,7 @@ def test_morans_finds_a_hotspot_on_a_grid():
     for r in range(4):
         for c in range(4):
             values[f"c{r}-{c}"] += 4
-    res = analysis.morans(values, near, perms=199)
+    res = analysis.morans(values, near, perms=199, local_perms=1999)
     assert res is not None
     assert res["global"]["i"] > 0.2 and res["global"]["p"] < 0.05
     assert res["local"].at["c1-1", "cluster"] == "hot"
