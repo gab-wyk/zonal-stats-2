@@ -112,6 +112,12 @@ const pos = (v: number) => ((v - lo) / (100 - lo)) * 100;
     top: 0.25rem;
     transform: translateX(-50%);
   }
+  .sd-axis span:first-child {
+    transform: translateX(-0.4rem);
+  }
+  .sd-axis span:last-child {
+    transform: translateX(calc(-100% + 0.4rem));
+  }
   .sd-key {
     font-size: 0.74rem;
     color: var(--soft);

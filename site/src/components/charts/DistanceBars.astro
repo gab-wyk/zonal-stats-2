@@ -24,7 +24,8 @@ const SHORT: Record<string, string> = {
   airport: "Airport",
   beach: "Beach",
 };
-const shown = rows.filter((r) => SHORT[r.key] && r.km <= 150);
+// A beach only counts when it is close: further out it is usually a dam's shore.
+const shown = rows.filter((r) => SHORT[r.key] && r.km <= 150 && (r.key !== "beach" || r.km <= 10));
 // Square-root scale: 1 km and 5 km stay apart while a 60 km airport still fits.
 const top = Math.max(5, ...shown.map((r) => r.km));
 const w = (km: number) => (Math.sqrt(km) / Math.sqrt(top)) * 100;
