@@ -90,3 +90,21 @@ def test_v1_ids_never_match_on_empty_or_ambiguous_histories():
         ],
     }
     assert seed_v1.match_v1_ids(Canon, v1) == {"old-big": "big"}
+
+
+def test_topic_props_for_area_maps() -> None:
+    from zastats.build import _topic_props
+
+    doc = {
+        "living": {"air": {"pm25": 9.7}, "flood": {"share": 0.3}, "protests": {"days": 4}},
+        "municipality": {"code": "CPT"},
+        "electoral": {
+            "results": [
+                {"election": "local", "ward_winner": "AFRICAN NATIONAL CONGRESS", "top_party": "x"},
+                {"election": "national", "ward_winner": None, "top_party": "DEMOCRATIC ALLIANCE"},
+                {"election": "local", "ward_winner": "Democratic Alliance", "top_party": "x"},
+            ]
+        },
+    }
+    assert _topic_props(doc) == {"pm25": 9.7, "flood": 0.3, "protests": 4, "party": "da", "muni": "CPT"}
+    assert _topic_props({}) == {"pm25": -1, "flood": -1, "protests": -1, "party": "none", "muni": ""}

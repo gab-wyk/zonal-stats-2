@@ -1459,3 +1459,38 @@ main > h2 {
 .report-brand {
   white-space: nowrap;
 }
+
+/* ---- topic figures: a fixed map beside the topic's charts (Dec 2026) ------ */
+.topic-figs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+  align-items: start;
+  margin: 0 0 1.75rem;
+}
+.topic-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  min-width: 0;
+}
+.topic-charts:empty {
+  display: none;
+}
+.topic-charts .key-figs {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  margin: 0;
+}
+.chart-title {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0 0 0.6rem;
+}
+@media (max-width: 52rem) {
+  .topic-figs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,251 @@
+/**
+ * Where one area sits among all of them, for the strip charts on an area page.
+ * Each measure reads one figure from a station document; the build gathers that
+ * figure for every area once, so a chart can draw the national spread, the
+ * median and this area's mark without any client-side code.
+ */
+import { allStations } from "./scores";
+import type { Station } from "./types";
+
+export type Better = "high" | "low" | null;
+
+export interface DistMeasure {
+  /** What the number on the strip is, short, with its unit. */
+  unit: string;
+  get: (s: Station) => number | null | undefined;
+  /** Which end is better for residents; null when neither is. */
+  better: Better;
+  /** Draw on a log scale (counts and distances that span orders of magnitude). */
+  log?: boolean;
+  /** Decimal places for labels. */
+  dp?: number;
+  /** Reference lines, e.g. a health guideline. */
+  refs?: { at: number; label: string }[];
+}
+
+const rate = (key: string) => (s: Station) => s.analysis?.rates.find((r) => r.key === key)?.eb ?? null;
+const service = (key: string) => (s: Station) =>
+  s.municipality?.services?.find((v) => v.key === key)?.pct ?? null;
+const access = (key: string) => (s: Station) => s.access?.find((a) => a.key === key)?.km ?? null;
+
+export const DIST = {
+  "rate-total": {
+    unit: "serious crimes per 100,000 residents",
+    get: rate("total"),
+    better: "low",
+    log: true,
+  },
+  "rate-murder": {
+    unit: "murders per 100,000 residents",
+    get: rate("murder"),
+    better: "low",
+    log: true,
+    dp: 1,
+  },
+  "rate-burglary": {
+    unit: "home burglaries per 100,000 residents",
+    get: rate("burglary-residential"),
+    better: "low",
+    log: true,
+  },
+  "rate-carjacking": {
+    unit: "carjackings per 100,000 residents",
+    get: rate("carjacking"),
+    better: "low",
+    log: true,
+    dp: 1,
+  },
+  "rate-robbery": {
+    unit: "armed robberies per 100,000 residents",
+    get: rate("robbery-aggravating"),
+    better: "low",
+    log: true,
+  },
+  "rate-assault": {
+    unit: "serious assaults per 100,000 residents",
+    get: rate("assault-gbh"),
+    better: "low",
+    log: true,
+  },
+  "rate-car-theft": {
+    unit: "thefts from cars per 100,000 residents",
+    get: rate("theft-from-motor-vehicle"),
+    better: "low",
+    log: true,
+  },
+  "rate-rape": { unit: "rapes per 100,000 residents", get: rate("rape"), better: "low", log: true, dp: 1 },
+  residents: { unit: "residents", get: (s) => s.area?.population, better: null, log: true },
+  density: { unit: "people per km²", get: (s) => s.area?.density, better: null, log: true },
+  commute: {
+    unit: "minutes' drive to the nearest city centre",
+    get: (s) => s.living?.commute?.min,
+    better: "low",
+    log: true,
+  },
+  internet: {
+    unit: "Mbps, home internet download",
+    get: (s) => s.living?.internet?.fixed_down,
+    better: "high",
+    log: true,
+  },
+  hospital: { unit: "km to the nearest hospital", get: access("hospital"), better: "low", log: true, dp: 1 },
+  rail: { unit: "km to a passenger train station", get: access("rail"), better: "low", log: true, dp: 1 },
+  mall: { unit: "km to a shopping centre", get: access("mall"), better: "low", log: true, dp: 1 },
+  clinic: {
+    unit: "km to the nearest clinic",
+    get: (s) => s.living?.clinics?.nearest_km,
+    better: "low",
+    log: true,
+    dp: 1,
+  },
+  schools: { unit: "schools in the area", get: (s) => s.schools?.count, better: null, log: true },
+  matric: { unit: "% matric pass", get: (s) => s.schools?.matric?.pct, better: "high" },
+  learners: { unit: "learners", get: (s) => s.schools?.learners, better: null, log: true },
+  pm25: {
+    unit: "µg/m³ of fine particles (PM2.5), yearly average",
+    get: (s) => s.living?.air?.pm25,
+    better: "low",
+    dp: 1,
+    refs: [
+      { at: 5, label: "WHO" },
+      { at: 20, label: "SA limit" },
+    ],
+  },
+  flood: {
+    unit: "% of land in a 100-year flood zone",
+    get: (s) => s.living?.flood?.share,
+    better: "low",
+    dp: 1,
+  },
+  heat: {
+    unit: "°C, hottest-month average high",
+    get: (s) => s.living?.climate?.summer_high,
+    better: null,
+    dp: 1,
+  },
+  cold: {
+    unit: "°C, coldest-month average low",
+    get: (s) => s.living?.climate?.winter_low,
+    better: null,
+    dp: 1,
+  },
+  rain: { unit: "mm of rain a year", get: (s) => s.living?.climate?.rain_mm, better: null },
+  protests: {
+    unit: "protest days within 5 km, last 12 months",
+    get: (s) => s.living?.protests?.days,
+    better: "low",
+  },
+  blue: {
+    unit: "% Blue Drop drinking-water score",
+    get: (s) => s.municipality?.water_quality?.blue,
+    better: "high",
+  },
+  "water-cuts": {
+    unit: "% of homes with 2-day water cuts",
+    get: (s) => s.municipality?.residents?.water_cut_48h,
+    better: "low",
+  },
+  "piped-water": { unit: "% of homes with piped water", get: service("piped_water"), better: "high" },
+  toilet: { unit: "% of homes with a flush toilet", get: service("flush_toilet"), better: "high" },
+  refuse: { unit: "% of homes with weekly refuse removal", get: service("refuse_weekly"), better: "high" },
+  collection: {
+    unit: "% of billed revenue collected",
+    get: (s) => {
+      const c = s.municipality?.finance?.collection_rate;
+      return c === null || c === undefined ? null : Math.min(c, 100);
+    },
+    better: "high",
+  },
+  cash: {
+    unit: "months of cash in hand",
+    get: (s) => s.municipality?.finance?.cash_months,
+    better: "high",
+    dp: 1,
+  },
+  turnout: {
+    unit: "% voter turnout, latest ward vote",
+    get: (s) => s.electoral?.results.at(-1)?.turnout_pct,
+    better: "high",
+  },
+} satisfies Record<string, DistMeasure>;
+
+export type DistKey = keyof typeof DIST;
+
+export interface Spread {
+  /** Every area's figure, ascending. */
+  sorted: number[];
+  q: { p5: number; p25: number; p50: number; p75: number; p95: number };
+  min: number;
+  max: number;
+}
+
+const spreads = new Map<DistKey, Spread | null>();
+
+function quantile(xs: number[], p: number): number {
+  const i = (xs.length - 1) * p;
+  const lo = Math.floor(i);
+  const hi = Math.ceil(i);
+  return (xs[lo] as number) + ((xs[hi] as number) - (xs[lo] as number)) * (i - lo);
+}
+
+/** The national spread of one measure (null when fewer than 20 areas have it). */
+export function spreadOf(key: DistKey): Spread | null {
+  if (spreads.has(key)) return spreads.get(key) ?? null;
+  const m: DistMeasure = DIST[key];
+  const xs: number[] = [];
+  for (const s of allStations().values()) {
+    const v = m.get(s);
+    if (v !== null && v !== undefined && Number.isFinite(v)) xs.push(v);
+  }
+  xs.sort((a, b) => a - b);
+  const out =
+    xs.length < 20
+      ? null
+      : {
+          sorted: xs,
+          q: {
+            p5: quantile(xs, 0.05),
+            p25: quantile(xs, 0.25),
+            p50: quantile(xs, 0.5),
+            p75: quantile(xs, 0.75),
+            p95: quantile(xs, 0.95),
+          },
+          min: xs[0] as number,
+          max: xs.at(-1) as number,
+        };
+  spreads.set(key, out);
+  return out;
+}
+
+/** Share of areas (0-100) with a lower figure; ties count half. */
+export function shareBelow(sp: Spread, v: number): number {
+  let lo = 0;
+  let eq = 0;
+  for (const x of sp.sorted) {
+    if (x < v) lo++;
+    else if (x === v) eq++;
+  }
+  return ((lo + eq / 2) / sp.sorted.length) * 100;
+}
+
+/** "Better than 72% of areas", "Lower than 40% of areas", or for neutral measures "Higher than ...". */
+export function standing(key: DistKey, v: number): { text: string; tone: "good" | "poor" | "fair" } | null {
+  const sp = spreadOf(key);
+  if (!sp) return null;
+  const m: DistMeasure = DIST[key];
+  // Never "better than 100%": the area itself is one of them.
+  const below = Math.max(1, Math.min(99, shareBelow(sp, v)));
+  if (m.better === null) {
+    const hi = Math.round(below);
+    return hi >= 50
+      ? { text: `Higher than ${hi}% of areas`, tone: "fair" }
+      : { text: `Lower than ${100 - hi}% of areas`, tone: "fair" };
+  }
+  const better = Math.round(m.better === "high" ? below : 100 - below);
+  if (better >= 50) return { text: `Better than ${better}% of areas`, tone: better >= 60 ? "good" : "fair" };
+  return { text: `Worse than ${100 - better}% of areas`, tone: better <= 40 ? "poor" : "fair" };
+}
+
+export function measureOf(key: DistKey): DistMeasure {
+  return DIST[key];
+}

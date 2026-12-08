@@ -383,6 +383,16 @@ export interface AreaProps {
   /** log2(actual / expected serious crime); -99 means no estimate. */
   excess: number;
   cluster: "hot" | "cold" | "high-outlier" | "low-outlier" | "none";
+  /** Fine particles, µg/m³ a year; -1 for none. */
+  pm25?: number;
+  /** Share of land in a 1-in-100-year river flood zone, %; -1 for none. */
+  flood?: number;
+  /** Protest days within 5 km in the last 12 months; -1 for none. */
+  protests?: number;
+  /** Party that won the ward in the latest local vote (short key, "other" or "none"). */
+  party?: string;
+  /** Municipality code. */
+  muni?: string;
 }
 
 // ---------------------------------------------------------------------------
