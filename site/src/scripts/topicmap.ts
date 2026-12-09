@@ -10,7 +10,7 @@
  *   services     protest days nearby, with clinics and hospitals
  *   council      the municipality's areas by the party that won the ward
  *
- * MapLibre loads only when the first one scrolls into view.
+ * Each is a static picture (lib/thumb.ts) until asked for; MapLibre loads then.
  */
 import type { ExpressionSpecification, Map as MlMap, MapLayerMouseEvent } from "maplibre-gl";
 import type * as GeoJSON from "geojson";
@@ -23,8 +23,9 @@ import {
   boundsOf,
   classify,
   el,
-  indexById,
-  loadAreas,
+  loadRegion,
+  regionRows,
+  type RegionAreas,
   loadPins,
   loadRasterMeta,
   loadSchools,
@@ -35,7 +36,6 @@ import {
   renderRasterLegend,
   schoolTip,
   tipContent,
-  whenVisible,
   NOTHING,
   SCHOOL_LAYERS,
   Tip,
@@ -43,6 +43,7 @@ import {
   type Legend,
 } from "./areamap";
 import { buildStyle, SLOT_LINES, SLOT_TOP } from "./mapstyle";
+import { mapSlot } from "./mapslot";
 import { cssVar } from "./theme";
 import { SCHOOL_BANDS, SCHOOL_NONE } from "../lib/maplayers";
 
@@ -130,17 +131,19 @@ function partyFill(fc: Areas, inView: Set<string>) {
 }
 
 const fmt = new Intl.NumberFormat("en-ZA", { maximumFractionDigits: 1 });
+/** Each live map's resize watcher, so it can be stopped with the map. */
+const observers = new WeakMap<MlMap, ResizeObserver>();
 
 async function renderTopic(container: HTMLElement, o: TopicOptions) {
   const wantsPins = o.topic === "living" || o.topic === "services";
-  const [ml, fc, rows, pins, schools, pop] = await Promise.all([
+  const [ml, fc, pins, schools, pop] = await Promise.all([
     maplibre(),
-    loadAreas() as Promise<Areas>,
-    indexById(),
+    loadRegion(o.id) as Promise<Areas & RegionAreas>,
     loadPins(o.id, wantsPins && o.pinLabels.length > 0),
     o.topic === "schools" ? loadSchools(o.id) : Promise.resolve([]),
     o.topic === "living" ? loadRasterMeta("pop") : Promise.resolve(null),
   ]);
+  const rows = regionRows(fc);
   container.replaceChildren();
   const p = palette();
   const byId = new Map(fc.features.map((f) => [f.properties.id, f]));
@@ -208,14 +211,18 @@ async function renderTopic(container: HTMLElement, o: TopicOptions) {
       customAttribution: "Outlines: Stats SA police districts, Census 2022",
     },
   });
-  map.once("load", () =>
-    container.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"),
-  );
+  map.once("load", () => {
+    const attrib = container.querySelector(".maplibregl-ctrl-attrib");
+    attrib?.classList.remove("maplibregl-compact-show");
+    attrib?.classList.add("zmap-attrib-ready");
+  });
   // Keep the framing right when the column changes width.
-  new ResizeObserver(() => {
+  const ro = new ResizeObserver(() => {
     map.resize();
     map.fitBounds(bounds, { padding: 24, maxZoom: 14, animate: false });
-  }).observe(container);
+  });
+  ro.observe(container);
+  observers.set(map as MlMap, ro);
 
   const tip = new Tip(o.tip, container);
   const hover = new FeatureState(map, "hover");
@@ -469,13 +476,29 @@ async function renderTopic(container: HTMLElement, o: TopicOptions) {
   return map as MlMap;
 }
 
+/**
+ * A topic map is a static picture until someone asks for the live map; only one
+ * topic map is live at a time (see mapslot.ts).
+ */
 export function lazyTopic(container: HTMLElement | null, opts: TopicOptions): void {
-  if (!container) return;
-  whenVisible(
+  mapSlot(
     container,
     async () => {
-      await renderTopic(container, opts);
+      const map = await renderTopic(container as HTMLElement, opts);
+      return {
+        remove() {
+          observers.get(map)?.disconnect();
+          map.remove();
+        },
+      };
     },
-    "The map could not load. The figures beside it do not depend on it.",
+    {
+      exclusive: true,
+      fallback: "The map could not load. The figures beside it do not depend on it.",
+      onStop: () => {
+        opts.legend?.replaceChildren();
+        if (opts.tip) opts.tip.hidden = true;
+      },
+    },
   );
 }

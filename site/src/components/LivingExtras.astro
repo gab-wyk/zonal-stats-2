@@ -6,6 +6,7 @@
 import type { AreaMeta, ResidentFigures, Station } from "../lib/types";
 import { num } from "../lib/format";
 import { airWord, driveTime, residentsWhere, wsaShort } from "../lib/living";
+import { hubInside } from "../lib/scores";
 
 interface Props {
   station: Station;
@@ -14,6 +15,27 @@ interface Props {
 }
 const { station: s, areaMeta, part } = Astro.props;
 const l = s.living ?? null;
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+/** "2025-12-07" -> "7 December 2025", for prose. */
+const isoDay = (d: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : d;
+};
+// Kugompo is East London: no commute to show when the job centre is inside the area itself.
+const inside = hubInside(s);
 const lm = areaMeta?.living ?? null;
 const r = s.municipality?.residents ?? null;
 const rm = areaMeta?.residents ?? null;
@@ -83,7 +105,7 @@ const riskWord = (v: number | null) =>
         </dl>
         <p class="small muted">
           Days with a protest reported at a place within {lm.protests.near_km} km of the area's main centre,{" "}
-          {lm.protests.from} to {lm.protests.to}.
+          {isoDay(lm.protests.from)} to {isoDay(lm.protests.to)}.
           {l.protests.days > 0 &&
             `More than ${num(l.protests.pct ?? 0)}% of areas had fewer; most had none. `}
           From {lm.protests.source}, which codes events from news reports worldwide: big-city protests are
@@ -146,10 +168,12 @@ const riskWord = (v: number | null) =>
 
     {r && (
       <section class="card" aria-labelledby="h-residents">
-        <h3 id="h-residents">What residents say</h3>
+        <h3 id="h-residents">
+          {residentsWhere(r).replace(/^the /, "")} households (General Household Survey {rm?.year})
+        </h3>
         <p class="small muted">
-          Households in {residentsWhere(r)} ({r.level === "metro" ? "metro" : "province"}), General Household
-          Survey {rm?.year}, with {r.level === "metro" ? "all metros" : "South Africa"} in brackets.
+          Stats SA's household survey for the whole {r.level === "metro" ? "metro" : "province"}, not for{" "}
+          {s.name} alone, with {r.level === "metro" ? "all metros" : "South Africa"} in brackets.
         </p>
         <ul class="amen-list">
           {serviceRows
@@ -298,11 +322,11 @@ const riskWord = (v: number | null) =>
   </>
 )}
 
-{part === "connect" && (l?.commute || l?.internet) && (
+{part === "connect" && ((l?.commute && !inside) || l?.internet) && (
   <section class="card" aria-labelledby="h-connect">
     <h3 id="h-connect">Commute and internet</h3>
     <dl class="facts">
-      {l?.commute && (
+      {l?.commute && !inside && (
         <div class="wide">
           <dt>Nearest big job centre by road</dt>
           <dd>
@@ -335,6 +359,7 @@ const riskWord = (v: number | null) =>
     </dl>
     <p class="small muted">
       {l?.commute &&
+        !inside &&
         "Drive time on OpenStreetMap roads with no traffic, worked out with OSRM; rush hour in the metros often takes 1.5 to 2 times as long. "}
       {l?.internet &&
         lm?.internet &&

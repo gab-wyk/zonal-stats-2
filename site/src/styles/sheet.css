@@ -12,13 +12,13 @@
 
 @font-face {
   font-family: "Newsreader";
-  src: url("/zonal-stats-2/fonts/newsreader.woff2") format("woff2");
+  src: url("/fonts/newsreader.woff2") format("woff2");
   font-weight: 400 600;
   font-display: swap;
 }
 @font-face {
   font-family: "Libre Franklin";
-  src: url("/zonal-stats-2/fonts/libre-franklin.woff2") format("woff2");
+  src: url("/fonts/libre-franklin.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
 }
@@ -1202,7 +1202,8 @@ main > h2 {
   border-radius: 0;
   border: 0;
   color: var(--ink);
-  padding: 0.1rem 0 0.1rem 0.5rem;
+  padding: 0.1rem 0.5rem;
+  white-space: nowrap;
   background: linear-gradient(90deg, #efe4c8 var(--m), transparent var(--m));
 }
 .finder-rank {
@@ -1472,4 +1473,39 @@ main > h2 {
   .topic-figs {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.rank-card > :first-child {
+  margin-top: 0;
+}
+.rank-note {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--rule-soft);
+}
+.finder-missing {
+  grid-column: 1 / -1;
+}
+#finder-status.error {
+  color: var(--poor);
+}
+.caveat {
+  margin: 0.75rem 0 1.25rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--ink);
+  background: var(--band);
+  font-size: 0.92rem;
+}
+.compare-table th[scope="row"] {
+  font-weight: 500;
+  min-width: 10rem;
+}
+.compare-table td {
+  vertical-align: top;
+}
+.compare-section th {
+  padding-top: 1.1rem;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 500;
+  border-bottom: 1px solid var(--ink);
 }

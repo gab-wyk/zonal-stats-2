@@ -52,19 +52,11 @@ export const METRIC_LIST: MetricInfo[] = [
     scale: "category",
   },
   {
-    key: "tier",
-    label: "Safety tier",
-    group: "Safety",
-    blurb: "Severity-weighted serious crime per resident, in fifths from low to critical.",
-    ramp: "",
-    scale: "category",
-  },
-  {
     key: "lights",
-    label: "Night-time activity",
+    label: "Light at night",
     group: "Living",
     blurb:
-      "How bright the area is at night from satellite (SUPR-NTL 2025), a proxy for activity and services.",
+      "How bright the area is at night from satellite (SUPR-NTL 2025): how built-up and lit it is, not how safe.",
     ramp: "--ramp-lights",
     scale: "percentile",
   },
@@ -97,6 +89,10 @@ export const METRIC_LIST: MetricInfo[] = [
   },
 ];
 
+/**
+ * The retired Low-to-Critical "safety tier" is kept only so old map links still parse; it is not
+ * offered anywhere. The site has one safety scale: the area page's ratings.
+ */
 export const METRICS = Object.fromEntries(METRIC_LIST.map((m) => [m.key, m])) as Record<
   MetricKey,
   MetricInfo

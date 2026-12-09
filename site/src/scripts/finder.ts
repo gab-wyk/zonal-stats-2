@@ -1,6 +1,8 @@
 /** The area finder page. State lives in the URL; DOM is built with textContent only. */
 import { FACTORS, PRESETS, rank, type Factor, type FinderRow, type Weights } from "../lib/finder";
-import { areaUrl, url } from "../lib/paths";
+import { areaUrl } from "../lib/paths";
+import { amenityWord, crimeWord, districtLabel, schoolWord } from "../lib/scale";
+import { loadRows } from "./rows";
 
 const LEVELS = ["Doesn't matter", "Nice to have", "Important", "Essential"];
 
@@ -11,11 +13,10 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return e;
 }
 
-const word = (p: number | null, crime: boolean) => {
-  if (p === null) return crime ? "no figure" : "none mapped";
-  if (crime) return p < 20 ? "Very low" : p < 40 ? "Low" : p < 60 ? "Average" : p < 80 ? "High" : "Very high";
-  return p < 20 ? "Very few" : p < 40 ? "Few" : p < 60 ? "Fair" : p < 80 ? "Good" : "Excellent";
-};
+const LABEL = Object.fromEntries(FACTORS.map((f) => [f.key, f.label.toLowerCase()])) as Record<
+  Factor,
+  string
+>;
 
 export async function initFinder(): Promise<void> {
   const form = document.getElementById("finder") as HTMLFormElement | null;
@@ -23,7 +24,17 @@ export async function initFinder(): Promise<void> {
   const status = document.getElementById("finder-status");
   if (!form || !out || !status) return;
 
-  const rows = (await fetch(url("finder-data.json")).then((r) => r.json())) as FinderRow[];
+  status.textContent = "Loading areas…";
+  let rows: FinderRow[];
+  try {
+    rows = await loadRows();
+  } catch (err) {
+    console.warn("Finder data failed to load", err);
+    status.textContent =
+      "The area figures didn't load, so we can't rank areas right now. Check your connection and reload the page.";
+    status.classList.add("error");
+    return;
+  }
   const region = form.querySelector<HTMLSelectElement>("#region")!;
   const sliders = new Map<Factor, HTMLInputElement>();
   for (const f of FACTORS) {
@@ -66,36 +77,83 @@ export async function initFinder(): Promise<void> {
     const w = weights();
     const r = region.value;
     const pool = rows.filter((x) =>
-      r === "all" ? true : r.startsWith("metro:") ? x.district === r.slice(6) : x.province === r.slice(5),
+      r === ""
+        ? false
+        : r === "all"
+          ? true
+          : r.startsWith("metro:")
+            ? x.district === r.slice(6)
+            : x.province === r.slice(5),
     );
-    const ranked = rank(pool, w).slice(0, 20);
+    const presetKey = presetButtons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.preset;
+    const preset = PRESETS.find((p) => p.key === presetKey);
+    const all = rank(pool, w, undefined, preset?.floors);
+    const ranked = all.slice(0, 20);
     const any = Object.values(w).some(Boolean);
-    status.textContent = !any
-      ? "Pick at least one thing that matters."
-      : `${ranked.length ? "Top " + ranked.length : "No"} matches out of ${pool.length} areas.`;
+    const left = pool.length - pool.filter((x) => x.ok !== false).length;
+    status.classList.remove("error");
+    status.textContent =
+      r === ""
+        ? "Choose a city or province to see its areas ranked."
+        : !any
+          ? "Pick at least one thing that matters."
+          : `${ranked.length ? `Top ${ranked.length}` : "No"} matches out of ${pool.length} areas${
+              left
+                ? ` (${left} left out: too few residents, a business or visitor area, or no SAPS figures)`
+                : ""
+            }${preset ? `. ${all.length} meet the ${preset.label.toLowerCase()} minimums` : ""}.`;
     out.replaceChildren(
-      ...(any ? ranked : []).map(({ r: x, m }, i) => {
+      ...(any && r !== "" ? ranked : []).map(({ r: x, m, missing, of }, i) => {
         const li = el("li", "finder-row");
         const a = el("a");
         a.href = areaUrl(x.id);
         a.append(el("span", "finder-rank", String(i + 1)), el("strong", undefined, x.name));
-        const where = el("span", "small muted", ` ${x.district.replace(/ District$/, "")}, ${x.province}`);
+        const where = el(
+          "span",
+          "small muted",
+          ` ${districtLabel(x.district).replace(/ District$/, "")}, ${x.province}`,
+        );
         const meter = el("span", "finder-match");
         meter.style.setProperty("--m", `${m}%`);
         meter.textContent = `${m}% match`;
         const chips = el("span", "finder-chips small");
         chips.append(
-          el("span", undefined, `Violent crime: ${word(x.violent, true)}`),
-          el("span", undefined, `Burglary: ${word(x.property, true)}`),
-          el("span", undefined, `Amenities: ${word(x.amenities, false)}`),
+          el(
+            "span",
+            undefined,
+            `Violent crime: ${x.violent === null ? "no figure" : crimeWord(x.violent).toLowerCase()}`,
+          ),
+          el(
+            "span",
+            undefined,
+            `Recorded break-ins: ${x.property === null ? "no figure" : crimeWord(x.property).toLowerCase()}`,
+          ),
+          el(
+            "span",
+            undefined,
+            `Shops and services: ${x.amenities === null ? "none mapped" : amenityWord(x.amenities).toLowerCase()}`,
+          ),
+          el(
+            "span",
+            undefined,
+            `Schools: ${x.schools === null || x.schools === undefined ? "too few to rate" : schoolWord(x.schools).toLowerCase()}`,
+          ),
         );
         li.append(a, where, meter, chips);
+        if (missing.length)
+          li.append(
+            el(
+              "span",
+              "finder-missing small muted",
+              `Matched on ${of - missing.length} of ${of}: no figure for ${missing.map((f) => LABEL[f]).join(", ")}, so it was left out rather than counted against the area.`,
+            ),
+          );
         return li;
       }),
     );
     if (push) {
       const q = new URLSearchParams();
-      if (r !== "all") q.set("in", r);
+      if (r !== "") q.set("in", r);
       const preset = presetButtons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.preset;
       if (preset) q.set("for", preset);
       else for (const [k, v] of Object.entries(w)) if (v) q.set(k, String(v));

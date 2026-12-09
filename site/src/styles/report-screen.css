@@ -1,0 +1,19 @@
+/* The report on screen: the two A4 sheets shrink to fit a phone instead of being cut off on
+   the right. zoom (not transform) so the page's height shrinks too. Print is untouched: the
+   sheets print at exactly A4 (report.css). The scale is set by scripts/reportscale.ts. */
+@media screen {
+  .rp.rp-fit {
+    align-items: center;
+    overflow-x: visible;
+  }
+  .rp.rp-fit .rp-page {
+    zoom: var(--rp-zoom, 1);
+  }
+}
+@media screen and (max-width: 600px) {
+  .report-tools {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+}

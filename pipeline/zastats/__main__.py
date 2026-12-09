@@ -198,7 +198,7 @@ NEW_STEPS = {
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    problems = checks.run(ingest.Canonical.load(args.out))
+    problems = checks.run(ingest.Canonical.load(args.out), args.out)
     for p in problems:
         print(f"{p['level'].upper()}: {p['message']}")
     return 1 if any(p["level"] == "error" for p in problems) else 0

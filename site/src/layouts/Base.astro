@@ -3,26 +3,48 @@ import "../styles/global.css";
 import "../styles/product.css";
 import "../styles/sheet.css";
 import { url } from "../lib/paths";
-import { getMeta } from "../lib/data";
+import { getIndex, getMeta } from "../lib/data";
 import { monthLabel, num } from "../lib/format";
+import { clip, indexable, noindexPath } from "../lib/seo";
 
 interface Props {
   title: string;
   description: string;
   path?: string;
   jsonLd?: Record<string, unknown>;
+  /** Keep this page out of search results (reports, embeds and areas with no figures are detected anyway). */
+  noindex?: boolean;
+  /** Share image, site-relative (e.g. "og.png") or absolute; defaults to the site card. */
+  ogImage?: string;
+  ogImageAlt?: string;
 }
 
-const { title, description, jsonLd } = Astro.props;
+const { title, description, jsonLd, ogImage = "og.png" } = Astro.props;
 const meta = getMeta();
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const current = Astro.url.pathname;
+const canonical = new URL(current, Astro.site);
+// An area page for a station SAPS publishes nothing for stays out of the index (data contract).
+const areaId = current.match(/\/area\/([^/]+)\/$/)?.[1];
+const areaRow = areaId ? getIndex().find((r) => r.id === decodeURIComponent(areaId)) : undefined;
+const noindex =
+  Astro.props.noindex ||
+  noindexPath(current) ||
+  (areaRow !== undefined && !indexable(areaRow as { data_status?: string }));
 const fullTitle =
   title === "za-stats"
     ? "za-stats: is it safe? Know any area in South Africa before you move"
     : `${title} | za-stats`;
-const current = Astro.url.pathname;
+const metaDescription = clip(description);
+const image = new URL(/^https?:/.test(ogImage) ? ogImage : url(ogImage), Astro.site).href;
+const imageAlt =
+  Astro.props.ogImageAlt ?? "za-stats: crime, schools and services for every area in South Africa";
+// The latest month of crime figures: honest about what the data covers, unlike a build date.
 const dataTo = meta.partial ? monthLabel(meta.partial.last_month) : meta.latest_year;
-const updated = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "medium" });
+// Optional, cookie-free page-view counts (Plausible or a compatible host); off unless configured.
+const analyticsDomain = import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined;
+const analyticsSrc =
+  (import.meta.env.PUBLIC_ANALYTICS_SRC as string | undefined) ?? "https://plausible.io/js/script.js";
+
 const nav = [
   { href: url(""), label: "Search" },
   { href: url("finder/"), label: "Area finder" },
@@ -37,17 +59,28 @@ const nav = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{fullTitle}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonical.href} />
+    <meta name="description" content={metaDescription} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical.href} />}
     <link rel="icon" href={url("favicon.svg")} type="image/svg+xml" />
     <link rel="preload" href={url("fonts/newsreader.woff2")} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={url("fonts/libre-franklin.woff2")} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#1a1a17" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="za-stats" />
+    <meta property="og:locale" content="en_ZA" />
     <meta property="og:title" content={fullTitle} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={metaDescription} />
     <meta property="og:url" content={canonical.href} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={metaDescription} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+    {analyticsDomain && <script is:inline defer data-domain={analyticsDomain} src={analyticsSrc} />}
     {jsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
     )}
@@ -59,10 +92,8 @@ const nav = [
     <header class="site-header">
       <div class="edition">
         <div class="inner">
-          <span>Official figures for {num(meta.station_count)} areas of South Africa</span>
-          <span>
-            Crime data to {dataTo} · updated {updated}
-          </span>
+          <span>Public data on {num(meta.station_count)} areas of South Africa</span>
+          <span>Crime data to {dataTo}</span>
         </div>
       </div>
       <div class="bar">
@@ -90,14 +121,17 @@ const nav = [
             <a href={url("analysis/")}>National insights</a>
             <a href={url("agents/")}>For estate agents</a>
             <a href={url("about/")}>Sources and methods</a>
+            <a href={url("licences/")}>Data licences</a>
+            <a href={url("privacy/")}>Privacy</a>
           </nav>
           <p>
-            Free, official data: SAPS crime statistics, Stats SA Census 2022, the Department of Basic
-            Education, National Treasury, the Auditor-General, the IEC and OpenStreetMap. Not security,
-            financial or legal advice.
+            Free public data: SAPS crime statistics, Stats SA Census 2022, the Department of Basic Education,
+            National Treasury, the Auditor-General, the IEC, OpenStreetMap and others listed on the licences
+            page. Not security, financial or legal advice.
           </p>
           <p class="footer-note">
-            Crime data to {dataTo}. Last refreshed {updated}.
+            Crime figures to {dataTo}, the latest SAPS release. Other sources have their own dates, given
+            where they are used.
           </p>
         </div>
       </div>

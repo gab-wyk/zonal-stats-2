@@ -26,7 +26,7 @@ from typing import Any
 
 import pandas as pd
 
-from . import analysis, config
+from . import analysis, config, flags
 from .saps import fiscal_year_of
 
 TREND_WINDOW = 5
@@ -332,12 +332,48 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
 
     # ---- analysis: rates per resident, models, peers, trends, clusters ------
     turnout, turnout_label = analysis_turnout(electoral)
-    feats = analysis.features(stations, profile, lights, turnout)
+    feats = analysis.features(stations, profile, lights, turnout, ses_by_muni(canonical.get("census_muni")))
 
     def station_series(sid: str, cat: str) -> list[float | None]:
         if (sid, cat) not in wide.index:
             return [None] * len(years)
         return [None if pd.isna(v) else float(v) for v in wide.loc[(sid, cat)].tolist()]
+
+    # ---- flags: who has data, who is too small to rate, who is not residential ----
+    total_series = {sid: station_series(sid, config.TOTAL) for sid in ids}
+    area_pop = pd.Series({sid: (profile["area"].get(sid) or {}).get("population") for sid in ids}, dtype="float64")
+    status = {
+        sid: flags.data_status(
+            [_int(v) for v in total_series[sid]],
+            None if pd.isna(area_pop.get(sid)) else int(area_pop[sid]),
+        )
+        for sid in ids
+    }
+    light_pct = pd.Series({sid: (lights.get(sid) or {}).get("percentile_5km") for sid in ids}, dtype="float64")
+    density_pct = pd.Series({sid: (profile["area"].get(sid) or {}).get("density_pct") for sid in ids}, dtype="float64")
+    nonres = flags.nonresidential(ids, total=total, population=area_pop, light_pct=light_pct, density_pct=density_pct)
+    coords = {
+        sid: (
+            None if pd.isna(stations.at[sid, "lat"]) else float(stations.at[sid, "lat"]),
+            None if pd.isna(stations.at[sid, "lon"]) else float(stations.at[sid, "lon"]),
+        )
+        for sid in ids
+    }
+    neighbour = flags.nearest_with_data(status, coords)
+
+    # ---- trends: missing before a precinct opened, newest year on the annual basis, boundary changes ----
+    near_for_splits = {sid: profile["neighbours"].get(sid) or nearest_points(sid, coords, k=6) for sid in ids}
+    boundaries = analysis.boundary_changes(total_series, years, near_for_splits)
+    adjust = latest_basis_factors(wide, years, compare_prev, cov["basis"])
+
+    def trend_series(sid: str, cat: str) -> list[float | None]:
+        s = station_series(sid, cat)
+        o = analysis.opened(total_series[sid])
+        if o is not None:
+            s = [None if i < o else v for i, v in enumerate(s)]
+        if adjust is not None and s and s[-1] is not None:
+            s[-1] = s[-1] * adjust(sid, cat)
+        return s
 
     def national_series(cat: str) -> list[float | None]:
         try:
@@ -346,19 +382,26 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             return [None] * len(years)
         # Only stations reported in every year, so new stations do not add a false rise.
         w = w.dropna()
-        return [float(v) for v in w.sum().tolist()]
+        out = [float(v) for v in w.sum().tolist()]
+        if adjust is not None and out:
+            out[-1] = out[-1] * adjust(None, cat)
+        return out
 
     # Analysed: stations that recorded crime this year and a comparable amount
     # last year. Stations that record nothing (satellite offices) or opened
     # recently would read as extreme outliers in every model.
     prev_total = latest_series(config.TOTAL, prev)
     scored_ids = [
-        sid for sid in ids if (total.get(sid) or 0) > 0 and (prev_total.get(sid) or 0) >= 0.25 * (total.get(sid) or 0)
+        sid
+        for sid in ids
+        if status[sid] != "no_data"
+        and (total.get(sid) or 0) > 0
+        and (prev_total.get(sid) or 0) >= 0.25 * (total.get(sid) or 0)
     ]
     result = analysis.analyse(
         stations=stations,
         latest=latest_series,
-        series=station_series,
+        series=trend_series,
         years=years,
         national_series=national_series,
         months=months,
@@ -366,8 +409,15 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         neighbours=profile["neighbours"],
         active=scored_ids,
         turnout_label=turnout_label,
+        nonresidential=nonres,
+        boundaries=boundaries,
     )
     score = result["score"].reindex(ids)
+    rated = {sid: status[sid] == "ok" and bool((result["stations"].get(sid) or {}).get("rated")) for sid in ids}
+    score = score.where(pd.Series(rated).reindex(ids).fillna(False).astype(bool))
+    ratio = per_resident_ratios(
+        latest_series, area_pop, stations["province"].reindex(ids), rated, nonres, result["smoothed"]
+    )
     per_analysis = result["stations"]
     aliases = canonical["aliases"].groupby("station_id")["alias"].apply(sorted).to_dict()
 
@@ -399,7 +449,8 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
                 "yoy": _change(now, b["prev"].get(sid)),
                 "nat_avg": _num(nat_avg),
                 "prov_avg": _num(b["prov_avg"].get(meta["province"])),
-                "vs_nat": _num(now / nat_avg, 2) if now is not None and nat_avg else None,
+                # Per resident: this area's smoothed rate over the national rate. None when not rated.
+                "vs_nat": _num(ratio.get(key, {}).get(sid), 2),
                 "nat_rank": _int(b["rank"].get(sid)),
                 "nat_total": b["n"],
                 "series": series,
@@ -452,6 +503,9 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         doc = {
             "id": sid,
             "name": meta["name"],
+            "data_status": status[sid],
+            "nonresidential": nonres.get(sid),
+            "neighbour": neighbour.get(sid),
             "province": meta["province"],
             "district": district,
             "lat": _num(meta["lat"], 5) if has_xy else None,
@@ -500,10 +554,13 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
                 "lon": doc["lon"],
                 "score": sc,
                 "tier": doc["tier"],
+                "data_status": doc["data_status"],
+                "nonresidential": doc["nonresidential"],
+                "neighbour": doc["neighbour"],
                 "total": doc["total"],
                 "total_prev": doc["total_prev"],
                 "yoy": doc["yoy"],
-                "rate": _num(result["score_rate"].get(sid), 0),
+                "rate": _num(result["score_rate"].get(sid), 0) if rated.get(sid) else None,
                 "aliases": doc["aliases"],
                 # Town and suburb names, so search finds an area by any of them.
                 "places": [
@@ -546,6 +603,26 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         "categories": config.CATEGORIES,
         "groups": config.GROUPS,
         "nightlights": lights_meta,
+        "flags": flags.summary(status, nonres),
+        # The newest data in the canonical tables (not the build time): last SAPS month or newest fetch.
+        "data_updated": data_updated(canonical, month_periods),
+        "denominator_note": (
+            "Rates use Census 2022 residents per precinct. Census 2022 had a large undercount that Stats SA "
+            "adjusted for nationally, so small-area counts carry uncertainty these intervals do not include; "
+            "fast-growing areas have more residents now than in 2022, and precincts created after 2022 have no "
+            "population, so their crime is counted but not rated, and their parent precincts keep the 2022 "
+            "population."
+        ),
+        "trend_basis": {
+            "latest_adjusted": adjust is not None,
+            "note": (
+                f"{latest} exists only as quarterly figures. For trends it is scaled by each area's ratio of "
+                f"annual to quarterly figures in {prev}, so every year in a trend is on the annual basis. "
+                "Charts and counts show the figures as published."
+            )
+            if adjust is not None
+            else None,
+        },
         "area": profile["meta"],
         "sources": canonical["sources"],
     }
@@ -558,6 +635,97 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         "areas_geo": area_layer(canonical.get("areas_geo"), docs),
         "amenity_points": profile["points"],
     }
+
+
+def ses_by_muni(census: pd.DataFrame | None) -> pd.DataFrame | None:
+    """Municipal Census 2022 shares used as socio-economic covariates, one row per municipality code."""
+    if census is None or census.empty:
+        return None
+    if not {"matric", "formal_dwelling"} <= set(census.columns):
+        return None
+    c = census.drop_duplicates("code").set_index("code")
+    # Census "matric" is the share whose highest level is matric; add post-school for "matric or more".
+    matric = c["matric"] + c.get("higher", 0)
+    return pd.DataFrame({"matric": matric, "formal_dwelling": c["formal_dwelling"]}).astype("float64")
+
+
+def data_updated(canonical: dict[str, Any], month_periods: list[str]) -> str | None:
+    """The newest date in the data itself: the last SAPS month, or a newer 'fetched' date on any table."""
+    dates = [f"{month_periods[-1]}-01"] if month_periods else []
+    for v in canonical.values():
+        if isinstance(v, pd.DataFrame) and "fetched" in v.columns and v["fetched"].notna().any():
+            dates.append(str(v["fetched"].dropna().astype(str).max())[:10])
+    return max(dates) if dates else None
+
+
+def nearest_points(sid: str, coords: dict[str, tuple[float | None, float | None]], k: int = 6) -> list[str]:
+    """The k stations nearest by point: neighbours for precincts that have no outline yet."""
+    lat, lon = coords.get(sid, (None, None))
+    if lat is None or lon is None:
+        return []
+    others = [(o, la, lo) for o, (la, lo) in coords.items() if o != sid and la is not None and lo is not None]
+    others.sort(key=lambda o: (o[1] - lat) ** 2 + ((o[2] - lon) * math.cos(math.radians(lat))) ** 2)
+    return [o[0] for o in others[:k]]
+
+
+LATEST_BASIS_PRIOR = 10.0  # pseudo-counts pulling a station's annual/quarterly ratio to the national one
+
+
+def latest_basis_factors(
+    wide: pd.DataFrame, years: list[str], compare_prev: pd.Series | None, basis: dict[str, str]
+) -> Any:
+    """When the newest year is a sum of quarterly releases, a factor that puts it on the annual basis.
+
+    SAPS's audited annual figures differ from the sum of its quarterly releases for the same year (1-3%
+    nationally, more for some stations). The factor for a station and crime is its annual / quarterly ratio
+    in the year before, shrunk towards the national ratio with ``LATEST_BASIS_PRIOR`` pseudo-counts.
+    Returns ``factor(station_id | None, category) -> float`` or None when no adjustment is needed.
+    """
+    if basis.get("latest") != "quarterly" or compare_prev is None or len(years) < 2:
+        return None
+    prev = years[-2]
+    annual = wide[prev].dropna()
+    q = compare_prev.reindex(annual.index)
+    both = q.notna()
+    a, q = annual[both].astype(float), q[both].astype(float)
+    nat = (a.groupby(level="category").sum() / q.groupby(level="category").sum()).replace([float("inf")], 1.0)
+    nat = nat.fillna(1.0)
+
+    def factor(sid: str | None, cat: str) -> float:
+        r = float(nat.get(cat, 1.0))
+        if sid is None or (sid, cat) not in a.index:
+            return r
+        return float((a[(sid, cat)] + LATEST_BASIS_PRIOR * r) / (q[(sid, cat)] + LATEST_BASIS_PRIOR))
+
+    return factor
+
+
+def per_resident_ratios(
+    latest: Any,
+    population: pd.Series,
+    province: pd.Series,
+    rated: dict[str, bool],
+    nonres: dict[str, str | None],
+    smoothed: dict[str, pd.Series],
+) -> dict[str, dict[str, float]]:
+    """For every crime category: each rated area's smoothed rate per resident over the national rate."""
+    ids = population.index
+    ok = pd.Series(rated).reindex(ids).fillna(False).astype(bool)
+    residential = ok & pd.Series([not nonres.get(s) for s in ids], index=ids)
+    out: dict[str, dict[str, float]] = {}
+    for c in config.CATEGORIES:
+        key = str(c["key"])
+        counts = latest(key).reindex(ids).astype("float64")
+        has = counts.notna() & population.notna() & (population > 0)
+        if not has.any() or counts[has].sum() <= 0:
+            continue
+        nat = counts[has].sum() / population[has].sum() * analysis.PER
+        sm = smoothed.get(key)
+        if sm is None:
+            sm, _ = analysis.smoothed_rates(counts, population, province, residential)
+        ratio = (sm.reindex(ids) / nat).where(ok)
+        out[key] = {sid: float(v) for sid, v in ratio.dropna().items()}
+    return out
 
 
 PLACES_PER_AREA = 100

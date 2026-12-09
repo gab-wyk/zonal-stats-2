@@ -1,15 +1,37 @@
 /**
- * The area scorecard: six plain-language readings built only from figures the pipeline already
- * publishes. Build-time only (reads every area once, then caches).
+ * The area scorecard: the plain-language readings behind the five ratings on every area page, the
+ * finder, rankings, compare and the report. Build-time only (reads every area once, then caches).
+ * Words and thresholds come from lib/scale.ts, so every surface uses one scale.
  *
- * Every reading is a national percentile, so "Low" always means "lower than most of South Africa's
- * areas", never an absolute judgement.
+ * Crime, amenity and school readings are national percentiles among rated areas, so "Low" always
+ * means "lower than most of South Africa's areas", never an absolute judgement. Trend and council
+ * readings are categories.
  */
-import { getIndex, getStation } from "./data";
+import { getAnalysis, getIndex, getMeta, getStation } from "./data";
+import { nearest } from "./geo";
 import type { Station } from "./types";
 import { METROS, type FinderRow } from "./finder";
+import { monthRange, num } from "./format";
+import {
+  amenityTone,
+  amenityWord,
+  crimeShare,
+  crimeTone,
+  crimeWord,
+  lightWord,
+  MIN_RATED_SCHOOLS,
+  rankable,
+  schoolTone,
+  schoolWord,
+  statusOf,
+  type AreaStatus,
+  type Tone,
+} from "./scale";
+import { verdict as writeVerdict, type VerdictFacts } from "./verdict";
+import { shortLabel } from "./labels";
+import { driveTime } from "./living";
 
-export type Tone = "good" | "fair" | "poor" | "neutral";
+export type { Tone };
 
 export interface Reading {
   /** 0-100 national percentile. For crime: share of areas with LESS crime (higher = worse). */
@@ -17,27 +39,24 @@ export interface Reading {
   word: string;
   tone: Tone;
   detail: string;
-  /** The same reading within the area's own metro or province, e.g. "Lower than 70% of Cape Town's areas". */
+  /** The same reading within the area's own metro or province, e.g. "In Cape Town: lower than in 70% of its 92 areas". */
   local?: string;
 }
 
 export interface Scorecard {
+  /** Whether the area is rated at all, and why not (lib/scale.ts statusOf). */
+  status: AreaStatus;
   violent: Reading | null;
   property: Reading | null;
   direction: Reading | null;
   convenience: Reading | null;
   lively: Reading | null;
   gov: Reading | null;
-  /** Many visitors, few residents: per-resident crime rates overstate residents' own risk. */
+  schools: Reading | null;
+  /** Many visitors, workers or shoppers: per-resident crime rates overstate residents' own risk. */
   visitorCaveat: boolean;
-}
-
-const VIOLENT = ["murder", "rape", "assault-gbh", "robbery-aggravating", "carjacking"];
-const PROPERTY = ["burglary-residential", "theft-from-motor-vehicle"];
-
-function mean(xs: (number | null | undefined)[]): number | null {
-  const v = xs.filter((x): x is number => typeof x === "number" && Number.isFinite(x));
-  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  /** One area holding a city centre and many suburbs: one figure for very different streets. */
+  mixed: boolean;
 }
 
 /** Percentile (0-100) of each value among all values; ties share the mid rank. */
@@ -60,13 +79,12 @@ function percentiles(values: Map<string, number>): Map<string, number> {
   return out;
 }
 
-const crimeWord = (p: number) =>
-  p < 20 ? "Very low" : p < 40 ? "Low" : p < 60 ? "Average" : p < 80 ? "High" : "Very high";
-const crimeTone = (p: number): Tone => (p < 40 ? "good" : p < 60 ? "fair" : "poor");
-
 function amenityRaw(s: Station): number | null {
   if (!s.amenities) return null;
-  return s.amenities.counts.reduce((a, c) => a + Math.log1p(c.in_area + c.near), 0);
+  // Schools have their own rating (DBE results); here only everyday places.
+  return s.amenities.counts
+    .filter((c) => c.key !== "schools")
+    .reduce((a, c) => a + Math.log1p(c.in_area + c.near), 0);
 }
 
 let cache: Map<string, Scorecard> | undefined;
@@ -80,10 +98,64 @@ export function allStations(): Map<string, Station> {
   return stationsCache;
 }
 
-function rateMean(s: Station, keys: string[]): number | null {
+/**
+ * Harm weights for the violent-crime reading, published on the about page: murder counts five
+ * times, rape three, armed robbery twice, serious assault and carjacking once. Each crime enters as
+ * its smoothed rate per resident divided by the national rate, so the reading is a weighted rate
+ * ratio, ranked once against every rated area.
+ */
+export const VIOLENT_WEIGHTS: Record<string, number> = {
+  murder: 5,
+  rape: 3,
+  "robbery-aggravating": 2,
+  "assault-gbh": 1,
+  carjacking: 1,
+};
+export const PROPERTY_WEIGHTS: Record<string, number> = {
+  "burglary-residential": 1,
+  "theft-from-motor-vehicle": 1,
+};
+
+/** Weighted mean of (area rate / national rate); null when any weighted crime lacks a rate. */
+export function rateIndex(s: Station, weights: Record<string, number>): number | null {
   const rates = s.analysis?.rates;
   if (!rates) return null;
-  return mean(keys.map((k) => rates.find((r) => r.key === k)?.pct));
+  let sum = 0;
+  let total = 0;
+  for (const [key, w] of Object.entries(weights)) {
+    const r = rates.find((x) => x.key === key);
+    const v = r?.eb ?? r?.rate ?? null;
+    if (v === null || !r?.national) return null;
+    sum += (v / r.national) * w;
+    total += w;
+  }
+  return total ? sum / total : null;
+}
+
+const statusCache = new Map<string, AreaStatus>();
+/** The area's data status with the contract defaults (lib/scale.ts). */
+export function areaStatus(s: Station): AreaStatus {
+  let st = statusCache.get(s.id);
+  if (!st) {
+    st = statusOf({ ...s, population: s.area?.population });
+    // Older data has no neighbour for areas without figures: the nearest station with figures.
+    if (st.status === "no_data" && !st.neighbour && s.lat !== null && s.lon !== null) {
+      const near = nearest(
+        { lat: s.lat, lon: s.lon },
+        getIndex().filter((r) => r.id !== s.id && (r.total ?? 0) > 0),
+        1,
+      )[0];
+      st = { ...st, neighbour: near?.item.id ?? null };
+    }
+    statusCache.set(s.id, st);
+  }
+  return st;
+}
+
+/** Mega-precincts: a whole town or city centre and many suburbs behind one set of figures. */
+export function isMixed(s: Station): boolean {
+  const suburbs = s.places.filter((p) => (p.how ?? "inside") === "inside" && p.kind === "suburb").length;
+  return suburbs >= 15 && (s.area?.population ?? 0) >= 60000;
 }
 
 export function getScorecards(): Map<string, Scorecard> {
@@ -93,11 +165,16 @@ export function getScorecards(): Map<string, Scorecard> {
   const propertyRaw = new Map<string, number>();
   const amenRaw = new Map<string, number>();
   for (const [id, s] of stations) {
-    const v = rateMean(s, VIOLENT);
-    if (v !== null) violentRaw.set(id, v);
-    const p = rateMean(s, PROPERTY);
-    if (p !== null) propertyRaw.set(id, p);
     const a = amenityRaw(s);
+    // Too few residents to rate: left out of the reference spread too, so they can't distort it.
+    const st = areaStatus(s).status;
+    // Areas without SAPS figures still have shops and clinics to rate.
+    if (st === "no_data" && a !== null) amenRaw.set(id, a);
+    if (st !== "ok") continue;
+    const v = rateIndex(s, VIOLENT_WEIGHTS);
+    if (v !== null) violentRaw.set(id, v);
+    const p = rateIndex(s, PROPERTY_WEIGHTS);
+    if (p !== null) propertyRaw.set(id, p);
     if (a !== null) amenRaw.set(id, a);
   }
   const violentPct = percentiles(violentRaw);
@@ -106,10 +183,12 @@ export function getScorecards(): Map<string, Scorecard> {
 
   cache = new Map();
   for (const [id, s] of stations) {
+    const st = areaStatus(s);
     const vp = violentPct.get(id);
     const pp = propertyPct.get(id);
     const ap = amenPct.get(id);
     const lights = s.lights?.percentile_5km ?? null;
+    const rated = st.status === "ok";
 
     const violent: Reading | null =
       vp === undefined
@@ -118,7 +197,7 @@ export function getScorecards(): Map<string, Scorecard> {
             pct: vp,
             word: crimeWord(vp),
             tone: crimeTone(vp),
-            detail: `Murder, rape, serious assault, armed robbery and carjacking per resident: lower than in ${Math.min(99, 100 - vp)}% of areas.`,
+            detail: `Murder, rape, armed robbery, serious assault and carjacking per resident, with murder weighted most: ${crimeShare(vp).toLowerCase()}.`,
           };
     const property: Reading | null =
       pp === undefined
@@ -127,47 +206,54 @@ export function getScorecards(): Map<string, Scorecard> {
             pct: pp,
             word: crimeWord(pp),
             tone: crimeTone(pp),
-            detail: `Home burglary and theft from cars per resident: lower than in ${Math.min(99, 100 - pp)}% of areas.`,
+            detail: `Recorded home burglary and theft from cars per resident: ${crimeShare(pp).toLowerCase()}. Many break-ins go unreported where few homes are insured.`,
           };
 
     cache.set(id, {
+      status: st,
       violent,
       property,
-      direction: directionReading(s),
+      direction: rated ? directionReading(s) : null,
       convenience:
         ap === undefined
           ? null
           : {
               pct: ap,
-              word:
-                ap < 20 ? "Sparse" : ap < 40 ? "Limited" : ap < 60 ? "Fair" : ap < 80 ? "Good" : "Excellent",
-              tone: ap >= 60 ? "good" : ap >= 30 ? "fair" : "poor",
-              detail: `Schools, clinics, pharmacies, food shops, transport stops, parks and libraries in and around the area: better served than ${Math.min(99, ap)}% of areas.`,
+              word: amenityWord(ap),
+              tone: amenityTone(ap),
+              detail: `Clinics, pharmacies, food shops, transport stops, parks and libraries mapped in and around the area: better served than ${Math.max(1, Math.min(99, ap))}% of areas.`,
             },
       lively:
-        lights === null
+        lights === null || !rated
           ? null
           : {
               pct: lights,
-              word:
-                lights < 20
-                  ? "Very quiet"
-                  : lights < 40
-                    ? "Quiet"
-                    : lights < 60
-                      ? "Moderate"
-                      : lights < 80
-                        ? "Busy"
-                        : "Very busy",
+              word: lightWord(lights),
               tone: "neutral",
-              detail: `Light at night seen from space, a good guide to how built-up and busy it is: brighter than ${lights}% of areas.`,
+              detail: `Light at night seen from space, around the area's main centre: brighter than ${Math.max(1, Math.min(99, lights))}% of areas. It shows how built-up and lit a place is, not how lively or safe.`,
             },
-      gov: govReading(s),
-      visitorCaveat: (lights ?? 0) >= 80 && (s.area?.density_pct ?? 100) < 60,
+      gov: rated || st.status === "no_data" ? govReading(s) : null,
+      schools: rated || st.status === "no_data" ? schoolsReading(s) : null,
+      // Not light alone: in townships much of the light is high-mast street lighting, not visitors.
+      visitorCaveat:
+        rated && (st.nonres !== null || ((lights ?? 0) >= 80 && (s.area?.density_pct ?? 100) < 60)),
+      mixed: rated && isMixed(s),
     });
   }
   addLocalContext(stations, cache, violentRaw, propertyRaw, amenRaw);
   return cache;
+}
+
+/** Schools: rated only on at least three schools that wrote matric, from their national rank. */
+function schoolsReading(s: Station): Reading | null {
+  const m = s.schools?.matric;
+  if (!m || m.pct_rank === null || m.pct === null || m.schools < MIN_RATED_SCHOOLS) return null;
+  return {
+    pct: m.pct_rank,
+    word: schoolWord(m.pct_rank),
+    tone: schoolTone(m.pct_rank),
+    detail: `${num(m.pct, 0)}% of matric candidates at the area's ${m.schools} schools passed: better than ${Math.max(1, Math.min(99, m.pct_rank))}% of areas.`,
+  };
 }
 
 /** The region an area is read against locally: its metro, else its province. */
@@ -196,40 +282,39 @@ function addLocalContext(
     const v = sub(violentRaw);
     const p = sub(propertyRaw);
     const a = sub(amenRaw);
+    const rated = ids.filter((i) => violentRaw.has(i));
     for (const id of ids) {
       const c = cards.get(id)!;
       const region = regionOf(stations.get(id)!).name;
-      const n = ids.length;
+      const n = rated.length;
       if (n < 5) continue;
-      if (c.violent && v.has(id))
-        c.violent.local = `In ${region}: lower than ${Math.min(99, 100 - v.get(id)!)}% of its ${n} areas`;
-      if (c.property && p.has(id))
-        c.property.local = `In ${region}: lower than ${Math.min(99, 100 - p.get(id)!)}% of its ${n} areas`;
+      const of = (share: string) =>
+        `In ${region}: ${share.toLowerCase().replace(/ of areas$/, ` of its ${n} rated areas`)}`;
+      if (c.violent && v.has(id)) c.violent.local = of(crimeShare(v.get(id)!));
+      if (c.property && p.has(id)) c.property.local = of(crimeShare(p.get(id)!));
       if (c.convenience && a.has(id))
-        c.convenience.local = `In ${region}: better served than ${Math.min(99, a.get(id)!)}% of its ${n} areas`;
+        c.convenience.local = `In ${region}: better served than ${Math.max(1, Math.min(99, a.get(id)!))}% of its ${n} areas`;
     }
   }
 }
 
-/** Every area's readings in the compact shape the finder uses. */
+/** Every area's readings in the compact shape the finder, search and rankings use. */
 let rowsCache: FinderRow[] | undefined;
 export function finderRows(): FinderRow[] {
   if (rowsCache) return rowsCache;
   const cards = getScorecards();
   const stations = [...allStations().values()];
+  const rated = stations.filter((s) => areaStatus(s).status === "ok");
   const collect = (f: (s: Station) => number | null | undefined) =>
     percentiles(
       new Map(
-        stations.flatMap((s) => {
+        rated.flatMap((s) => {
           const v = f(s);
           return v === null || v === undefined || !Number.isFinite(v) ? [] : [[s.id, v] as [string, number]];
         }),
       ),
     );
   const SERVICE_KEYS = ["piped_water", "flush_toilet", "electricity", "refuse_weekly"];
-  const schools = collect((s) =>
-    s.schools?.matric?.pct_rank !== null ? (s.schools?.matric?.pct ?? null) : null,
-  );
   const services = collect((s) => {
     const v = (s.municipality?.services ?? []).filter((x) => SERVICE_KEYS.includes(x.key)).map((x) => x.pct);
     return v.length === SERVICE_KEYS.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
@@ -238,23 +323,33 @@ export function finderRows(): FinderRow[] {
     const km = s.access?.find((a) => a.key === "rail")?.km;
     return km === undefined ? null : -km;
   });
+  const murder = collect((s) => {
+    const r = s.analysis?.rates.find((x) => x.key === "murder");
+    return r?.eb ?? r?.rate ?? null;
+  });
   return (rowsCache = stations.map((s) => {
     const c = cards.get(s.id)!;
+    const st = c.status;
     return {
       id: s.id,
       name: s.name,
       district: s.district,
       province: s.province,
       population: s.area?.population ?? null,
+      status: st.status,
+      nonres: st.nonres,
+      ok: rankable(st, s.area?.population),
       violent: c.violent?.pct ?? null,
       property: c.property?.pct ?? null,
+      murder: st.status === "ok" ? (murder.get(s.id) ?? null) : null,
       trend: c.direction?.pct ?? null,
       amenities: c.convenience?.pct ?? null,
       lively: c.lively?.pct ?? null,
       gov: c.gov?.pct ?? null,
-      schools: schools.get(s.id) ?? null,
+      schools: c.schools?.pct ?? null,
       services: services.get(s.id) ?? null,
       rail: rail.get(s.id) ?? null,
+      hospital: s.access?.find((a) => a.key === "hospital")?.km ?? null,
     };
   }));
 }
@@ -262,15 +357,50 @@ export function finderRows(): FinderRow[] {
 export function getScorecard(id: string): Scorecard {
   return (
     getScorecards().get(id) ?? {
+      status: { status: "no_data", nonres: null, neighbour: null },
       violent: null,
       property: null,
       direction: null,
       convenience: null,
       lively: null,
       gov: null,
+      schools: null,
+      // Not light alone: in townships much of the light is high-mast street lighting, not visitors.
       visitorCaveat: false,
+      mixed: false,
     }
   );
+}
+
+const provRate = new Map<string, (number | null)[]>();
+/**
+ * Serious crime per 100,000 residents each year for a whole province: every rated area's cases over
+ * its Census 2022 residents. The same denominator for every year, so it shows the shape, not exact rates.
+ */
+export function provinceRateSeries(province: string): (number | null)[] {
+  let out = provRate.get(province);
+  if (!out) {
+    const rows = [...allStations().values()].filter(
+      (s) => s.province === province && areaStatus(s).status === "ok" && s.area?.population,
+    );
+    const pop = rows.reduce((a, s) => a + s.area!.population!, 0);
+    const n = Math.max(0, ...rows.map((s) => s.series.length));
+    out = Array.from({ length: n }, (_, i) => {
+      const vals = rows.map((s) => s.series[i]);
+      if (!pop || vals.every((v) => v === null || v === undefined)) return null;
+      return (vals.reduce<number>((a, v) => a + (v ?? 0), 0) / pop) * 1e5;
+    });
+    provRate.set(province, out);
+  }
+  return out;
+}
+
+/** "Oct 2025–Sep 2026", the window behind "the last 12 months" everywhere on the site. */
+export function recentWindow(): { now: string; before: string } | null {
+  const m = getAnalysis().momentum;
+  return m
+    ? { now: monthRange(m.recent[0], m.recent[1]), before: monthRange(m.before[0], m.before[1]) }
+    : null;
 }
 
 function directionReading(s: Station): Reading | null {
@@ -278,11 +408,13 @@ function directionReading(s: Station): Reading | null {
   const m = s.analysis?.momentum;
   if (!t?.label && !m) return null;
   const slope = t?.slope_pct ?? null;
-  const yr = slope !== null ? `${Math.abs(slope).toFixed(1).replace(".", ",")}% a year` : "";
+  const yr = slope !== null ? `${num(Math.abs(slope), 1)}% a year` : "";
+  const w = recentWindow();
   const recent =
     m?.change !== null && m?.change !== undefined
-      ? `${m.change > 0 ? "up" : "down"} ${Math.abs(Math.round(m.change * 100))}% in the last 12 months`
+      ? `${m.change > 0 ? "up" : "down"} ${Math.abs(Math.round(m.change * 100))}% in ${w ? `${w.now} against ${w.before}` : "the last 12 months against the 12 before"}`
       : "";
+  const span = t ? `${t.from} to ${t.to}` : "";
   const recentBad = Boolean(m?.notable && (m.change ?? 0) > 0);
   const recentGood = Boolean(m?.notable && (m.change ?? 0) < 0);
   if (t?.label === "falling") {
@@ -290,7 +422,7 @@ function directionReading(s: Station): Reading | null {
       pct: 25,
       word: recentBad ? "Mixed" : "Improving",
       tone: recentBad ? "fair" : "good",
-      detail: `Serious crime has fallen about ${yr} since ${t.from}${recent ? `; ${recent}` : ""}.`,
+      detail: `Recorded serious crime fell about ${yr} from ${span}${recent ? `; ${recent}` : ""}.`,
     };
   }
   if (t?.label === "rising") {
@@ -298,7 +430,7 @@ function directionReading(s: Station): Reading | null {
       pct: 75,
       word: recentGood ? "Mixed" : "Worsening",
       tone: recentGood ? "fair" : "poor",
-      detail: `Serious crime has risen about ${yr} since ${t.from}${recent ? `; ${recent}` : ""}.`,
+      detail: `Recorded serious crime rose about ${yr} from ${span}${recent ? `; ${recent}` : ""}.`,
     };
   }
   if (recentBad)
@@ -306,20 +438,20 @@ function directionReading(s: Station): Reading | null {
       pct: 65,
       word: "Rising lately",
       tone: "poor",
-      detail: `No clear ten-year trend, but serious crime is ${recent}, more than normal year-to-year noise.`,
+      detail: `No clear trend from ${span}, but serious crime is ${recent}, more than normal year-to-year noise.`,
     };
   if (recentGood)
     return {
       pct: 35,
       word: "Easing lately",
       tone: "good",
-      detail: `No clear ten-year trend, but serious crime is ${recent}, more than normal year-to-year noise.`,
+      detail: `No clear trend from ${span}, but serious crime is ${recent}, more than normal year-to-year noise.`,
     };
   return {
     pct: 50,
     word: "Steady",
     tone: "fair",
-    detail: `No clear rise or fall over ten years${recent ? `; ${recent}, within normal ups and downs` : ""}.`,
+    detail: `No clear rise or fall from ${span}${recent ? `; ${recent}, within normal ups and downs` : ""}.`,
   };
 }
 
@@ -335,43 +467,121 @@ function govReading(s: Station): Reading | null {
     disclaimer: ["Failed audit", "poor", 10],
     outstanding: ["Accounts late", "poor", 5],
   };
-  const [word, tone, pct] = map[a.code] ?? [a.label, "neutral" as Tone, 50];
+  let [word, tone, pct] = map[a.code] ?? [a.label, "neutral" as Tone, 50];
+  // Service failures count too: a sound audit with frequent water cuts is not a well-run council.
+  const r = s.municipality?.residents;
+  const cuts = r?.level === "metro" ? (r.water_cut_48h ?? null) : null;
+  let water = "";
+  if (cuts !== null && cuts >= 20 && tone !== "poor") {
+    tone = tone === "good" ? "fair" : "poor";
+    pct = Math.min(pct, tone === "fair" ? 50 : 20);
+    word = `${word}, water cuts`;
+    water = ` But ${num(cuts, 0)} in 100 households in ${r!.name} had their water cut for two days or more in a year (Stats SA household survey ${getMeta().area?.residents?.year ?? ""}).`;
+  }
   return {
     pct,
     word,
     tone,
-    detail: `${muni}, Auditor-General ${a.year}: ${a.label.toLowerCase()}. A clean audit means the books are in order, a fair test of how well a council is run.`,
+    detail: `${muni}, Auditor-General ${a.year}: ${a.label.toLowerCase()}.${water}`,
   };
 }
 
-/** One sentence answering "what's it like here?", from the scorecard only. */
-export function verdict(name: string, c: Scorecard): string {
-  const out: string[] = [];
-  if (c.violent && c.property) {
-    const v = c.violent.word.toLowerCase();
-    const p = c.property.word.toLowerCase();
-    out.push(
-      v === p
-        ? `${name} has ${v} levels of both violent crime and burglary or car crime for South Africa.`
-        : `${name} has ${v} violent crime for South Africa${c.violent.tone !== c.property.tone ? ", but" : " and"} ${p} levels of burglary and car crime.`,
-    );
-  } else if (c.violent)
-    out.push(`${name} has ${c.violent.word.toLowerCase()} violent crime for South Africa.`);
-  const life: string[] = [];
-  if (c.lively) life.push(`${c.lively.word.toLowerCase()} at night`);
-  if (c.convenience)
-    life.push(
-      c.convenience.tone === "good"
-        ? "well served by shops, schools and transport"
-        : c.convenience.tone === "poor"
-          ? "has few amenities close by"
-          : "has a fair spread of everyday amenities",
-    );
-  if (life.length) out.push(`It is ${life.join(" and ")}.`.replace("It is has", "It has"));
-  const d = c.direction?.word;
-  if (d === "Improving") out.push("Crime has been falling for years.");
-  else if (d === "Worsening") out.push("Crime has been rising for years.");
-  else if (d === "Rising lately") out.push("Crime has picked up over the last year.");
-  else if (d === "Easing lately") out.push("Crime has eased over the last year.");
-  return out.join(" ");
+/** Is the commute hub inside the area itself (Kugompo is East London)? Then there is no commute to show. */
+export function hubInside(s: Station): boolean {
+  const c = s.living?.commute;
+  if (!c?.hub) return false;
+  const hub = c.hub.replace(/\s+CBD$/i, "").toLowerCase();
+  return (
+    (c.km !== null && c.km <= 3) ||
+    s.name.toLowerCase() === hub ||
+    s.aliases.some((a) => a.replace(/-/g, " ") === hub) ||
+    s.places.some((p) => (p.how ?? "inside") === "inside" && p.name.toLowerCase() === hub)
+  );
+}
+
+const STANDOUT_KEYS = [...Object.keys(VIOLENT_WEIGHTS), ...Object.keys(PROPERTY_WEIGHTS)];
+
+/** The facts the verdict is written from (lib/verdict.ts). */
+export function verdictFacts(s: Station, c: Scorecard): VerdictFacts {
+  const st = c.status;
+  const index = getIndex();
+  const rows = (s.analysis?.rates ?? [])
+    .filter((r) => STANDOUT_KEYS.includes(r.key) && r.national)
+    .map((r) => {
+      const rate = r.eb ?? r.rate;
+      const count = s.categories.find((x) => x.key === r.key)?.count ?? r.count;
+      return rate === null
+        ? null
+        : { key: r.key, rate, national: r.national!, count, ratio: rate / r.national! };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+  const high = rows.filter((r) => r.ratio >= 1.5 && r.count >= 10).sort((a, b) => b.ratio - a.ratio)[0];
+  const low = rows
+    .filter((r) => r.ratio <= 0.5 && !["carjacking", "theft-from-motor-vehicle"].includes(r.key))
+    .sort((a, b) => a.ratio - b.ratio)[0];
+  // Lead with what matters most to the reader: a high crime when the area is rated poorly, a rare one when it does well.
+  const pick = c.violent?.tone === "good" && low ? low : (high ?? low);
+  const standout = pick
+    ? {
+        crime: shortLabel(pick.key, pick.key)
+          .toLowerCase()
+          .replace(/^home burglary$/, "home burglary"),
+        rate: pick.rate,
+        national: pick.national,
+        count: pick.count,
+        year: getMeta().latest_year,
+      }
+    : null;
+  const t = s.analysis?.trends.find((x) => x.key === "total");
+  const trend =
+    t && (t.label === "falling" || t.label === "rising") && t.slope_pct !== null
+      ? {
+          text: `${t.label === "falling" ? "fell" : "rose"} about ${num(Math.abs(t.slope_pct), 1)}% a year from ${t.from} to ${t.to}`,
+          strong: Math.abs(t.slope_pct) >= 3,
+        }
+      : null;
+  const m = s.schools?.matric;
+  const commute = s.living?.commute;
+  const audit = s.municipality?.audit.at(-1);
+  const suburbs = s.places.filter((p) => (p.how ?? "inside") === "inside" && p.kind === "suburb").length;
+  return {
+    name: s.name,
+    status: st.status,
+    nonres: st.nonres,
+    population: s.area?.population ?? null,
+    total: s.total,
+    year: getMeta().latest_year,
+    neighbourName: st.neighbour ? (index.find((r) => r.id === st.neighbour)?.name ?? null) : null,
+    violent: c.violent,
+    property: c.property,
+    standout,
+    mixedSuburbs: c.mixed ? suburbs : null,
+    trend,
+    schools:
+      c.schools && m?.pct !== null && m?.pct !== undefined
+        ? { rank: c.schools.pct, pass: m.pct, n: m.schools, year: getMeta().area?.schools?.nsc_year ?? "" }
+        : null,
+    amenities: c.convenience
+      ? {
+          pct: c.convenience.pct,
+          total: (s.amenities?.counts ?? [])
+            .filter((x) => x.key !== "schools")
+            .reduce((a, x) => a + x.in_area + x.near, 0),
+          hospitalKm: s.access?.find((a) => a.key === "hospital")?.km ?? null,
+        }
+      : null,
+    commute:
+      commute?.hub && !hubInside(s)
+        ? { hub: commute.hub, text: driveTime(commute.min), min: commute.min }
+        : null,
+    council:
+      audit && s.municipality?.name
+        ? { muni: s.municipality.name, code: audit.code, year: audit.year }
+        : null,
+  };
+}
+
+/** The verdict for an area: what someone deciding whether to live there should hear first. */
+export function verdict(s: Station, c: Scorecard = getScorecard(s.id)): string {
+  return writeVerdict(verdictFacts(s, c));
 }

@@ -8,7 +8,7 @@ Every number is computed once, in Python, and every station page is plain HTML. 
 
 The client only loads data when it needs to:
 
-- the 220 kB station index, for search and compare;
+- the station index (about 470 kB, 140 kB gzipped), for search and compare;
 - one ~12 kB file per station, when comparing.
 
 v1 shipped a single 5 MB JSON file to every visitor.
@@ -17,26 +17,79 @@ v1 shipped a single 5 MB JSON file to every visitor.
 
 ## One source of truth for the model
 
-Risk weights, tier thresholds and category names live in `pipeline/zastats/config.py` and are exported into `meta.json`. The site and the methodology page read them from there.
+Category names, the population floor and the non-residential list live in the pipeline (`config.py`, `flags.py`, `pipeline/curated/nonresidential.csv`) and are exported into `meta.json`. The site and the methodology page read them from there.
 
 v1 had four different sets of tier cut-offs (data labels, search page, report page, About page). Its documented risk formula was not the one it computed: v1's score was the percentile of total crime volume.
 
-## Risk score
+## One safety scale (December 2026)
 
-Score = percentile (0 to 100) of a severity-weighted count **per resident**, smoothed with empirical Bayes:
+The site shows **one** safety scale: the area page's Very low … Very high words for violent crime and for break-ins, plus the five ratings. Each word comes from per-resident, smoothed rates (`analysis.rates[].pct` in a station's JSON). The Low … Critical "safety tier" and "National rank" are no longer shown anywhere.
 
-- murder ×5;
-- attempted murder and rape ×3;
-- aggravated robbery ×2;
-- assault GBH and residential and non-residential burglary ×1.
+The pipeline still writes `score`, `tier` and `nat_rank` because older pages read them, but `score` and `tier` are now empty for every area that is not rated (below the population floor, or no data). The severity weights behind `score` (murder ×5; attempted murder and rape ×3; aggravated robbery ×2; serious assault and burglary ×1) are kept in `meta.json` for reference only.
 
-Tiers are quintiles of that score, so each tier holds about a fifth of areas. Until December 2026 the score measured raw volume, which ranked big busy precincts as "critical" simply for being big. Residents now come from Census 2022 by police precinct, so the score is a rate. City centres with few residents and many visitors still rate high; the "actual against expected" model accounts for that with night-time light and amenities.
+`categories[].vs_nat` used to be this area's count over the average precinct's count, which made big precincts look worse for being big and contradicted the per-resident figures on 643 pages. It is now the area's smoothed rate per resident over the national rate, and empty for areas that are not rated.
+
+## Who is rated: the population floor, no-data areas and non-residential areas
+
+Every station JSON and every `index.json` row carries three flags (`pipeline/zastats/flags.py`):
+
+- `data_status`: `"no_data"` when SAPS publishes no full year with any recorded crime (Weza, Koopmansfontein, Tafalehashe): the page must not show zeros as good news. `"too_small"` below **2,000 residents** (Census 2022): no smoothed rate, percentile, rating or verdict is published, only the counts. `"ok"` otherwise. Rankings additionally need 5,000 residents.
+- `nonresidential`: `"port"`, `"airport"`, `"cbd"` or `"commercial"` for precincts where far more people pass through than live, so crime per resident overstates residents' risk. A curated list (`pipeline/curated/nonresidential.csv`: King Shaka and OR Tambo airports, Maydon Wharf and Table Bay harbours, the Johannesburg, Cape Town, Durban, Pretoria and Bloemfontein CBDs, Hillbrow, Sandton, Bramley, Rosebank, and Kugompo, which is one precinct for most of East London) plus a rule: night-time light in the national top 10%, crime per resident in the top 5% and residential density below the national median. These areas are still rated, with that caveat, but are left out of rankings, of the smoothing prior, of the expected-crime model, of hotspots and of the national trend tables.
+- `neighbour`: for no-data areas, the nearest station by its point that has figures, where the area's crime is probably recorded.
+
+## Smoothing: towards the province's typical area
+
+Small populations make raw rates jumpy, so ratings use smoothed rates. Until December 2026 this was global empirical Bayes towards the **national mean**. Crime rates are skewed, so the mean sits above most areas, and an area with 18 residents and no violent crime came out "High". Now:
+
+- a Poisson-lognormal model: `log(rate) ~ Normal(province median, spread)`, fitted by maximum marginal likelihood;
+- the prior is fitted only on residential areas with at least 2,000 residents, so airports (664,000 crimes per 100,000 "residents") do not inflate the spread;
+- each area's smoothed rate is its posterior mean; areas below the floor are not smoothed or rated at all.
+
+The priors (each province's median rate and the spread) are in `analysis.json` under `smoothing`.
 
 ## Analysis, not just reporting
 
-`pipeline/zastats/analysis.py` tests every area against the whole country: rates per resident with exact Poisson intervals and empirical Bayes smoothing; a negative binomial model per crime type giving each area an expected count and a predictive tail probability; ten nearest peer areas on standardised characteristics; Theil–Sen trends with Mann–Kendall tests; last-12-months momentum scaled by how much areas typically move; local and global Moran's I with permutation tests; location quotients for the crime mix; and national findings (concentration among residents, correlations, model effects, seasonality). Stations that record nothing, or opened recently, are left out because they would read as extreme outliers. Findings are written in plain language by the pipeline, so every page says the same thing the numbers do.
+`pipeline/zastats/analysis.py` tests every area against the whole country: rates per resident with exact Poisson intervals and the smoothing above; a negative binomial model per crime type giving each area an expected count; ten nearest peer areas on standardised characteristics; tested trends; last-12-months momentum scaled by how much areas typically move; local and global Moran's I with permutation tests; location quotients for the crime mix; and national findings (concentration among residents, correlations, model effects, seasonality). Stations that record nothing, or opened recently, are left out because they would read as extreme outliers. Findings are written in plain language by the pipeline, so every page says the same thing the numbers do.
 
-Dependencies: numpy, scipy and statsmodels. The analysis adds about 25 seconds to a build.
+- **Expected crime.** Fitted on residential areas above the floor only. Factors: density, night-time light, lit land, amenities per km² (not per resident, which shares the offset's denominator), and two Census 2022 municipal shares (adults with matric, formal homes). There is **no income or employment** figure: the municipal Census 2022 results in the data do not include them and no free small-area source was available; the education and housing shares are whole-municipality averages, so they cannot separate areas inside one metro. If the negative binomial fit fails with every optimiser, the build fails; there is no silent Poisson fallback. An area is "well above/below expected" only when its two-sided tail probability survives Benjamini–Hochberg control at 10% across all areas, so the flagged share is now a fraction of a percent instead of a fixed fifth. A cross-validated R² is published next to the in-sample one. The text never says why an area differs: the model cannot know.
+- **Hotspots.** Local Moran's I on residential rated areas, 9,999 permutations, Benjamini–Hochberg at 5% per crime. Wording: "its rate is high and the areas next to it average high rates too".
+- **Correlations.** Partial Spearman with log population removed from both sides, factors per km² rather than per resident, residential rated areas only. The old "residents" row and the per-resident ratio rows correlated by construction (Kronmal 1993) and are gone.
+- **Concentration.** The Lorenz curve orders areas by smoothed rates, so chance highs in small areas do not inflate it.
+
+Dependencies: numpy, scipy and statsmodels, pinned in `pipeline/constraints.txt`. The analysis adds about a minute to a build.
+
+## Trends (December 2026)
+
+Theil–Sen slope with a Mann–Kendall test over the last ten full years, with four corrections:
+
+1. **Years before a precinct opened are missing, not zero.** Moletlane's `0,0,0,0,0,808,…` was the national "clearest rise".
+2. **Splits and merges.** When a precinct opens, its parent is the neighbouring precinct (by outline, or the six nearest points when there is no outline yet) whose total fell most that year: at least 15% and at least a third of the new precinct's first full year. Closures are matched to the neighbour that rose most. Both sides are trended only from the first full year after the change (`trends[].since_change`, `analysis.boundary_change`), and they never appear in the national rising/falling tables. Dobsonville (Doornkop carved out) and Bethlehem (Bohlokong) no longer read as "most improved".
+3. **One basis.** When the newest year exists only as quarterly releases, its figure in the trend is scaled by the station's annual/quarterly ratio for the year before (shrunk towards the national ratio with 10 pseudo-counts). Charts and counts still show the figures as published.
+4. **Multiple comparisons.** About 8,500 area-by-crime tests are run. Rising or falling is called only when the Benjamini–Hochberg q-value is below 5%.
+
+Population is held at its Census 2022 level, so a slope is the same on counts and on rates; population growth since then is not adjusted for, because no yearly small-area population estimate is in the data. With ten yearly points, autocorrelation corrections (Hamed–Rao, pre-whitening) are not reliable, so none is applied.
+
+## Data checks that stop a release
+
+`python -m zastats check` exits non-zero, and so fails CI, deploy and every data pull request, when:
+
+- counts are negative, duplicated, of an unknown category or for an unregistered station, or SAPS aggregates do not add up;
+- a station point is more than 2 km outside its own outline (Nqweba was in Graaff-Reinet, 118 km from Kirkwood);
+- a council collection rate outside 30–120% is published, a blanked rate has no reason, or a council is listed twice in a municipal table;
+- the curated non-residential list names an unknown station.
+
+It warns about stations without coordinates or crime, big jumps, annual against quarterly mismatches above 10%, and attempted murder above ten times murder.
+
+## Council collection rates
+
+`received / billed` from Municipal Money is not credible for about a quarter of councils (Overstrand 0.1% with a clean audit, Tshwane 200%): the cash-flow receipt lines evidently do not match the billing lines for them. Receipt lines are now added by size, so mixed signs cannot cancel; anything outside 30–120% is published as missing with a reason (`collection_note`), and the computed value stays in `collection_rate_raw`. The site must not clamp. The figures could not be checked against Treasury's own published indicator from here (the API was unreachable); that check is still worth doing.
+
+## Workflows and reproducibility
+
+- Every workflow runs steps with `shell: bash`, which is `set -eo pipefail`: `zastats check | tee` fails when the check fails.
+- `deploy.yml` runs only when CI has succeeded for a push to `main` (`workflow_run`), checks out the commit CI tested, and runs pytest and `zastats check` again before building.
+- Python dependencies are pinned in `pipeline/constraints.txt` and installed with `pip install -c constraints.txt` everywhere. CI builds the data with the same `ZASTATS_NONCOMMERCIAL` setting as deploy.
+- Data pull requests are opened with the `BOT_TOKEN` secret when it exists. Pull requests opened with the default `GITHUB_TOKEN` do not start CI.
 
 ## Years: audited vs preliminary
 

@@ -1,3 +1,5 @@
+import math
+
 import pandas as pd
 
 from zastats import build, config
@@ -108,3 +110,46 @@ def test_topic_props_for_area_maps() -> None:
     }
     assert _topic_props(doc) == {"pm25": 9.7, "flood": 0.3, "protests": 4, "party": "da", "muni": "CPT"}
     assert _topic_props({}) == {"pm25": -1, "flood": -1, "protests": -1, "party": "none", "muni": ""}
+
+
+def test_flags_status_nonresidential_and_neighbour():
+    from zastats import flags
+
+    assert flags.data_status([0, 0, None, 0], 5_000) == "no_data"
+    assert flags.data_status([None, None], None) == "no_data"
+    assert flags.data_status([3, 4], 1_999) == "too_small"
+    assert flags.data_status([3, 4], 2_000) == "ok"
+    ids = [f"s{i}" for i in range(40)] + ["port", "mall"]
+    total = pd.Series({**{f"s{i}": 100.0 for i in range(40)}, "port": 500.0, "mall": 5_000.0})
+    pop = pd.Series({**{f"s{i}": 10_000.0 for i in range(40)}, "port": 60.0, "mall": 10_000.0})
+    light = pd.Series({**{f"s{i}": 50.0 for i in range(40)}, "port": 99.0, "mall": 99.0})
+    dens = pd.Series({**{f"s{i}": 60.0 for i in range(40)}, "port": 5.0, "mall": 10.0})
+    out = flags.nonresidential(
+        ids, total=total, population=pop, light_pct=light, density_pct=dens, curated={"port": "port"}
+    )
+    assert out["port"] == "port" and out["mall"] == "commercial" and out["s0"] is None
+    status = {"a": "no_data", "b": "ok", "c": "ok", "d": "no_data"}
+    coords = {"a": (-30.0, 30.0), "b": (-30.1, 30.0), "c": (-31.0, 30.0), "d": (None, None)}
+    near = flags.nearest_with_data(status, coords)
+    assert near == {"a": "b", "b": None, "c": None, "d": None}
+
+
+def test_curated_nonresidential_list_is_valid():
+    from zastats import flags
+
+    cur = flags.curated_nonresidential()
+    assert cur["maydon-wharf"] == "port" and cur["int-airp-king-shaka"] == "airport"
+    assert set(cur.values()) <= set(flags.KINDS)
+
+
+def test_latest_quarterly_year_is_put_on_the_annual_basis():
+    from zastats.build import latest_basis_factors
+
+    idx = pd.MultiIndex.from_tuples([("a", "murder"), ("b", "murder")], names=["station_id", "category"])
+    wide = pd.DataFrame({"2024/25": [110.0, 10.0], "2025/26": [100.0, 10.0]}, index=idx)
+    quarterly_prev = pd.Series([100.0, 10.0], index=idx)
+    f = latest_basis_factors(wide, ["2024/25", "2025/26"], quarterly_prev, {"latest": "quarterly"})
+    assert f is not None
+    assert math.isclose(f(None, "murder"), 120 / 110)
+    assert 1.0 < f("a", "murder") < 1.1
+    assert latest_basis_factors(wide, ["2024/25", "2025/26"], None, {"latest": "annual"}) is None

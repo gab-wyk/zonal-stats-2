@@ -9,6 +9,7 @@ import { measureOf, shareBelow, spreadOf } from "./dist";
 import type { KeyNum } from "./living";
 import { polylabel } from "./polylabel";
 import { getScorecards, type Scorecard } from "./scores";
+import { betterShare, displayName } from "./scale";
 import type { Station } from "./types";
 
 /** A key figure placed among all areas. pos: share of areas with a lower figure (0-100). */
@@ -27,13 +28,14 @@ export function place(k: KeyNum): PlacedFig {
   if (!sp) return blank;
   const m = measureOf(k.dist);
   const pos = Math.max(1, Math.min(99, shareBelow(sp, k.v)));
+  const of = m.of ?? "areas";
   if (m.better === null) {
     const hi = Math.round(pos);
     return {
       ...k,
       pos,
       better: null,
-      text: hi >= 50 ? `Higher than ${hi}% of areas` : `Lower than ${100 - hi}% of areas`,
+      text: hi >= 50 ? `Higher than ${hi}% of ${of}` : `Lower than ${100 - hi}% of ${of}`,
       tone: "fair",
     };
   }
@@ -42,7 +44,7 @@ export function place(k: KeyNum): PlacedFig {
     ...k,
     pos,
     better,
-    text: better >= 50 ? `Better than ${better}% of areas` : `Worse than ${100 - better}% of areas`,
+    text: betterShare(better, of),
     tone: better >= 60 ? "good" : better <= 40 ? "poor" : "fair",
   };
 }
@@ -57,28 +59,33 @@ export interface Point {
 const RATING_TEXT: Partial<Record<keyof Scorecard, { label: string; good: string; poor: string }>> = {
   violent: {
     label: "Violent crime",
-    good: "Murder, serious assault, armed robbery and carjacking are rare here for South Africa.",
-    poor: "Murder, serious assault, armed robbery and carjacking are more common here than in most areas.",
+    good: "Murder, rape, armed robbery and serious assault are less common per resident than in most areas.",
+    poor: "Murder, rape, armed robbery and serious assault are more common per resident than in most areas.",
   },
   property: {
-    label: "Burglary and car crime",
-    good: "Home burglary and theft from cars are low for South Africa.",
+    label: "Break-ins and car crime",
+    good: "Recorded home burglary and theft from cars are low for South Africa (some go unreported).",
     poor: "Home burglary and theft from cars are higher than in most areas.",
   },
   direction: {
     label: "Crime trend",
-    good: "Crime is falling.",
-    poor: "Crime is rising.",
+    good: "Recorded crime is falling.",
+    poor: "Recorded crime is rising.",
+  },
+  schools: {
+    label: "Schools",
+    good: "Matric results at the area's schools are better than in most areas.",
+    poor: "Matric results at the area's schools are weaker than in most areas.",
   },
   convenience: {
-    label: "Everyday amenities",
-    good: "Shops, clinics, schools and transport are close at hand.",
-    poor: "Few shops, clinics, schools or transport stops in and around the area.",
+    label: "Shops and services",
+    good: "Clinics, shops and transport stops are close at hand.",
+    poor: "Few clinics, shops or transport stops in and around the area.",
   },
   gov: {
-    label: "Municipal finances",
+    label: "Council",
     good: "The municipality's books are in order.",
-    poor: "The municipality's accounts failed the Auditor-General's audit or were late.",
+    poor: "The municipality failed its audit, handed in its accounts late, or cuts water often.",
   },
 };
 
@@ -94,6 +101,7 @@ export function highlights(card: Scorecard, figs: PlacedFig[], n = 4): { good: P
     if (!r || r.tone === "fair" || r.tone === "neutral") continue;
     // Crime readings: high percentile = more crime. Others: high = better.
     const crime = key === "violent" || key === "property" || key === "direction";
+    // Council and trend are categories: they count, but never outrank a far-from-middle percentile.
     const goodness = crime ? 100 - r.pct : r.pct;
     cands.push({
       key,
@@ -150,6 +158,7 @@ const QUESTIONS: Record<string, string> = {
   cash: "Ask how quickly the municipality fixes water, power and road faults here.",
   "piped-water": "Check that the home has piped water inside, and how reliable it is.",
   matric: "Visit the schools you would use: area pass rates hide big differences between schools.",
+  schools: "Visit the schools you would use: area pass rates hide big differences between schools.",
 };
 
 export function questions(watch: Point[], n = 5): string[] {
@@ -264,6 +273,7 @@ export function reportMap(s: Station, w = 360, h = 300): ReportMap | null {
     const biggest = ps.reduce((a, b) => (ringArea(b[0]!) > ringArea(a[0]!) ? b : a));
     const size = ringArea(biggest[0]!);
     if (self || neighbours.has(f.properties.id)) {
+      f.properties.name = displayName(f.properties.id, f.properties.name);
       const [lx, ly] = polylabel(biggest as [number, number][][]);
       const X = Number(px(lx));
       const Y = Number(py(ly));

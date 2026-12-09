@@ -124,3 +124,30 @@ def test_access_classify_and_table():
     assert t.loc["a", "rail_name"] == "Near" and t.loc["a", "rail_km"] < 2
     assert t.loc["a", "coast_km"] < 2
     assert pd.isna(t.loc["b", "rail_km"]) and t.loc["a", "hospital_km"] is None or pd.isna(t.loc["a", "hospital_km"])
+
+
+def test_collection_rates_outside_the_credible_range_are_blanked_with_a_reason():
+    df = pd.DataFrame(
+        {
+            "code": ["OK", "LOW", "HIGH", "NONE"],
+            "billed": [100.0, 100.0, 100.0, None],
+            "received": [90.0, 0.1, 200.0, None],
+            "collection_rate": [90.0, 0.1, 200.0, None],
+        }
+    )
+    out = munifinance.validate_collection(df).set_index("code")
+    assert out.at["OK", "collection_rate"] == 90.0 and out.at["OK", "collection_note"] == ""
+    assert pd.isna(out.at["LOW", "collection_rate"]) and out.at["LOW", "collection_rate_raw"] == 0.1
+    assert out.at["LOW", "collection_note"].startswith("not credible")
+    assert pd.isna(out.at["HIGH", "collection_rate"]) and "200.0%" in out.at["HIGH", "collection_note"]
+    assert out.at["NONE", "collection_note"].startswith("not reported")
+
+
+def test_receipts_with_mixed_signs_do_not_cancel():
+    inc = pd.DataFrame(
+        [("A", "2900", 1.0), ("A", "4400", 1.0), ("A", "0300", 100.0)], columns=["code", "item", "amount"]
+    )
+    cflow = pd.DataFrame([("A", "0120", -40.0), ("A", "0130", 50.0)], columns=["code", "item", "amount"])
+    empty = pd.DataFrame(columns=["code", "item", "amount"])
+    out = munifinance.indicators(inc, cflow, empty, empty, 2025).iloc[0]
+    assert out["collection_rate"] == 90.0

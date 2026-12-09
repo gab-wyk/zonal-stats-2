@@ -1,73 +1,47 @@
 ---
-/** Six plain readings that answer "what's it like here?" at a glance. Static HTML, no JS. */
-import type { Reading, Scorecard } from "../lib/scores";
+/** The five ratings, compact, for the embed widget. The same tiles as the area page (lib/glance.ts). */
+import type { Scorecard } from "../lib/scores";
+import type { Station } from "../lib/types";
+import { glanceTiles } from "../lib/glance";
 import { url } from "../lib/paths";
 import Meter from "./Meter.astro";
 
 interface Props {
+  station: Station;
   card: Scorecard;
   compact?: boolean;
   /** Show the "how these work" link under the card. */
   explain?: boolean;
 }
-const { card, compact = false, explain = false } = Astro.props;
-
-/** invert: a high percentile is bad, so the lit segment moves left. */
-const rows: { key: string; label: string; r: Reading | null; invert: boolean; scale: [string, string] }[] = [
-  { key: "violent", label: "Violent crime", r: card.violent, invert: true, scale: ["Worse", "Better"] },
-  {
-    key: "property",
-    label: "Burglary and car crime",
-    r: card.property,
-    invert: true,
-    scale: ["Worse", "Better"],
-  },
-  { key: "direction", label: "Crime trend", r: card.direction, invert: true, scale: ["Worse", "Better"] },
-  {
-    key: "convenience",
-    label: "Everyday amenities",
-    r: card.convenience,
-    invert: false,
-    scale: ["Worse", "Better"],
-  },
-  {
-    key: "lively",
-    label: "Night-time activity",
-    r: card.lively,
-    invert: false,
-    scale: ["Quieter", "Busier"],
-  },
-  { key: "gov", label: "Municipal finances", r: card.gov, invert: false, scale: ["Worse", "Better"] },
-];
-const fifth = (pct: number) => Math.min(4, Math.floor(pct / 20));
+const { station, card, compact = false, explain = false } = Astro.props;
+const tiles = glanceTiles(station, card);
 ---
 
-<ul class:list={["scorecard", { compact }]} aria-label="Scorecard">
-  {rows.map((x) => (
-    <li class:list={["score", x.r ? `tone-${x.r.tone}` : "tone-none"]}>
+<ul class:list={["scorecard", { compact }]} aria-label="Ratings">
+  {tiles.map((x) => (
+    <li class:list={["score", `tone-${x.tone}`]}>
       <div class="score-label">{x.label}</div>
-      <div class="score-word">{x.r ? x.r.word : "No figure"}</div>
-      {x.r && (
+      <div class="score-word">{x.word}</div>
+      {x.level !== undefined && (
         <Meter
-          level={x.invert ? 4 - fifth(x.r.pct) : fifth(x.r.pct)}
-          tone={x.key === "lively" ? "neutral" : x.r.tone}
-          label={`${x.scale[0]} to ${x.scale[1].toLowerCase()}: fifth ${(x.invert ? 4 - fifth(x.r.pct) : fifth(x.r.pct)) + 1} of 5`}
+          level={x.level}
+          tone={x.tone === "none" ? "neutral" : x.tone}
+          label={`Worse to better: fifth ${x.level + 1} of 5`}
         />
       )}
-      {x.r && (
+      {x.level !== undefined && (
         <div class="score-scale" aria-hidden="true">
-          <span>{x.scale[0]}</span>
-          <span>{x.scale[1]}</span>
+          <span>Worse</span>
+          <span>Better</span>
         </div>
       )}
-      {!compact && x.r?.local && <p class="score-local">{x.r.local}</p>}
-      {!compact && <p class="score-detail">{x.r ? x.r.detail : "Not enough data for this area yet."}</p>}
+      {!compact && x.note && <p class="score-detail">{x.note}</p>}
     </li>
   ))}
 </ul>
 {explain && (
   <p class="small muted scorecard-note">
-    Each reading compares this area with all of South Africa's areas, using official figures per resident.{" "}
-    <a href={url("about/#scorecard")}>How the scorecard works</a>
+    Each rating compares this area with South Africa's rated areas; crime is per resident.{" "}
+    <a href={url("about/#scorecard")}>How the ratings work</a>
   </p>
 )}

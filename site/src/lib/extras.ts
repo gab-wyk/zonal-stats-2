@@ -1,4 +1,5 @@
 /** Plain-language lines for schools, distances and council finances. */
+import { MIN_RATED_SCHOOLS } from "./scale";
 import type { AccessItem, AreaMeta, MuniFinance, SchoolsFigures } from "./types";
 
 type SchoolsMeta = NonNullable<AreaMeta["schools"]>;
@@ -11,7 +12,11 @@ export function schoolSummary(name: string, s: SchoolsFigures, meta: SchoolsMeta
   if (s.independent) parts[0] += `, ${n(s.independent)} of them independent`;
   parts[0] += ".";
   const m = s.matric;
-  if (m && m.pct !== null && meta?.national_pass) {
+  if (m && m.pct !== null && m.schools < MIN_RATED_SCHOOLS) {
+    parts.push(
+      `Only ${m.schools === 1 ? "one school" : `${n(m.schools)} schools`} here wrote matric (${n(m.wrote ?? 0)} candidates, ${Math.round(m.pct)}% passed): too few to rate the area's schools. Look at each school's own results below.`,
+    );
+  } else if (m && m.pct !== null && meta?.national_pass) {
     const diff = m.pct - meta.national_pass;
     const how = Math.abs(diff) < 2 ? "about the same as" : diff > 0 ? "above" : "below";
     parts.push(

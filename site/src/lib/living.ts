@@ -14,6 +14,15 @@ export function residentsWhere(r: ResidentFigures): string {
   return r.level === "metro" ? (r.name.startsWith("City of") ? `the ${r.name}` : r.name) : r.name;
 }
 
+/**
+ * A council's collection rate, or null when the figure can't be right: below 30% or above 120%
+ * of billing means the source mapped the wrong line item. Never clamped.
+ */
+export function validCollection(f: { collection_rate: number | null } | null | undefined): number | null {
+  const c = f?.collection_rate;
+  return c === null || c === undefined || !Number.isFinite(c) || c < 30 || c > 120 ? null : c;
+}
+
 export function protestLine(name: string, l: Living | null | undefined, meta: AreaMeta | null): string {
   const p = l?.protests;
   const pm = meta?.living?.protests;
@@ -75,7 +84,7 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   if (wq?.blue !== null && wq?.blue !== undefined)
     out.push({
       value: `${n0(wq.blue)}%`,
-      label: `Blue Drop water score, ${meta?.water_quality?.blue_year ?? ""}`,
+      label: `${wsaShort(wq.wsa)}: Blue Drop water score, ${meta?.water_quality?.blue_year ?? ""}`,
       dist: "blue",
       v: wq.blue,
     });
@@ -83,7 +92,7 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   if (r?.water_cut_48h !== null && r?.water_cut_48h !== undefined)
     out.push({
       value: `${n0(r.water_cut_48h)}%`,
-      label: `Homes with 2-day water cuts, ${r.level === "metro" ? "metro" : "province"}`,
+      label: `${residentsWhere(r).replace(/^the /, "")} (all of it): homes with 2-day water cuts`,
       dist: "water-cuts",
       v: r.water_cut_48h,
     });
@@ -95,7 +104,7 @@ export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
       dist: "clinic",
       v: c.nearest_km,
     });
-  return out.slice(0, 4);
+  return out.slice(0, 3);
 }
 
 /** Air quality in words: the WHO guideline is 5 µg/m³ a year; South Africa's own standard is 20. */
@@ -151,17 +160,13 @@ export function environmentNums(s: Station): KeyNum[] {
     out.push({
       value: `${n0(l.climate.summer_high)}°C`,
       label: "Hottest-month average high",
-      dist: "heat",
-      v: l.climate.summer_high,
     });
   if (l?.climate?.rain_mm)
     out.push({
       value: `${n0(l.climate.rain_mm)} mm`,
       label: "Rain a year",
-      dist: "rain",
-      v: l.climate.rain_mm,
     });
-  return out.slice(0, 4);
+  return out.slice(0, 3);
 }
 
 /** "25 min", "1 h 40 min". */

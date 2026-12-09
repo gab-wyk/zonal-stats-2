@@ -2,11 +2,9 @@ name: Map screenshots
 
 # Renders the maps with the real basemap (its tile servers are not reachable
 # from every build machine) and commits the pictures to docs/screenshots/maps.
+# Run by hand (it used to run on a stale feature branch).
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-1c8kta]
-    paths: ["site/src/**", "site/scripts/*-shots.mjs", ".github/workflows/map-screenshots.yml"]
 
 permissions:
   contents: write
@@ -14,6 +12,10 @@ permissions:
 concurrency:
   group: map-shots-${{ github.ref }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   shots:
@@ -24,8 +26,8 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: pipeline/pyproject.toml
-      - run: pip install -e .
+          cache-dependency-path: pipeline/constraints.txt
+      - run: pip install -c constraints.txt -e .
         working-directory: pipeline
       - run: python -m zastats build
         working-directory: pipeline

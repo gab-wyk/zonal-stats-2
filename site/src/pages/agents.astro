@@ -15,15 +15,15 @@ const description =
     <p class="eyebrow">For estate agents and property professionals</p>
     <h1>Answer “is it safe?” before the buyer asks</h1>
     <p class="lede">
-      Every buyer and tenant asks about crime, schools and shops. Give them an honest, sourced answer for any
-      of South Africa's {num(meta.station_count)} areas, on one page with your name on it.
+      Every buyer and tenant asks about crime, schools and shops. Give them a plain answer for any of South
+      Africa's {num(meta.station_count)} police-precinct areas, on two pages with your name on them.
     </p>
     <p class="btn-row">
       <a class="btn primary" href="#waitlist">
         Join the Pro waitlist
       </a>{" "}
-      <a class="btn" href={`${areaUrl("sea-point")}report/`}>
-        See a sample report
+      <a class="btn" href={`${areaUrl("sea-point")}report/?sample=agent`}>
+        See a sample report (demo branding)
       </a>
     </p>
   </section>
@@ -33,8 +33,9 @@ const description =
     <div class="card">
       <h3>Branded area reports</h3>
       <p>
-        A two-page PDF for any area, with your logo, name and contact details. Send it with listings, bring it
-        to valuations, attach it to an offer pack.
+        A two-page PDF for any area, with your agency's name and your contact details at the top. The{" "}
+        <a href={`${areaUrl("sea-point")}report/?sample=agent`}>sample</a> uses a made-up agency to show where
+        they go.
       </p>
     </div>
     <div class="card">
@@ -101,19 +102,25 @@ const description =
     Prices exclude VAT. Pro is not available yet; joining the waitlist commits you to nothing.
   </p>
 
-  <h2>Why agents can trust it</h2>
+  <h2>What the figures are, and what they aren't</h2>
   <ul class="trust-list">
     <li>
-      <strong>Official sources only.</strong> SAPS crime statistics, Census 2022, the IEC, the Auditor-General
-      and OpenStreetMap. Every figure links back to its source.
+      <strong>Public data.</strong> SAPS crime statistics, Census 2022, Basic Education, the Auditor-General
+      and Treasury, plus OpenStreetMap, news-coded protest reports and satellite data. Every source is listed
+      on the <a href={url("about/")}>sources and methods</a> page.
     </li>
     <li>
-      <strong>Fair comparisons.</strong> Crime is measured per resident and against every area in the country,
-      not as raw counts that make big suburbs look worse.
+      <strong>Per resident.</strong> Crime is divided by the people who live in the area, so a big suburb
+      doesn't look worse for being big. Business districts and shopping nodes, where visitors far outnumber
+      residents, carry a note saying so.
     </li>
     <li>
-      <strong>No scare tactics.</strong> We say what a number means and what it doesn't, and we never sell
-      leads to security companies.
+      <strong>Whole areas, not streets.</strong> A police precinct can hold several suburbs. The report says
+      which, and it can't tell one street from the next.
+    </li>
+    <li>
+      <strong>Recorded crime.</strong> Some crimes, burglary above all, are under-reported where few homes are
+      insured. The report says so where it matters.
     </li>
   </ul>
 

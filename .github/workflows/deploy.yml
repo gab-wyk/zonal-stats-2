@@ -1,7 +1,13 @@
 name: Deploy to GitHub Pages
 
+# Deploys only a commit on main that has passed CI: this workflow starts when the CI workflow
+# finishes, and does nothing unless CI succeeded for a push to main. It re-runs the data checks
+# and tests before building. A manual run deploys the current main after the same checks.
+
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -14,17 +20,33 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The commit CI tested, not whatever main points at now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: pipeline/pyproject.toml
-      - run: pip install -e .
+          cache-dependency-path: pipeline/constraints.txt
+      - run: pip install -c constraints.txt -e ".[dev]"
+        working-directory: pipeline
+      - name: Tests
+        run: pytest -q
+        working-directory: pipeline
+      - name: Check canonical data
+        run: python -m zastats check
         working-directory: pipeline
       - run: python -m zastats build
         working-directory: pipeline
@@ -45,6 +67,8 @@ jobs:
           # Works for both <owner>.github.io/<repo>/ and a custom domain.
           SITE_URL: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # Waitlist form endpoint: a repository variable (Settings > Secrets and variables > Actions > Variables).
+          PUBLIC_SIGNUP_URL: ${{ vars.PUBLIC_SIGNUP_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist

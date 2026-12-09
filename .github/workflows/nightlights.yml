@@ -19,17 +19,22 @@ jobs:
     timeout-minutes: 60
     defaults:
       run:
+        shell: bash
         working-directory: pipeline
     steps:
       - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -e ".[nightlights]"
+      - run: pip install -c constraints.txt -e ".[dev,nightlights]"
       - run: python -m zastats nightlights
+      - run: python -m zastats check
       - run: python -m zastats build
       - uses: peter-evans/create-pull-request@v7
         with:
+          token: ${{ secrets.BOT_TOKEN || secrets.GITHUB_TOKEN }}
           branch: data/nightlights
           delete-branch: true
           add-paths: data/canonical/nightlights.csv

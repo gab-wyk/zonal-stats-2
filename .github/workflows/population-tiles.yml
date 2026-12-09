@@ -5,12 +5,13 @@ name: Population map tiles
 # publishes a new release.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/area-map-layers-1796637636]
-    paths: ["pipeline/zastats/population_tiles.py", ".github/workflows/population-tiles.yml"]
 
 permissions:
   contents: write
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   tiles:
@@ -21,10 +22,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -e ".[population]"
+      - run: pip install -c constraints.txt -e ".[population]"
         working-directory: pipeline
       - name: List the WorldPop folder
-        run: curl -sf https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/ZAF/v1/100m/constrained/ | grep -o 'href="[^"]*"' || true
+        run: curl -sf https://data.worldpop.org/GIS/Population/Global_2015_2030/R2025A/2025/ZAF/v1/100m/constrained/ | grep -o 'href="[^"]*"' || true  # listing only, never fails the job
       - run: rm -rf site/public/tiles/pop && python -m zastats population-tiles --raw /tmp/raw
         working-directory: pipeline
       - run: du -sh site/public/tiles/pop && find site/public/tiles/pop -name '*.png' | wc -l

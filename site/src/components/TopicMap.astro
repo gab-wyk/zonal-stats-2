@@ -6,6 +6,9 @@
  */
 import "../styles/map.css";
 import type { Topic } from "../scripts/topicmap";
+import { hasOutline } from "../lib/geodata";
+import { url } from "../lib/paths";
+import { THUMB } from "../lib/thumb";
 
 interface Props {
   topic: Topic;
@@ -21,6 +24,8 @@ interface Props {
 }
 const { topic, id, name, lat, lon, neighbours, pinColors, pinLabels, title } = Astro.props;
 const opts = JSON.stringify({ topic, id, lat, lon, neighbours, pinColors, pinLabels });
+const outline = hasOutline(id);
+const canMap = outline || (lat !== null && lon !== null);
 ---
 
 <figure class="tmap" data-topic-map data-opts={opts}>
@@ -28,10 +33,29 @@ const opts = JSON.stringify({ topic, id, lat, lon, neighbours, pinColors, pinLab
   <div class="tmap-stage">
     <div
       class="tmap-canvas"
-      role="img"
+      role="region"
       aria-label={`Map of ${name}: ${title}. The figures beside it give the same picture in numbers.`}
     >
-      <p class="zmap-wait">The map loads when you scroll to it.</p>
+      {outline ? (
+        <img
+          class="zmap-thumb"
+          src={url(`geo/${id}.svg`)}
+          alt=""
+          width={THUMB.w}
+          height={THUMB.h}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <p class="zmap-wait">
+          {canMap ? "No official outline for this area." : "No map: this area has no location yet."}
+        </p>
+      )}
+      {canMap && (
+        <button type="button" class="btn zmap-load" data-load-map hidden>
+          Show the map
+        </button>
+      )}
     </div>
     <div class="zmap-tip" data-tip hidden aria-hidden="true"></div>
   </div>
@@ -61,6 +85,7 @@ const opts = JSON.stringify({ topic, id, lat, lon, neighbours, pinColors, pinLab
     border: 1px solid var(--rule);
   }
   .tmap-canvas {
+    position: relative;
     height: 20rem;
     background: #f1ede4;
   }

@@ -9,9 +9,9 @@ describe("format", () => {
   });
 
   it("signs percentages with a true minus", () => {
-    expect(pct(0.1234)).toBe("+12.3%");
-    expect(pct(-0.0925)).toBe("−9.3%");
-    expect(pct(0)).toBe("0.0%");
+    expect(pct(0.1234)).toBe("+12,3%");
+    expect(pct(-0.0925)).toBe("−9,3%");
+    expect(pct(0)).toBe("0,0%");
     expect(pct(null)).toBe("–");
     expect(pct(Number.NaN)).toBe("–");
   });
