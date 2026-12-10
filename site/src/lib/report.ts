@@ -114,6 +114,8 @@ export function highlights(card: Scorecard, figs: PlacedFig[], n = 4): { good: P
   }
   for (const f of figs) {
     if (f.better === null || !f.dist) continue;
+    // Ookla speed tests are licensed for non-commercial use only: never a selling point on the report.
+    if (f.dist === "internet") continue;
     if (f.better > 15 && f.better < 85) continue;
     cands.push({
       key: f.dist,

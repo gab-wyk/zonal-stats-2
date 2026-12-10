@@ -746,7 +746,6 @@ bellville,Labiance,suburb,,inside,osm,-33.91194,18.65917,2026-12-06
 bellville,Loevenstein,suburb,,inside,osm,-33.88556,18.60639,2026-12-06
 bellville,Oakdale,suburb,,inside,osm,-33.89139,18.63639,2026-12-06
 bellville,Oakglen,suburb,,inside,osm,-33.88587,18.66768,2026-12-06
-bellville,Oosterzee,suburb,,inside,osm,-33.89636,18.60599,2026-12-06
 bellville,Protea Vallei,suburb,,inside,osm,-33.86556,18.61661,2026-12-06
 bellville,Ridgeworth,suburb,,inside,osm,-33.87389,18.64472,2026-12-06
 bellville,Selborne,suburb,,inside,osm,-33.88142,18.62043,2026-12-06
@@ -756,7 +755,6 @@ bellville,Tyger Valley,suburb,,inside,osm,-33.87755,18.63227,2026-12-06
 bellville,Vredelust,suburb,,inside,osm,-33.89547,18.61236,2026-12-06
 bellville,Vredenberg,suburb,,inside,osm,-33.87694,18.66694,2026-12-06
 bellville,Welgemoed,suburb,,inside,osm,-33.87472,18.61639,2026-12-06
-bellville-south,Bellville,town,112507,inside,osm,-33.88373,18.63687,2026-12-06
 bellville-south,Bellville South,suburb,,inside,osm,-33.91611,18.64444,2026-12-06
 bellville-south,Glenhaven,suburb,,inside,osm,-33.91972,18.65806,2026-12-06
 benoni,Benoni,town,158777,inside,osm,-26.19304,28.30824,2026-12-06
@@ -3156,11 +3154,9 @@ dunnottar,Marievale,suburb,,inside,osm,-26.3525,28.49333,2026-12-06
 dunnottar,Sharon Park,suburb,,inside,osm,-26.32102,28.43914,2026-12-06
 durban-central,Durban,city,3442361,inside,osm,-29.86181,31.00991,2026-12-06
 durban-central,Durban Central,suburb,,inside,osm,-29.85743,31.02225,2026-12-06
-durban-central,Greyville,suburb,,inside,osm,-29.84773,31.0146,2026-12-06
 durban-central,Morningside,suburb,,inside,osm,-29.81836,31.01808,2026-12-06
 durban-central,North Beach,suburb,,inside,osm,-29.84671,31.0353,2026-12-06
 durban-central,Stamford Hill,suburb,,inside,osm,-29.82126,31.02837,2026-12-06
-durban-central,Windermere,suburb,,inside,osm,-29.83273,31.01748,2026-12-06
 durban-north,Umhlanga Rocks,town,,inside,osm,-29.73,31.08278,2026-12-06
 durban-north,Beachwood,suburb,,inside,osm,-29.78333,31.04528,2026-12-06
 durban-north,Broadway,suburb,,inside,osm,-29.78694,31.03944,2026-12-06
@@ -3174,7 +3170,6 @@ durban-north,Umdloti / eMdloti,suburb,,inside,osm,-29.66139,31.1225,2026-12-06
 durban-north,Virginia,suburb,,inside,osm,-29.76693,31.05138,2026-12-06
 durban-north,Westridge,suburb,,inside,osm,-29.72333,31.08167,2026-12-06
 durban-north,Selection Beach,village,,inside,geonames,-29.67868,31.1133,2026-12-06
-durbanville,Bellville,town,112507,inside,osm,-33.88373,18.63687,2026-12-06
 durbanville,Durbanville,town,40000,inside,osm,-33.84028,18.64944,2026-12-06
 durbanville,Amanda Glen,suburb,,inside,osm,-33.85278,18.65972,2026-12-06
 durbanville,Aurora,suburb,,inside,osm,-33.83028,18.63194,2026-12-06
@@ -8692,17 +8687,13 @@ maxesibeni,Siqitini,village,,inside,geonames,-30.88817,29.18694,2026-12-06
 maxesibeni,Sixhotyeni,village,,inside,geonames,-30.82509,29.2007,2026-12-06
 maxesibeni,Sugarbush,village,,inside,geonames,-30.81855,29.20289,2026-12-06
 maydon-wharf,Island View,suburb,,inside,osm,-29.89028,31.0375,2026-12-06
-maydon-wharf,Point,suburb,,inside,osm,-29.86909,31.0459,2026-12-06
-maydon-wharf,South Beach,suburb,,inside,osm,-29.86203,31.03741,2026-12-06
 maydon-wharf,Harbour,suburb,,inside,geonames,-29.87221,31.02367,2026-12-06
 mayflower,Dundonald,village,,inside,osm,-26.24306,30.82917,2026-12-06
 mayflower,Glenmore,village,,inside,osm,-26.24806,30.86528,2026-12-06
 mayflower,Mayflower,village,,inside,osm,-26.28872,30.73286,2026-12-06
 mayflower,Mpuluzi,village,,inside,osm,-26.29389,30.77133,2026-12-06
 mayflower,Redhill,village,23153,inside,geonames,-26.26074,30.82545,2026-12-06
-mayville-kzn,Morningside,suburb,,inside,osm,-29.82159,31.01518,2026-12-06
 mayville-kzn,Musgrave,suburb,,inside,osm,-29.84526,30.99771,2026-12-06
-mayville-kzn,Overport,suburb,,inside,osm,-29.83779,30.99026,2026-12-06
 mayville-kzn,Puntans Hill,suburb,,inside,osm,-29.81667,31.005,2026-12-06
 mayville-kzn,Sydenham,suburb,,inside,osm,-29.83197,30.99689,2026-12-06
 mayville-kzn,Palm Ridge,quarter,,inside,osm,-29.84021,30.99404,2026-12-06
@@ -10172,7 +10163,6 @@ muizenberg,Kalkbaai,suburb,,inside,osm,-34.12717,18.44683,2026-12-06
 muizenberg,Lakeside,suburb,,inside,osm,-34.08722,18.45694,2026-12-06
 muizenberg,Marina Da Gama,suburb,,inside,osm,-34.09109,18.47716,2026-12-06
 muizenberg,Muizenberg,suburb,,inside,osm,-34.10278,18.46528,2026-12-06
-muizenberg,Pelikan Park,suburb,,inside,osm,-34.06694,18.52658,2026-12-06
 muizenberg,Seawinds,suburb,,inside,osm,-34.07812,18.48793,2026-12-06
 muizenberg,St. James,suburb,,inside,osm,-34.1191,18.45676,2026-12-06
 muizenberg,Steenberg,suburb,,inside,osm,-34.07275,18.4723,2026-12-06
@@ -11312,7 +11302,6 @@ ocean-view,Capri,suburb,,inside,osm,-34.13491,18.38383,2026-12-06
 ocean-view,Kommetjie,suburb,,inside,osm,-34.13986,18.32699,2026-12-06
 ocean-view,Ocean View,suburb,,inside,osm,-34.14588,18.35298,2026-12-06
 ocean-view,Soet Water,suburb,,inside,osm,-34.15972,18.33056,2026-12-06
-ocean-view,Sunnydale,suburb,,inside,osm,-34.12563,18.38233,2026-12-06
 ocean-view,Masiphumelele,village,,inside,osm,-34.12937,18.37579,2026-12-06
 ocean-view,Klein Slangkop,suburb,,inside,geonames,-34.13106,18.34026,2026-12-06
 odendaalsrus,Kutlwanong,town,,inside,osm,-27.86056,26.76472,2026-12-06
@@ -16650,10 +16639,6 @@ kolomane,Karberg,village,,near,geonames,-32.48837,26.68151,2026-12-06
 kolomane,eZweledinga,suburb,,near,osm,-32.31972,26.69583,2026-12-06
 kolomane,Seymour,town,,near,osm,-32.55556,26.76611,2026-12-06
 koopmansfontein,Koopmansfontein,hamlet,,near,osm,-28.2375,24.03528,2026-12-06
-majola,Zwide 3,neighbourhood,,near,osm,-33.87099,25.56894,2026-12-06
-majola,Zwide 2,neighbourhood,,near,osm,-33.86978,25.55997,2026-12-06
-majola,Zwide,suburb,,near,geonames,-33.86729,25.56392,2026-12-06
-majola,KwaZakhele,suburb,,near,geonames,-33.87593,25.57432,2026-12-06
 mokopong,Eensterus,hamlet,,near,osm,-25.28036,23.15192,2026-12-06
 or-tambo-intern-airp,Rhodesfield,village,,near,geonames,-26.11745,28.23263,2026-12-06
 or-tambo-intern-airp,Isando,suburb,,near,geonames,-26.13955,28.20934,2026-12-06
@@ -16663,10 +16648,6 @@ sonskyn,Sonskyn,suburb,,near,osm,-29.1707,26.27877,2026-12-06
 sonskyn,Rodenbeck,suburb,,near,osm,-29.18291,26.28289,2026-12-06
 sonskyn,Bloemside Phase 3,suburb,,near,osm,-29.15775,26.27172,2026-12-06
 sonskyn,Heidedal,suburb,,near,osm,-29.15502,26.28195,2026-12-06
-sunrise-view,Rietvalleipark,suburb,,near,osm,-25.84741,28.25366,2026-12-06
-sunrise-view,Rietvalleirand,village,,near,geonames,-25.84625,28.26074,2026-12-06
-sunrise-view,Elarduspark,suburb,,near,geonames,-25.83188,28.25538,2026-12-06
-sunrise-view,Pierre van Ryneveld,village,,near,geonames,-25.83806,28.24465,2026-12-06
 weza,Weza,hamlet,,near,osm,-30.59227,29.74753,2026-12-06
 weza,Redlands,village,,near,geonames,-30.56939,29.73148,2026-12-06
 weza,Slaters,village,,near,geonames,-30.63333,29.75,2026-12-06

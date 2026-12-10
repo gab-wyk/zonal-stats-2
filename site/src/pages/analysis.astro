@@ -419,9 +419,10 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
 
   <h2 id="expected">Furthest from expected</h2>
   <p class="small muted" style="max-width:48rem">
-    Areas whose {meta.latest_year} count sits outside the central 80% of what the model predicts for an area
-    with their residents, density, night-time light, amenities and province, with at least 5 cases expected.
-    These are the places where something the data does not capture is at work.
+    Areas whose {meta.latest_year} count is furthest from what the model predicts for an area with their
+    residents, density, night-time light, amenities and province, with at least 5 cases expected. A big gap
+    says the model is missing something about the area (visitors, income, policing, reporting), not that crime
+    there is unexplained.
   </p>
   <div class="grid grid-2">
     {["total", "murder"].map((k) => {

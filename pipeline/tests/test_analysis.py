@@ -177,3 +177,22 @@ def test_generated_text_makes_no_causal_claims():
     assert "something the data does not capture" not in text
     assert "all have high" not in text
     assert "city centre" in text
+
+
+def test_smoothed_rates_of_large_areas_stay_close_to_their_own_rate():
+    """Regression: fixed (non-adaptive) quadrature snapped large areas' rates to a grid, up to 20% off."""
+    rng = np.random.default_rng(7)
+    ids = [f"a{i}" for i in range(300)]
+    pop = pd.Series(rng.integers(5_000, 300_000, len(ids)).astype(float), index=ids)
+    true = np.exp(rng.normal(np.log(300.0), 0.9, len(ids)))
+    counts = pd.Series(rng.poisson(pop.to_numpy() * true / analysis.PER).astype(float), index=ids)
+    group = pd.Series(rng.choice(["P", "Q"], len(ids)), index=ids)
+    sm, prior = analysis.smoothed_rates(counts, pop, group, pd.Series(True, index=ids))
+    raw = counts / pop * analysis.PER
+    big = counts >= 200
+    assert big.sum() > 50
+    assert ((sm[big] / raw[big] - 1).abs() < 0.03).all()
+    # Every smoothed rate moves from the raw rate towards the prior, never away from it.
+    med = group.map(prior["median_rate"])
+    lo, hi = np.minimum(raw, med), np.maximum(raw, med)
+    assert ((sm >= lo * 0.98) & (sm <= hi * 1.3)).all()

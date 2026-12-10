@@ -161,6 +161,7 @@ MIN_TREND_POINTS = 6
 PERMUTATIONS = 999
 LOCAL_PERMUTATIONS = 9999
 ALPHA = 0.05  # false-discovery rate for trends and hotspots
+MONTH_COVERAGE = 0.98  # months reported by fewer stations than this share are left out of windows
 EXPECTED_FDR = 0.10  # false-discovery rate for "well above/below expected"
 EXPECTED_BAND = 0.10  # one-sided tail used only when no q-value is available
 CV_FOLDS = 5
@@ -260,14 +261,38 @@ def eb_rates(counts: pd.Series, pop: pd.Series) -> pd.Series:
 
 
 _GH_X, _GH_W = np.polynomial.hermite.hermgauss(40)
-_LOG_GH_W = np.log(_GH_W) - 0.5 * math.log(math.pi)
 
 
 def _pln_loglik(y: np.ndarray, logn: np.ndarray, mu: np.ndarray, tau: float) -> np.ndarray:
-    """Per-area log likelihood terms at each quadrature node (areas x nodes) and the node log rates."""
-    lam = mu[:, None] + math.sqrt(2.0) * tau * _GH_X[None, :]
-    ll = y[:, None] * (logn[:, None] + lam) - np.exp(logn[:, None] + lam) - gammaln(y + 1)[:, None]
-    return ll + _LOG_GH_W[None, :], lam
+    """Per-area log integrand terms at each quadrature node (areas x nodes) and the node log rates.
+
+    Adaptive Gauss-Hermite: the nodes are centred on each area's posterior mode and scaled by its
+    posterior spread (Laplace), so large areas, whose likelihood is far narrower than the prior, are
+    integrated as accurately as small ones. ``logsumexp`` over the nodes gives each area's log marginal
+    likelihood; normalised, the terms are posterior weights.
+    """
+    # Posterior mode of the log rate by Newton's method (the log posterior is concave).
+    m = mu.copy()
+    t2 = tau * tau
+    for _ in range(50):
+        e = np.exp(logn + m)
+        grad = y - e - (m - mu) / t2
+        hess = -e - 1.0 / t2
+        step = grad / hess
+        m = m - np.clip(step, -5.0, 5.0)
+        if np.max(np.abs(step)) < 1e-10:
+            break
+    s = 1.0 / np.sqrt(np.exp(logn + m) + 1.0 / t2)
+    lam = m[:, None] + math.sqrt(2.0) * s[:, None] * _GH_X[None, :]
+    ll = (
+        y[:, None] * (logn[:, None] + lam)
+        - np.exp(logn[:, None] + lam)
+        - gammaln(y + 1)[:, None]
+        - (lam - mu[:, None]) ** 2 / (2 * t2)
+        - 0.5 * math.log(2 * math.pi * t2)
+    )
+    log_jac = np.log(math.sqrt(2.0) * s)[:, None] + (_GH_X**2)[None, :] + np.log(_GH_W)[None, :]
+    return ll + log_jac, lam
 
 
 def smoothed_rates(
@@ -937,13 +962,19 @@ def analyse(
 
     # Momentum: last 12 months vs the 12 before.
     tot_m = months[months["category"] == config.TOTAL]
-    periods = sorted(tot_m["period"].unique())
+    # Only months that (almost) every station reports, so one early or partial file cannot shift the window,
+    # and only stations with all 24 months, so no station compares unequal spans.
+    cover = tot_m.groupby("period")["station_id"].nunique()
+    periods = sorted(cover[cover >= MONTH_COVERAGE * cover.max()].index) if len(cover) else []
     mom = None
     mom_meta = None
     if len(periods) >= 24:
         last12, prev12 = periods[-12:], periods[-24:-12]
-        rec = tot_m[tot_m["period"].isin(last12)].groupby("station_id")["count"].sum()
-        bef = tot_m[tot_m["period"].isin(prev12)].groupby("station_id")["count"].sum()
+        span = tot_m[tot_m["period"].isin(last12 + prev12)]
+        full = span.groupby("station_id")["period"].nunique()
+        span = span[span["station_id"].isin(full[full == 24].index)]
+        rec = span[span["period"].isin(last12)].groupby("station_id")["count"].sum()
+        bef = span[span["period"].isin(prev12)].groupby("station_id")["count"].sum()
         mom = momentum(rec.reindex(ids).astype(float), bef.reindex(ids).astype(float))
         mom_meta = {
             "recent": [last12[0], last12[-1]],
@@ -1056,7 +1087,8 @@ def analyse(
         ]
         a["boundary_change"] = boundaries.get(sid)
 
-        if mom is not None and sid in mom.index:
+        b = boundaries.get(sid)
+        if mom is not None and sid in mom.index and not (b and b["start"] >= len(years) - 2):
             r = mom.loc[sid]
             a["momentum"] = {
                 "recent": int(r["recent"]),

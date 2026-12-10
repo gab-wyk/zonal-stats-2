@@ -33,6 +33,7 @@ from . import config, saps
 COUNT_COLUMNS = ["station_id", "category", "period", "period_type", "count", "release"]
 RENAME_MIN_OVERLAP = 100
 RENAME_MIN_MATCH = 0.95
+RENAME_MIN_NONZERO = 50  # matching cells must include this many non-zero counts: zeros match by default
 
 
 @dataclass
@@ -119,11 +120,16 @@ def _detect_renames(canon: Canonical, incoming: pd.DataFrame) -> dict[str, str]:
     Quarterly releases repeat the same quarter for five years, so a renamed
     station shows its old figures under the new name once a release covering
     the same months arrives.
+
+    A rename needs a *new* name: a station already in the register is never a rename target, so a
+    station that is merely missing from one release is not folded into a neighbour. Zero counts match
+    trivially in small rural precincts, so the match must also cover ``RENAME_MIN_NONZERO`` non-zero cells.
     """
     if canon.counts.empty:
         return {}
     present = set(incoming["station_id"])
-    gone = sorted(set(canon.stations["id"]) - present)
+    known = set(canon.stations["id"])
+    gone = sorted(known - present)
     if not gone:
         return {}
     district_of = dict(zip(canon.stations["id"], canon.stations["district"], strict=True))
@@ -138,10 +144,14 @@ def _detect_renames(canon: Canonical, incoming: pd.DataFrame) -> dict[str, str]:
         if mine is None or district not in by_district.index:
             continue
         for new in by_district[district]:
+            if new in known:
+                continue
             if new not in new_counts:
                 new_counts[new] = incoming[incoming["station_id"] == new].set_index(["category", "period"])["count"]
             both = new_counts[new].to_frame("new").join(mine.rename("old"), how="inner")
-            if len(both) >= RENAME_MIN_OVERLAP and (both["new"] == both["old"]).mean() >= RENAME_MIN_MATCH:
+            equal = both["new"] == both["old"]
+            nonzero = int((equal & (both["new"] > 0)).sum())
+            if len(both) >= RENAME_MIN_OVERLAP and equal.mean() >= RENAME_MIN_MATCH and nonzero >= RENAME_MIN_NONZERO:
                 renames[old] = new
                 break
     return renames

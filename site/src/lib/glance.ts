@@ -2,6 +2,7 @@
  * The five ratings at the top of every area page, in one place so the area page, the embed, the
  * report and compare show exactly the same words. Pure: takes a station and its scorecard.
  */
+import { getMeta } from "./data";
 import { num } from "./format";
 import type { Scorecard } from "./scores";
 import { crimeShare, fifth, MIN_RATED_RESIDENTS, MIN_RATED_SCHOOLS, type Tone } from "./scale";
@@ -32,6 +33,7 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
       : { key, label, word: unrated.word, tone: "none", note: unrated.note };
   };
   const m = s.schools?.matric ?? null;
+  const unplaced = !s.schools && (getMeta().area?.schools?.unplaced_provinces ?? []).includes(s.province);
   const schools: Tile = card.schools
     ? {
         key: "schools",
@@ -47,11 +49,13 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
     : {
         key: "schools",
         label: "Schools",
-        word: s.schools ? "Too few to rate" : "No schools",
+        word: s.schools ? "Too few to rate" : unplaced ? "Not mapped" : "No schools",
         tone: "none",
         note: s.schools
           ? `${m?.schools ?? 0} of ${num(s.schools.count)} schools wrote matric; a rating needs ${MIN_RATED_SCHOOLS}`
-          : undefined,
+          : unplaced
+            ? `The DBE list gives no locations for ${s.province} schools`
+            : undefined,
       };
   const hospital = s.access?.find((a) => a.key === "hospital");
   const audit = s.municipality?.audit.at(-1);

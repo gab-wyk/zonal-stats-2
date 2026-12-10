@@ -20,7 +20,8 @@ interface Props {
 const { name, rows, caption } = Astro.props;
 // Log scale centred on 1x, so "half" and "double" sit the same distance from the line.
 const extreme = Math.max(4, ...rows.map((r) => Math.max(r.ratio, 1 / Math.max(r.ratio, 0.01))));
-const lim = Math.min(Math.log2(extreme), 5);
+// The scale always reaches the largest multiple (up to 128×), so no bar is cut at the edge.
+const lim = Math.min(Math.ceil(Math.log2(extreme)), 7);
 const pos = (r: number) => 50 + (Math.max(-lim, Math.min(lim, Math.log2(Math.max(r, 0.01)))) / lim) * 50;
 const word = (r: number) =>
   r >= 1.15 ? `${num(r, r < 10 ? 1 : 0)}×` : r <= 0.87 ? `${num(r, r < 0.1 ? 2 : 1)}×` : "≈1×";
@@ -30,7 +31,7 @@ const k = 2 ** Math.floor(lim);
 <figure
   class="rb"
   role="img"
-  aria-label={`${name}: ${rows.map((r) => `${r.label} ${num(r.ratio, 1)} times the national average`).join("; ")}.`}
+  aria-label={`${name}: ${rows.map((r) => `${r.label} ${num(r.ratio, 1)} times the national rate`).join("; ")}.`}
 >
   <figcaption class="chart-title">{caption}</figcaption>
   <ul>
@@ -38,7 +39,7 @@ const k = 2 ** Math.floor(lim);
       const at = pos(r.ratio);
       const worse = r.ratio > 1;
       return (
-        <li title={`${r.label}: ${num(r.count)} cases, ${num(r.ratio, 2)}× the average area`}>
+        <li title={`${r.label}: ${num(r.count)} cases, ${num(r.ratio, 2)}× the national rate`}>
           <span class="rb-label">{r.label}</span>
           <span class="rb-track">
             <span
@@ -66,16 +67,16 @@ const k = 2 ** Math.floor(lim);
     <span />
     <span class="rb-ticks">
       <i style={`left:${pos(1 / k)}%`}>{num(k)}× less</i>
-      <i style="left:50%">SA average</i>
+      <i style="left:50%">National rate</i>
       <i style={`left:${pos(k)}%`}>{num(k)}× more</i>
     </span>
   </div>
   <p class="rb-key">
     <span>
-      <i class="sw worse" /> More than the average area
+      <i class="sw worse" /> Above the national rate
     </span>
     <span>
-      <i class="sw better" /> Less
+      <i class="sw better" /> Below
     </span>
   </p>
 </figure>

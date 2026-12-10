@@ -1509,3 +1509,10 @@ main > h2 {
   font-weight: 500;
   border-bottom: 1px solid var(--ink);
 }
+
+/* Embed: the area name is the widget's heading, at body-text weight so it sits in a host page. */
+.embed-head .embed-title {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}

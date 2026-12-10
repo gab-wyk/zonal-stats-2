@@ -113,12 +113,38 @@ def schools_by_area(schools: pd.DataFrame | None) -> tuple[dict[str, Any], dict[
         "min_wrote": MIN_WROTE,
         "good_pass": GOOD_PASS,
         "source": "Department of Basic Education: schools masterlist and NSC school performance report",
+        # Provinces where the DBE list gives most schools no location, so areas there cannot show schools.
+        "unplaced_provinces": unplaced_provinces(schools),
     }
     return out, meta
 
 
+# The first digit of a DBE EMIS number is the province.
+EMIS_PROVINCE = {
+    "1": "Western Cape",
+    "2": "Eastern Cape",
+    "3": "Northern Cape",
+    "4": "Free State",
+    "5": "KwaZulu-Natal",
+    "6": "North West",
+    "7": "Gauteng",
+    "8": "Mpumalanga",
+    "9": "Limpopo",
+}
+
+
+def unplaced_provinces(schools: pd.DataFrame, share: float = 0.5) -> list[str]:
+    """Provinces where more than ``share`` of the listed schools have no area (no coordinates)."""
+    prov = schools["emis"].astype(str).str[:1].map(EMIS_PROVINCE)
+    miss = schools["station_id"].isna().groupby(prov).mean()
+    return sorted(str(p) for p, v in miss.items() if v > share)
+
+
 def _coord(v: Any) -> float | None:
     return _num(v, 5)
+
+
+BEACH_COAST_SLACK_KM = 5
 
 
 def access_by_area(access: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
@@ -130,6 +156,11 @@ def access_by_area(access: pd.DataFrame | None) -> tuple[dict[str, Any], dict[st
         for k, label in ACCESS_LABELS.items():
             km = _num(r.get(f"{k}_km"))
             if km is None:
+                continue
+            # OpenStreetMap tags dam and river "beaches" inland (Hillbrow had one 0,8 km away): a beach
+            # counts only when it is about as close as the sea itself.
+            coast = _num(r.get("coast_km"))
+            if k == "beach" and coast is not None and km < coast - BEACH_COAST_SLACK_KM:
                 continue
             name = r.get(f"{k}_name")
             items.append({"key": k, "label": label, "km": km, "name": name if isinstance(name, str) else ""})
