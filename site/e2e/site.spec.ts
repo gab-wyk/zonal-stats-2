@@ -274,9 +274,9 @@ test("area page shows a plain summary, safer alternatives and an embeddable scor
   await expect(
     page.getByText(/The biggest problem is theft from cars: [\d\s]+ per 100 000 residents/),
   ).toBeVisible();
-  // Sea Point has no neighbour or peer that is lower on both kinds of crime; Randburg does.
-  await page.goto("./area/randburg/");
-  await expect(page.getByRole("heading", { name: "Like Randburg, with less crime" })).toBeVisible();
+  // Sea Point has no neighbour or peer that is lower on both kinds of crime; Brixton does.
+  await page.goto("./area/brixton/");
+  await expect(page.getByRole("heading", { name: "Like Brixton, with less crime" })).toBeVisible();
   await page.goto("./area/sea-point/embed/");
   await expect(page.getByRole("link", { name: /Full profile on za-stats/ })).toBeVisible();
 });

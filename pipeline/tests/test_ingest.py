@@ -25,6 +25,7 @@ def test_same_file_twice_is_detected(make_quarter):
 
 def test_rename_is_detected_and_history_moves(make_quarter, monkeypatch):
     monkeypatch.setattr(ingest, "RENAME_MIN_OVERLAP", 3)
+    monkeypatch.setattr(ingest, "RENAME_MIN_NONZERO", 3)
     months_a = [(2024, 4), (2025, 4)]
     months_b = [(2025, 4), (2026, 4)]
     canon = ingest.Canonical.empty()
@@ -39,6 +40,20 @@ def test_rename_is_detected_and_history_moves(make_quarter, monkeypatch):
     assert "old-name" not in set(canon.stations["id"])
     assert canon.resolve("old-name") == "new-name"
     assert "2024-04" in set(canon.counts.query("station_id == 'new-name'")["period"])
+
+
+def test_station_missing_from_one_release_is_not_merged_into_an_existing_neighbour(make_quarter, monkeypatch):
+    """Small rural precincts look alike (mostly zeros): a missing station must never be folded into a
+    station that was already in the register (it deleted Elands Height's history in a test)."""
+    monkeypatch.setattr(ingest, "RENAME_MIN_OVERLAP", 3)
+    monkeypatch.setattr(ingest, "RENAME_MIN_NONZERO", 3)
+    canon = ingest.Canonical.empty()
+    _ingest(canon, make_quarter({"Elands": 7, "Mbizeni": 7}, [(2025, 4)], name="a.xlsx"))
+    before = len(canon.counts.query("station_id == 'elands'"))
+    report = _ingest(canon, make_quarter({"Mbizeni": 7}, [(2025, 4), (2025, 5)], name="b.xlsx"))
+    assert report["renames"] == {}
+    assert "elands" in set(canon.stations["id"])
+    assert len(canon.counts.query("station_id == 'elands'")) == before
 
 
 def test_unknown_category_fails(make_quarter):

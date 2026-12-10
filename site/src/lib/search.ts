@@ -124,6 +124,9 @@ export function matchedPlace(row: Searchable, query: string): string | undefined
   );
 }
 
+/** Metro districts: where most people searching for a suburb name mean, when several areas share it. */
+const METROS = new Set(UMBRELLAS.filter((u) => u.district && u.rankings).map((u) => u.district));
+
 function score(row: Searchable, q: string): number {
   const name = norm(row.name);
   const old = row.aliases.map((a) => a.replace(/-/g, " "));
@@ -157,6 +160,7 @@ export function searchAreas<T extends Searchable>(rows: readonly T[], query: str
     .sort(
       (a, b) =>
         b.score - a.score ||
+        Number(METROS.has(b.row.district)) - Number(METROS.has(a.row.district)) ||
         (b.row.population ?? 0) - (a.row.population ?? 0) ||
         a.row.name.localeCompare(b.row.name),
     )

@@ -273,6 +273,25 @@ def drop_geonames_twins(pts: pd.DataFrame) -> pd.DataFrame:
     return pts.loc[keep]
 
 
+def owner_only(places: pd.DataFrame, fc: dict[str, Any]) -> pd.DataFrame:
+    """A place listed in several areas (a big town outline spilling over its neighbours) stays only in the
+    area that holds its centre point: "Includes Bellville" belongs on Bellville, not on Durbanville too."""
+    from shapely.geometry import Point
+
+    ids, polys, _tree_ = _tree(fc)
+    poly = dict(zip(ids, polys, strict=True))
+    key = ["name", "lat", "lon"]
+    dup = places.duplicated(key, keep=False) & (places["how"] == "inside")
+    keep = pd.Series(True, index=places.index)
+    for _, g in places[dup].groupby(key):
+        r = g.iloc[0]
+        pt = Point(float(r["lon"]), float(r["lat"]))
+        owners = [i for i, sid in g["station_id"].items() if sid in poly and poly[sid].covers(pt)]
+        if owners:
+            keep[[i for i in g.index if i not in owners[:1]]] = False
+    return places[keep].reset_index(drop=True)
+
+
 def combine(
     fc: dict[str, Any],
     stations: pd.DataFrame,
@@ -305,7 +324,7 @@ def combine(
     near = near_centre(allpts, stations, missing) if len(allpts) else pd.DataFrame(columns=COLUMNS)
     out = pd.concat([pts[COLUMNS], near], ignore_index=True).astype({"population": "Int64"})
     out["lat"], out["lon"] = out["lat"].astype(float).round(5), out["lon"].astype(float).round(5)
-    return out.reset_index(drop=True)
+    return owner_only(out.reset_index(drop=True), fc)
 
 
 def run(canonical_dir: Path, raw_dir: Path) -> dict[str, Any]:  # pragma: no cover - network

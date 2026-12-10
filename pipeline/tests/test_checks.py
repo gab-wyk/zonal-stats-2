@@ -70,3 +70,22 @@ def test_check_passes_when_implausible_rates_are_blanked_with_a_reason(tmp_path)
     ).to_csv(tmp_path / "muni_finance.csv", index=False)
     errors = [p for p in checks.run(_canon(stations), tmp_path) if p["level"] == "error"]
     assert [p for p in errors if "muni_finance" in p["message"]] == []
+
+
+def test_station_point_in_another_district_is_caught():
+    from zastats.checks import points_in_wrong_district
+
+    def square(x0: float) -> dict:
+        return {"type": "Polygon", "coordinates": [[[x0, 0], [x0 + 1, 0], [x0 + 1, 1], [x0, 1], [x0, 0]]]}
+
+    geo = {
+        "features": [
+            {"properties": {"id": "a"}, "geometry": square(0)},
+            {"properties": {"id": "b"}, "geometry": square(5)},
+        ]
+    }
+    stations = pd.DataFrame(
+        [("a", "North", 0.5, 0.5), ("b", "South", 0.5, 5.5), ("c", "South", 0.5, 0.6)],
+        columns=["id", "district", "lat", "lon"],
+    )
+    assert points_in_wrong_district(stations, geo) == [("c", "South", "North")]

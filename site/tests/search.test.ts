@@ -154,3 +154,27 @@ describe("search aliases and size", () => {
     expect(searchAreas(metro, "Port Elizabeth")[0]?.id).toBe("kwazakele");
   });
 });
+
+describe("suburb names shared by several areas", () => {
+  it("prefers the metro area when the match is equally good", () => {
+    const rows = [
+      {
+        id: "kwadukuza",
+        name: "KwaDukuza",
+        district: "Ilembe District",
+        province: "KwaZulu-Natal",
+        aliases: [],
+        places: ["Melville"],
+      },
+      {
+        id: "brixton",
+        name: "Brixton",
+        district: "Johannesburg District",
+        province: "Gauteng",
+        aliases: [],
+        places: ["Melville"],
+      },
+    ];
+    expect(searchAreas(rows, "Melville")[0]!.id).toBe("brixton");
+  });
+});

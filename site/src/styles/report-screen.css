@@ -7,7 +7,7 @@
     overflow-x: visible;
   }
   .rp.rp-fit .rp-page {
-    zoom: var(--rp-zoom, 1);
+    zoom: calc(var(--rp-zoom, 1) * var(--fit, 1));
   }
 }
 @media screen and (max-width: 600px) {

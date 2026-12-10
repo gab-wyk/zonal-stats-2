@@ -1,0 +1,3 @@
+station_id,name,kind,population,how,source,lat,lon,fetched
+norwood,Houghton Estate,suburb,,inside,curated,-26.163,28.063,2026-12-10
+norwood,Houghton,suburb,,inside,curated,-26.163,28.063,2026-12-10

@@ -111,6 +111,7 @@ const charts = items.map((it) => {
               style={`left:${chart.med}%`}
             >
               {chart.of === "areas" ? "Median area" : "Median"} {chart.medLabel}
+              {chart.unit?.startsWith("per") ? ` ${chart.unit}` : ""}
             </span>
             <span>{chart.hi}</span>
           </div>

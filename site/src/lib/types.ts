@@ -77,6 +77,8 @@ export interface AreaMeta {
     min_wrote: number;
     good_pass: number;
     source: string;
+    /** Provinces whose schools the DBE list gives no location for. */
+    unplaced_provinces?: string[];
   } | null;
   access?: { fetched: string | null; labels: Record<string, string>; license: string } | null;
   services?: { year: number; source: string; labels: Record<string, string> } | null;

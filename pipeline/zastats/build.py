@@ -104,7 +104,7 @@ def load_area_data(src: Path) -> dict[str, Any]:
         "amenities": csv("amenities.csv"),
         "amenity_points": pd.read_parquet(pts) if pts.exists() else None,
         "municipal_audit": csv("municipal_audit.csv"),
-        "places": csv("places.csv"),
+        "places": with_curated_places(csv("places.csv")),
         "schools": csv("schools.csv"),
         "access": csv("access.csv"),
         "census_muni": csv("census_muni.csv"),
@@ -194,6 +194,48 @@ def desc_rank(values: pd.Series) -> pd.Series:
     return values.rank(method="min", ascending=False).astype("Int64")
 
 
+# Misspellings in the OpenStreetMap place names.
+PLACE_NAME_FIXES = {"Aukland Park": "Auckland Park"}
+CURATED_PLACES = Path(__file__).resolve().parents[1] / "curated" / "places.csv"
+
+
+def with_curated_places(places: pd.DataFrame | None, path: Path = CURATED_PLACES) -> pd.DataFrame | None:
+    """Well-known suburbs OpenStreetMap places in the wrong area or misses, checked against the official
+    outlines (``pipeline/curated/places.csv``), listed first in their area."""
+    if places is None or not path.exists():
+        return places
+    places = places.assign(name=places["name"].replace(PLACE_NAME_FIXES))
+    extra = pd.read_csv(path)
+    rest = places[~places["name"].str.casefold().isin(set(extra["name"].str.casefold()))]
+    return pd.concat([extra, rest], ignore_index=True)
+
+
+OPENINGS = Path(__file__).resolve().parents[1] / "curated" / "precinct_openings.csv"
+
+
+def apply_curated_openings(
+    boundaries: dict[str, dict[str, Any]],
+    totals: dict[str, list[float | None]],
+    years: list[str],
+    path: Path = OPENINGS,
+) -> None:
+    """Add precinct openings the automatic detection misses (a new station with no outline yet, or one carved
+    out part-way through a year), from ``pipeline/curated/precinct_openings.csv``."""
+    if not path.exists():
+        return
+    for r in pd.read_csv(path, dtype=str).itertuples(index=False):
+        o = analysis.opened(totals.get(r.station_id) or [])
+        if o is None:
+            o = len(years) - 1
+        start = min(o + 1, len(years) - 1)
+        parents = [p for p in str(r.parents).split("|") if p and p in totals]
+        boundaries[r.station_id] = {"start": start, "year": years[start], "kind": "opened", "with": parents}
+        for p in parents:
+            cur = boundaries.get(p)
+            if cur is None or start >= cur["start"]:
+                boundaries[p] = {"start": start, "year": years[start], "kind": "carved", "with": [r.station_id]}
+
+
 def build(canonical: dict[str, Any]) -> dict[str, Any]:
     counts: pd.DataFrame = canonical["counts"]
     stations = canonical["stations"].set_index("id").sort_index()
@@ -242,13 +284,26 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     part_now = part_prev = None
     if partial:
         y = partial["year"]
-        mm = sorted(months.loc[months["year"] == y, "period"].unique())
+        tot = months[months["category"] == config.TOTAL]
+        cover = tot[tot["year"] == y].groupby("period")["station_id"].nunique()
+        mm = sorted(cover[cover >= 0.98 * tot.groupby("period")["station_id"].nunique().max()].index)
         prev_mm = [f"{int(m[:4]) - 1:04d}{m[4:]}" for m in mm]
+        # Like for like per station: only stations that report every one of these months in both years
+        # are compared, so a month a few stations have and others lack never creates a fake change.
+        has = months[months["category"] == config.TOTAL].groupby("station_id")["period"].agg(set)
+        both = {sid for sid, ps in has.items() if set(mm) <= ps and set(prev_mm) <= ps}
         sel = months[months["period"].isin(mm)]
         part_now = sel.groupby(["station_id", "category"])["count"].sum()
-        selp = months[months["period"].isin(prev_mm)]
+        selp = months[months["period"].isin(prev_mm) & months["station_id"].isin(both)]
         part_prev = selp.groupby(["station_id", "category"])["count"].sum() if len(selp) else None
-        partial = {**partial, "previous_first_month": prev_mm[0], "previous_last_month": prev_mm[-1]}
+        partial = {
+            **partial,
+            "months": len(mm),
+            "first_month": mm[0],
+            "last_month": mm[-1],
+            "previous_first_month": prev_mm[0],
+            "previous_last_month": prev_mm[-1],
+        }
 
     # ---- risk model: severity-weighted volume (kept for reference) ----------
     composite = sum(latest_series(c).fillna(0) * w for c, w in config.RISK_WEIGHTS.items())
@@ -364,6 +419,9 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     # ---- trends: missing before a precinct opened, newest year on the annual basis, boundary changes ----
     near_for_splits = {sid: profile["neighbours"].get(sid) or nearest_points(sid, coords, k=6) for sid in ids}
     boundaries = analysis.boundary_changes(total_series, years, near_for_splits)
+    apply_curated_openings(boundaries, total_series, years)
+    # Areas whose boundaries changed in the last two years: their recent changes compare different areas.
+    recently_split = {sid for sid, b in boundaries.items() if b["start"] >= len(years) - 2}
     adjust = latest_basis_factors(wide, years, compare_prev, cov["basis"])
 
     def trend_series(sid: str, cat: str) -> list[float | None]:
@@ -457,7 +515,9 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             }
             if part_now is not None:
                 entry["partial"] = _int(part_now.get((sid, key)))
-                entry["partial_prev"] = _int(part_prev.get((sid, key))) if part_prev is not None else None
+                entry["partial_prev"] = (
+                    _int(part_prev.get((sid, key))) if part_prev is not None and sid not in recently_split else None
+                )
             cats.append(entry)
 
         district = meta["district"]
@@ -498,6 +558,8 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         if part_now is not None:
             pn = _int(part_now.get((sid, config.TOTAL)))
             pp = _int(part_prev.get((sid, config.TOTAL))) if part_prev is not None else None
+            if sid in recently_split:
+                pp = None
             partial_doc = {"total": pn, "previous": pp, "change": _change(pn, pp)}
 
         doc = {

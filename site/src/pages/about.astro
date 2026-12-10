@@ -205,10 +205,13 @@ const jsonLd = {
         A negative binomial regression for each crime type explains counts from residents (as exposure),
         population density, night-time light, lit land near the area's main centre, mapped amenities per
         resident and the province. The model gives each area an expected count, and its actual count is placed
-        in the model's predictive distribution. "Well above expected" means a count the model would see less
-        than one time in ten for an area like this. The model leaves out income and unemployment, so a gap
-        between actual and expected says only that something it doesn't measure is different, not what. Model
-        coefficients and fit are on the <a href={url("analysis/")}>national analysis page</a>.
+        in the model's predictive distribution. Each area gets a two-sided p-value from that distribution, and
+        "Well above expected" means it stays significant after a Benjamini-Hochberg correction across all
+        areas at a 10% false-discovery rate. Gaps that do not pass are shown as "higher" or "lower, but not
+        unusual for the model" rather than "in line", because the model explains only part of the variation.
+        The model leaves out income and unemployment, so a gap between actual and expected says only that
+        something it doesn't measure is different, not what. Model coefficients and fit are on the{" "}
+        <a href={url("analysis/")}>national analysis page</a>.
       </dd>
       <dt>Similar areas</dt>
       <dd>

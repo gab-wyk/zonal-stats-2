@@ -217,7 +217,11 @@ export async function initCompare(): Promise<void> {
       );
     }
     addRow(`Serious crimes, ${cfg.latest}`, (c) => num(c.total), "num");
-    addRow(`Change, ${cfg.latest} on ${cfg.previous ?? "the year before"}`, (c) => pct(c.yoy), "num");
+    addRow(
+      `Change, financial year ${cfg.latest} on ${cfg.previous ?? "the year before"}`,
+      (c) => pct(c.yoy),
+      "num",
+    );
     table.append(thead, tbody);
 
     const box = el("div", "chart-box");

@@ -74,7 +74,10 @@ function standoutSentence(f: VerdictFacts): string {
   if (ratio <= 0.5)
     return s.count === 0
       ? `No ${s.crime === "murder" ? "murders were" : `cases of ${s.crime} were`} recorded in ${f.name}${s.year ? ` in ${s.year}` : ""}; the national rate is ${per(s.national)} per 100 000 residents.`
-      : `${cap(s.crime)} is rare in ${f.name}: ${per(s.rate)} per 100 000 residents${cases}, against ${per(s.national)} nationally.`;
+      : s.count !== undefined && s.count < 10
+        ? // Too few cases for a rate worth quoting: the smoothed rate would not match the count beside it.
+          `${cap(s.crime)} is rare in ${f.name}: ${num(s.count)} ${s.count === 1 ? "case" : "cases"}${s.year ? ` in ${s.year}` : ""}, against ${per(s.national)} per 100 000 residents nationally.`
+        : `${cap(s.crime)} is rare in ${f.name}: ${per(s.rate)} per 100 000 residents${cases}, against ${per(s.national)} nationally.`;
   return "";
 }
 

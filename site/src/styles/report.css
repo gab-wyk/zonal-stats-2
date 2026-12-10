@@ -639,4 +639,18 @@
   .rp-page:last-child {
     break-after: auto;
   }
+  /* A sheet that runs long is scaled to fit one page (scripts/reportscale.ts sets --fit). */
+  .rp-page.rp-shrunk {
+    zoom: var(--fit, 1);
+  }
+}
+/* Scaled sheets keep their A4 outline: widen and lengthen before zooming so the result is A4. */
+.rp-page.rp-shrunk {
+  width: calc(var(--pw) / var(--fit, 1));
+  min-height: calc(var(--ph) / var(--fit, 1));
+}
+@media print {
+  .rp-page.rp-shrunk {
+    min-height: calc(296mm / var(--fit, 1));
+  }
 }

@@ -52,6 +52,7 @@ AGGREGATE_PARTS = {
 MAX_YOY_JUMP = 5.0  # a station total that grows 5x in a year deserves a look
 MAX_KM_OUTSIDE = 2.0  # a station point this far outside its own outline is an error
 WARN_KM_OUTSIDE = 0.5
+MONTH_COVERAGE = 0.98  # a recent month reported by fewer stations than this share is an error
 ANNUAL_QUARTERLY_TOLERANCE = 0.10  # annual vs summed quarterly figures for the same year
 ATTEMPTED_MURDER_RATIO = 10.0  # attempted murders per murder, with at least 50 attempted murders
 
@@ -85,6 +86,30 @@ def points_outside(stations: pd.DataFrame, geo: dict) -> list[tuple[str, float]]
         if km > 0:
             out.append((sid, round(km, 2)))
     return sorted(out, key=lambda x: -x[1])
+
+
+def points_in_wrong_district(stations: pd.DataFrame, geo: dict) -> list[tuple[str, str, str]]:
+    """Stations whose point lies inside another precinct of a different SAPS district than SAPS lists.
+
+    Catches points geocoded by name to a same-named place elsewhere (Sunrise View, Free State, was placed
+    in Pretoria; Majola, OR Tambo, in Gqeberha). Returns (station, its district, the district it sits in).
+    """
+    from shapely.geometry import Point, shape
+    from shapely.strtree import STRtree
+
+    prov = dict(zip(stations["id"], stations["district"], strict=True))
+    feats = [(f["properties"].get("id"), shape(f["geometry"])) for f in geo.get("features", [])]
+    feats = [(sid, g) for sid, g in feats if sid in prov]
+    if not feats:
+        return []
+    tree = STRtree([g for _, g in feats])
+    out = []
+    for r in stations.dropna(subset=["lat", "lon"]).itertuples(index=False):
+        p = Point(float(r.lon), float(r.lat))
+        hits = [feats[j] for j in tree.query(p, predicate="within")]
+        if hits and all(prov[sid] != r.district for sid, _ in hits):
+            out.append((r.id, r.district, prov[hits[0][0]]))
+    return out
 
 
 def council_checks(src: Path) -> list[dict[str, str]]:
@@ -218,6 +243,19 @@ def run(canon: Canonical, src: Path | None = None) -> list[dict[str, str]]:
                 f"more than {ANNUAL_QUARTERLY_TOLERANCE:.0%} (trends put the newest quarterly year on the annual basis)"
             )
 
+    # Month coverage: a month that far fewer stations report than the month before would make every other
+    # area's year-to-date and 12-month change compare unequal windows (a partial file creates fake falls).
+    if len(months):
+        per_month = months.groupby("period")["station_id"].nunique().sort_index()
+        top = int(per_month.max())
+        thin = per_month[(per_month < MONTH_COVERAGE * top) & (per_month.index.isin(per_month.index[-18:]))]
+        if len(thin):
+            err(
+                f"months reported by fewer than {MONTH_COVERAGE:.0%} of stations ({top}): "
+                + ", ".join(f"{p} ({n})" for p, n in thin.items())
+                + "; windows over these months would compare unequal coverage"
+            )
+
     # Attempted murder far above murder usually means a recording or classification problem.
     if {"murder", "attempted-murder"} <= set(fy["category"]):
         last_year = sorted(fy["period"].unique())[-1]
@@ -260,6 +298,15 @@ def area_checks(canon: Canonical, src: Path) -> list[dict[str, str]]:
                     "level": "warning",
                     "message": "station points just outside their own area: "
                     + ", ".join(f"{s} ({km:.1f} km)" for s, km in near),
+                }
+            )
+        wrong = points_in_wrong_district(canon.stations, geo)
+        if wrong:
+            out.append(
+                {
+                    "level": "error",
+                    "message": "station points in a different district from the one SAPS lists: "
+                    + ", ".join(f"{s} ({p} station, placed in {q})" for s, p, q in wrong),
                 }
             )
     unknown = sorted(set(curated_nonresidential()) - set(canon.stations["id"]))
