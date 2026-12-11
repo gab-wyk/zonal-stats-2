@@ -17,6 +17,7 @@ import {
   amenityWord,
   bandTone,
   bandWord,
+  consistentBand,
   crimeShare,
   lightWord,
   MIN_RATED_SCHOOLS,
@@ -236,7 +237,7 @@ export function getScorecards(): Map<string, Scorecard> {
     const pRatios = crimeRatios(s, PROPERTY_WEIGHTS);
     let violent: Reading | null = null;
     if (vp !== undefined) {
-      const band = xsaBand(violentRaw.get(id)!, murderAboveSA(s));
+      const band = consistentBand(xsaBand(violentRaw.get(id)!, murderAboveSA(s)), vRatios, "violent");
       const note = violentNote(vRatios);
       violent = {
         pct: vp,
@@ -251,7 +252,7 @@ export function getScorecards(): Map<string, Scorecard> {
     }
     let property: Reading | null = null;
     if (pp !== undefined) {
-      const band = xsaBand(propertyRaw.get(id)!);
+      const band = consistentBand(xsaBand(propertyRaw.get(id)!), pRatios, "property");
       const note = propertyNote(pRatios);
       property = {
         pct: pp,
@@ -418,6 +419,7 @@ export function finderRows(): FinderRow[] {
       vband: c.violent?.band ?? null,
       pband: c.property?.band ?? null,
       burglary: c.property?.ratios?.find((x) => x.key === "burglary-residential")?.ratio ?? null,
+      burglaryCases: c.property?.ratios?.find((x) => x.key === "burglary-residential")?.count ?? null,
       murder: st.status === "ok" ? (murder.get(s.id) ?? null) : null,
       trend: c.direction?.pct ?? null,
       amenities: c.convenience?.pct ?? null,

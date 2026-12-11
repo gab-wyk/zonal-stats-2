@@ -1,7 +1,14 @@
 /** The area finder page. State lives in the URL; DOM is built with textContent only. */
 import { FACTORS, PRESETS, rank, type Factor, type FinderRow, type Weights } from "../lib/finder";
 import { areaUrl } from "../lib/paths";
-import { amenityWord, bandWord, districtLabel, ratioText, schoolWord } from "../lib/scale";
+import {
+  amenityWord,
+  bandWord,
+  districtLabel,
+  MIN_CASES_FOR_RATIO,
+  ratioText,
+  schoolWord,
+} from "../lib/scale";
 
 const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 import { loadRows } from "./rows";
@@ -152,7 +159,14 @@ export async function initFinder(): Promise<void> {
           el(
             "span",
             undefined,
-            `Home burglary: ${x.burglary === null || x.burglary === undefined ? "no figure" : `${ratioText(x.burglary)} the SA rate`}`,
+            `Recorded home burglary: ${
+              x.burglary === null || x.burglary === undefined
+                ? "no figure"
+                : // Below 10 cases a ratio is noise: the count, as on the area page (lib/scale.ts MIN_CASES_FOR_RATIO).
+                  typeof x.burglaryCases === "number" && x.burglaryCases < MIN_CASES_FOR_RATIO
+                  ? `${x.burglaryCases} ${x.burglaryCases === 1 ? "case" : "cases"}`
+                  : `${ratioText(x.burglary)} the SA rate`
+            }`,
           ),
           el(
             "span",

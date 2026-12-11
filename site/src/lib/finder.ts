@@ -26,6 +26,8 @@ export interface FinderRow {
   pband?: number | null;
   /** Recorded home burglary per resident over the SA rate (a per-crime ratio, never the composite). */
   burglary?: number | null;
+  /** Home burglaries recorded in the latest year: below 10 the finder gives the count, not the ratio. */
+  burglaryCases?: number | null;
   /** Share of rated areas with a lower murder rate (higher = worse). */
   murder?: number | null;
   /** Category, not a percentile: 25 improving ... 75 worsening. */
@@ -152,14 +154,14 @@ export const PRESETS: Preset[] = [
     key: "retirees",
     label: "Retirees",
     blurb:
-      "Recorded violent crime and recorded home burglary both below the SA rate, a hospital within 25 km, and everyday places nearby.",
+      "Recorded violent crime no higher than about the SA rate, recorded home burglary below it, a hospital within 25 km, and everyday places nearby.",
     weights: { violent: 3, murder: 2, property: 2, trend: 1, amenities: 2, services: 1, gov: 1 },
-    floors: { violentBandMax: 1, burglaryMax: 0.8, amenitiesMin: 30, servicesMin: 30, hospitalKmMax: 25 },
+    floors: { violentBandMax: 2, burglaryMax: 1, amenitiesMin: 30, servicesMin: 30, hospitalKmMax: 25 },
     holds: (r) =>
       known(r.vband) &&
-      r.vband <= 1 &&
+      r.vband <= 2 &&
       known(r.burglary) &&
-      r.burglary < 0.8 &&
+      r.burglary < 1 &&
       known(r.hospital) &&
       r.hospital <= 25 &&
       known(r.amenities) &&

@@ -58,11 +58,12 @@ describe("finder floors and pool", () => {
       expect(p.holds(row({})), p.key).toBe(true);
     }
     const retirees = PRESETS.find((p) => p.key === "retirees")!;
-    // "Recorded violent crime and home burglary both below the SA rate": About the SA rate fails it.
-    expect(meetsFloors(row({ vband: 2 }), retirees.floors)).toBe(false);
-    expect(retirees.holds(row({ vband: 2 }))).toBe(false);
-    expect(meetsFloors(row({ burglary: 1.1 }), retirees.floors)).toBe(false);
-    expect(retirees.holds(row({ burglary: 1.1 }))).toBe(false);
+    // "Violent crime no higher than about the SA rate, home burglary below it": Above fails it, and so
+    // does home burglary at the SA rate.
+    expect(meetsFloors(row({ vband: 3 }), retirees.floors)).toBe(false);
+    expect(retirees.holds(row({ vband: 3 }))).toBe(false);
+    expect(meetsFloors(row({ burglary: 1.0 }), retirees.floors)).toBe(false);
+    expect(retirees.holds(row({ burglary: 1.0 }))).toBe(false);
   });
   it("weights murder in every preset", () => {
     for (const p of PRESETS) expect(p.weights.murder ?? 0).toBeGreaterThan(0);

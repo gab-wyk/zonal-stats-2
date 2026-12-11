@@ -324,7 +324,7 @@ test("search finds every Soweto area and shows the area page's words", async ({ 
   await expect(page.locator(".result-group")).toContainText("Soweto is covered by");
   await expect(page.locator(".results").getByRole("link", { name: /Moroka/ })).toBeVisible();
   await expect(page.locator(".result").first()).toContainText(
-    /Violent crime (well below|below|about|above|well above) the SA rate/,
+    /Recorded violent crime (well below|below|about|above|well above) the SA rate/,
   );
   await expect(page.locator(".results")).not.toContainText(/Critical|Elevated|Moderate/);
 });

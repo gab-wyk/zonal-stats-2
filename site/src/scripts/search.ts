@@ -48,7 +48,11 @@ function words(row: Row): HTMLSpanElement {
   // The same words as the area page: recorded violent crime against the SA rate.
   const w = bandWord(r.vband);
   span.append(
-    el("span", `tone-${bandTone(r.vband)}`, `Violent crime ${w.charAt(0).toLowerCase()}${w.slice(1)}`),
+    el(
+      "span",
+      `tone-${bandTone(r.vband)}`,
+      `Recorded violent crime ${w.charAt(0).toLowerCase()}${w.slice(1)}`,
+    ),
   );
   return span;
 }

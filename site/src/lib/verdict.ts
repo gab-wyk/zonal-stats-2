@@ -127,7 +127,8 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
       kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} and ${kinds.at(-1)}` : (kinds[0] ?? "places");
     if (pct >= 85 && kinds.length)
       out.push({
-        text: `Everyday places are close at hand: ${num(total)} ${what} are mapped in and around ${f.name}.`,
+        // The number is every kind together: never "185 health facilities" when most are bus stops.
+        text: `Everyday places are close at hand: ${num(total)} are mapped in and around ${f.name}, among them ${what}.`,
         strength: pct - 55,
       });
     else if (pct < 15)
