@@ -11,21 +11,33 @@ const description =
 ---
 
 <Base title="For estate agents" description={description}>
-  <section class="hero hero-small">
-    <p class="eyebrow">For estate agents and property professionals</p>
-    <h1>Answer “is it safe?” before the buyer asks</h1>
-    <p class="lede">
-      Every buyer and tenant asks about crime, schools and shops. Give them a plain answer for any of South
-      Africa's {num(meta.station_count)} police-precinct areas, on two pages with your name on them.
-    </p>
-    <p class="btn-row">
-      <a class="btn primary" href="#waitlist">
-        Join the Pro waitlist
-      </a>{" "}
-      <a class="btn" href={`${areaUrl("sea-point")}report/?sample=agent`}>
-        See a sample report (demo branding)
-      </a>
-    </p>
+  <section class="hero hero-small agents-hero">
+    <div>
+      <p class="eyebrow">For estate agents and property professionals</p>
+      <h1>Answer “is it safe?” before the buyer asks</h1>
+      <p class="lede">
+        Every buyer and tenant asks about crime, schools and shops. Give them a plain answer for any of South
+        Africa's {num(meta.station_count)} police-precinct areas, on two pages with your name on them.
+      </p>
+      <p class="btn-row">
+        <a class="btn primary" href="#waitlist">
+          Join the Pro waitlist
+        </a>{" "}
+        <a class="btn" href={`${areaUrl("sea-point")}report/?sample=agent`}>
+          See a sample report (demo branding)
+        </a>
+      </p>
+    </div>
+    <a class="agents-sample" href={`${areaUrl("sea-point")}report/?sample=agent`}>
+      <img
+        src={url("img/sample-report.jpg")}
+        width="840"
+        height="1189"
+        alt="Page one of the Sea Point area report, with a sample agency's name and contact details in the header"
+        loading="lazy"
+        decoding="async"
+      />
+    </a>
   </section>
 
   <h2>What you get</h2>
@@ -62,6 +74,7 @@ const description =
       <ul>
         <li>Every area profile, map and ranking</li>
         <li>Printable area report with za-stats branding</li>
+        <li>Area widget with za-stats branding</li>
         <li>Compare up to three areas</li>
       </ul>
       <a class="btn" href={url("")}>
@@ -77,7 +90,7 @@ const description =
       </p>
       <ul>
         <li>Unlimited reports with your branding</li>
-        <li>Area widget for your website</li>
+        <li>The area widget with your logo instead of ours</li>
         <li>Quarterly alerts for up to 20 areas</li>
         <li>Comparison packs for buyers</li>
       </ul>

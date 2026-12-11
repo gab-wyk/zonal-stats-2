@@ -65,7 +65,8 @@ describe.skipIf(!HAVE)("ratings over the real data", async () => {
 
   it("names the recorded-burglary list honestly, with the under-reporting note", () => {
     const l = rankLists(groups()[0]!.ids).find((x) => x.key === "property")!;
-    expect(l.title).toBe("Lowest recorded burglary and car crime");
-    expect(l.note).toMatch(/under-reporting/);
+    expect(l.title).toBe("Fewest burglaries and car break-ins reported to police");
+    // The caveat sits above the list, in its blurb, not below it.
+    expect(l.blurb).toMatch(/under-reported/);
   });
 });

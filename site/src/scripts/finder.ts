@@ -3,6 +3,9 @@ import { FACTORS, PRESETS, rank, type Factor, type FinderRow, type Weights } fro
 import { areaUrl } from "../lib/paths";
 import { amenityWord, crimeWord, districtLabel, schoolWord } from "../lib/scale";
 import { loadRows } from "./rows";
+import { initSaveButtons, saveButton } from "./saved";
+
+const LAST_REGION = "za-stats:finder-in";
 
 const LEVELS = ["Doesn't matter", "Nice to have", "Important", "Essential"];
 
@@ -46,8 +49,18 @@ export async function initFinder(): Promise<void> {
   const readUrl = () => {
     const q = new URLSearchParams(location.search);
     const preset = PRESETS.find((p) => p.key === q.get("for"));
-    const want = q.get("in");
+    let want = q.get("in");
+    // No place in the link: the place chosen last time, if any.
+    if (!want)
+      try {
+        want = localStorage.getItem(LAST_REGION);
+      } catch {
+        want = null;
+      }
     if (want && [...region.options].some((o) => o.value === want)) region.value = want;
+    // A custom set of weights in the link: show the sliders that made it.
+    const tune = document.getElementById("finder-tune") as HTMLDetailsElement | null;
+    if (tune && !preset && FACTORS.some((f) => q.has(f.key))) tune.open = true;
     // A shared custom link lists only the factors that matter; the rest are 0.
     const custom = !preset && FACTORS.some((f) => q.has(f.key));
     for (const [k, input] of sliders) {
@@ -59,8 +72,11 @@ export async function initFinder(): Promise<void> {
     markPreset(preset?.key ?? null);
   };
 
-  const markPreset = (key: string | null) =>
+  const blurb = document.getElementById("preset-blurb");
+  const markPreset = (key: string | null) => {
     presetButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === key)));
+    if (blurb) blurb.textContent = presetButtons.find((b) => b.dataset.preset === key)?.dataset.blurb ?? "";
+  };
 
   const weights = (): Weights => {
     const w: Weights = {};
@@ -87,7 +103,16 @@ export async function initFinder(): Promise<void> {
     );
     const presetKey = presetButtons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.preset;
     const preset = PRESETS.find((p) => p.key === presetKey);
-    const all = rank(pool, w, undefined, preset?.floors);
+    const ranked0 = rank(pool, w, undefined, preset?.floors);
+    // When schools matter to a preset, an area with no school rating can't top the list on the
+    // other figures: it follows the areas whose schools are rated.
+    const all =
+      preset && (preset.weights.schools ?? 0) > 0
+        ? [
+            ...ranked0.filter((x) => x.r.schools !== null && x.r.schools !== undefined),
+            ...ranked0.filter((x) => x.r.schools === null || x.r.schools === undefined),
+          ]
+        : ranked0;
     const ranked = all.slice(0, 20);
     const any = Object.values(w).some(Boolean);
     const left = pool.length - pool.filter((x) => x.ok !== false).length;
@@ -114,8 +139,10 @@ export async function initFinder(): Promise<void> {
           ` ${districtLabel(x.district).replace(/ District$/, "")}, ${x.province}`,
         );
         const meter = el("span", "finder-match");
-        meter.style.setProperty("--m", `${m}%`);
-        meter.textContent = `${m}% match`;
+        const bar = el("span", "finder-match-bar");
+        bar.style.setProperty("--m", `${m}%`);
+        bar.setAttribute("aria-hidden", "true");
+        meter.append(el("span", undefined, `${m}% match`), bar);
         const chips = el("span", "finder-chips small");
         chips.append(
           el(
@@ -139,7 +166,15 @@ export async function initFinder(): Promise<void> {
             `Schools: ${x.schools === null || x.schools === undefined ? "too few to rate" : schoolWord(x.schools).toLowerCase()}`,
           ),
         );
-        li.append(a, where, meter, chips);
+        li.append(
+          a,
+          where,
+          meter,
+          saveButton({ id: x.id, name: x.name, where: `${districtLabel(x.district)}, ${x.province}` }),
+          chips,
+        );
+        if (preset && (preset.weights.schools ?? 0) > 0 && (x.schools === null || x.schools === undefined))
+          li.append(el("span", "finder-missing small", "No school rating: check the schools yourself."));
         if (missing.length)
           li.append(
             el(
@@ -151,7 +186,13 @@ export async function initFinder(): Promise<void> {
         return li;
       }),
     );
+    initSaveButtons(out);
     if (push) {
+      try {
+        if (r !== "") localStorage.setItem(LAST_REGION, r);
+      } catch {
+        /* private mode */
+      }
       const q = new URLSearchParams();
       if (r !== "") q.set("in", r);
       const preset = presetButtons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.preset;

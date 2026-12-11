@@ -10,35 +10,37 @@
   --grid: #eef0f3;
   --axis: #d1d5db;
   --border: #e5e7eb;
-  --accent: #1d4ed8;
+  --accent: #1a1a17;
   --accent-ink: #ffffff;
-  --up: #b45309; /* more crime: worse */
-  --down: #1d4ed8; /* less crime: better */
-  --series-1: #1d4ed8;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --series-muted: #9ca3af;
+  --up: #a8321c; /* more crime: worse */
+  --down: #1f6b4f; /* less crime: better */
+  /* Series: entity colours that are never rating colours (sheet.css repeats them). */
+  --series-1: #1a1a17;
+  --series-2: #b7801a;
+  --series-3: #3d5a80;
+  --series-muted: #a39d8f;
   /* Risk tiers: one-hue ordinal ramp, validated light->dark (low -> critical). */
   --tier-low: #f0a07a;
   --tier-moderate: #e67548;
   --tier-elevated: #cc4a26;
   --tier-high: #9e3317;
   --tier-critical: #6c210d;
-  --radius: 14px;
+  --radius: 2px;
   --shadow: none;
   /* Map ramps: one hue each, light -> dark, five classes (lowest to highest fifth). */
   --ramp-lights: #fde7c4, #f9c27a, #f0953a, #c96417, #8a3d0c;
-  --ramp-density: #d3ecea, #9fd2cd, #5fb0aa, #2a8580, #0f5c63;
-  --ramp-turnout: #cce3fd, #84b9f3, #338ced, #1b64be, #0e3d7e;
-  --ramp-amenities: #e6defa, #c3b1f0, #9a7fe0, #7253c4, #4d3196;
+  --ramp-density: #e9e3d6, #cfc5b1, #a99c84, #786c58, #4a4236;
+  --ramp-turnout: #dde4ee, #b3c2d6, #8299b8, #556f96, #2e4766;
+  --ramp-amenities: #e9e3d6, #cfc5b1, #a99c84, #786c58, #4a4236;
+  --ramp-air: #ebe6dc, #cfc5b1, #a99c84, #786c58, #4a4236;
   --ramp-crime: #fde0d9, #f6a493, #e05a41, #b42318, #6c210d;
   /* Diverging: far below expected (blue) -> as expected (neutral) -> far above (red). */
-  --ramp-diverging: #1b64be, #84b9f3, #ebe8e1, #f6a493, #b42318;
+  --ramp-diverging: #2e4766, #8299b8, #ebe8e1, #f6a493, #b42318;
   /* Clusters: hotspot, high outlier, low outlier, cold spot. */
-  --ramp-cluster: #b42318, #f6a493, #84b9f3, #1b64be;
+  --ramp-cluster: #b42318, #f6a493, #8299b8, #2e4766;
   --cluster-none: #eceae4;
   --font-display: var(--font);
-  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
   --max: 68rem;
 }
 
@@ -102,7 +104,7 @@ a {
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .skip {
@@ -163,7 +165,7 @@ a {
   color: var(--ink-2);
   text-decoration: none;
   padding: 0.25rem 0.5rem;
-  border-radius: 6px;
+  border-radius: 0;
 }
 .site-header nav a[aria-current="page"],
 .site-header nav a:hover {
@@ -201,7 +203,7 @@ a {
 }
 .tile .value {
   font-size: 1.9rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.15;
   margin: 0.25rem 0;
 }
@@ -236,7 +238,7 @@ a {
   content: "";
   width: 0.8em;
   height: 0.8em;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--swatch, var(--series-muted));
 }
 .tier-low {
@@ -260,7 +262,7 @@ a {
   align-items: center;
   gap: 0.4rem;
   padding: 0.6rem 1rem;
-  border-radius: 8px;
+  border-radius: 0;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink);
@@ -286,7 +288,7 @@ select {
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--axis);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 0.7rem 0.9rem;
   width: 100%;
 }
@@ -320,7 +322,7 @@ th.r {
   position: relative;
   height: 8px;
   background: var(--surface-2);
-  border-radius: 4px;
+  border-radius: 0;
   min-width: 6rem;
 }
 .bar-fill {
@@ -354,7 +356,7 @@ th.r {
   display: inline-block;
   width: 14px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: 0;
   margin-right: 0.35rem;
   vertical-align: middle;
   background: var(--swatch);
@@ -382,7 +384,7 @@ details > summary {
 .chip {
   border: 1px solid var(--border);
   background: var(--surface);
-  border-radius: 999px;
+  border-radius: 0;
   padding: 0.3rem 0.8rem;
   font-size: 0.85rem;
   color: var(--ink);
@@ -404,7 +406,7 @@ details > summary {
   display: inline-block;
   background: var(--surface-2);
   color: var(--ink-2);
-  border-radius: 6px;
+  border-radius: 0;
   padding: 0.1rem 0.45rem;
   font-size: 0.78rem;
   font-weight: 500;
@@ -417,7 +419,7 @@ details > summary {
 }
 .facts > div {
   background: var(--surface-2);
-  border-radius: 10px;
+  border-radius: 0;
   padding: 0.7rem 0.8rem;
 }
 .facts dt {
@@ -426,14 +428,14 @@ details > summary {
 }
 .facts dd {
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
   font-size: 1.1rem;
 }
 .facts > .wide {
   grid-column: 1 / -1;
 }
 .facts > .wide dd {
-  font-weight: 450;
+  font-weight: 400;
   font-size: 0.95rem;
   line-height: 1.5;
 }
@@ -554,7 +556,7 @@ tr.this td {
   vertical-align: middle;
   width: 4.5rem;
   height: 8px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--surface-2);
   margin-right: 0.35rem;
   overflow: hidden;
@@ -586,7 +588,7 @@ tr.this td {
 .ratio-track {
   position: relative;
   height: 12px;
-  border-radius: 6px;
+  border-radius: 0;
   background: linear-gradient(90deg, #1b64be33, transparent 45%, transparent 55%, #b4231833);
 }
 .ratio-track .mid {
@@ -639,7 +641,7 @@ tr.this td {
 }
 .cluster {
   display: inline-block;
-  border-radius: 6px;
+  border-radius: 0;
   padding: 0.05rem 0.45rem;
   font-size: 0.78rem;
   font-weight: 600;
@@ -717,13 +719,13 @@ tr.this td {
 .svc-bar {
   position: relative;
   height: 0.55rem;
-  border-radius: 99px;
+  border-radius: 0;
   background: var(--grid);
 }
 .svc-bar > span {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 99px;
+  border-radius: 0;
   background: var(--accent);
 }
 .svc-bar > i {

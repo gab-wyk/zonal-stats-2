@@ -41,11 +41,17 @@ export function mapSlot(
     const mine = ++latest;
     const button = container.querySelector<HTMLButtonElement>("[data-load-map]");
     const hadFocus = button !== null && document.activeElement === button;
+    // Never disable the focused button (focus would fall to the top of the page): mark it
+    // busy instead, and move focus into the map frame.
     if (button) {
-      button.disabled = true;
+      button.setAttribute("aria-disabled", "true");
       button.textContent = "Loading the map…";
     }
     container.setAttribute("aria-busy", "true");
+    if (hadFocus) {
+      if (!container.hasAttribute("tabindex")) container.tabIndex = -1;
+      container.focus({ preventScroll: true });
+    }
     // Synchronously with the press, so any change in layout counts as expected (no CLS).
     frame?.classList.add("is-live");
     try {
@@ -68,6 +74,7 @@ export function mapSlot(
       frame?.classList.remove("is-live");
       container.replaceChildren();
       container.textContent = o.fallback;
+      if (hadFocus) container.focus({ preventScroll: true });
     } finally {
       container.removeAttribute("aria-busy");
     }
@@ -77,16 +84,19 @@ export function mapSlot(
     const button = container.querySelector<HTMLButtonElement>("[data-load-map]");
     if (!button) return;
     button.hidden = false;
-    button.disabled = false;
+    button.removeAttribute("aria-disabled");
     button.addEventListener("click", () => void start(), { once: true });
   };
 
   const restore = () => {
     started = false;
+    const focusWasInside = container.contains(document.activeElement);
     frame?.classList.remove("is-live");
     container.replaceChildren(...picture.map((n) => n.cloneNode(true)));
     o.onStop?.();
     wire();
+    if (focusWasInside)
+      container.querySelector<HTMLElement>("[data-load-map]")?.focus({ preventScroll: true });
   };
 
   wire();

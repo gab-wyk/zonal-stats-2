@@ -2,12 +2,15 @@
  * Two jobs, both after layout:
  * 1. Each A4 sheet whose content runs past one page (a long list of places, many council figures) is
  *    scaled down until it fits, so the report always prints on exactly two pages.
- * 2. The sheets are fitted to the screen width (on screen only; print keeps true A4).
- * Without JavaScript the sheets scroll sideways instead, and a long sheet flows onto a third page.
+ * 2. Nothing is scaled down on screen: narrow screens get the content reflowed as one column
+ *    (report-screen.css), so it stays readable and grows with the browser's zoom.
+ * Without JavaScript a long sheet flows onto a third page instead.
  */
 const PAGE_PX = (296 * 96) / 25.4; // a hair under A4, as in report.css
 
 export function fitPages(root: HTMLElement): void {
+  // Measure the A4 layout even on a phone, where the screen shows the reflowed column.
+  root.classList.add("rp-measure");
   for (const page of root.querySelectorAll<HTMLElement>(".rp-page")) {
     page.style.setProperty("--fit", "1");
     page.classList.remove("rp-shrunk");
@@ -19,23 +22,14 @@ export function fitPages(root: HTMLElement): void {
     page.style.setProperty("--fit", String(fit));
     page.classList.toggle("rp-shrunk", fit < 1);
   }
+  root.classList.remove("rp-measure");
 }
 
 export function fitReport(root: HTMLElement | null): void {
   if (!root) return;
-  const page = root.querySelector<HTMLElement>(".rp-page");
-  if (!page) return;
-  const fit = () => {
-    root.style.setProperty("--rp-zoom", "1");
-    fitPages(root);
-    const natural = page.offsetWidth;
-    const room = root.clientWidth;
-    const zoom = natural > 0 && room > 0 ? Math.min(1, room / natural) : 1;
-    root.style.setProperty("--rp-zoom", zoom.toFixed(4));
-  };
-  root.classList.add("rp-fit");
+  const fit = () => fitPages(root);
   fit();
-  new ResizeObserver(fit).observe(root);
+  window.addEventListener("beforeprint", fit);
   // Fonts can change line breaks after first layout.
   void document.fonts?.ready.then(fit);
 }

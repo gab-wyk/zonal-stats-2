@@ -1,17 +1,6 @@
 /* za-stats product layer: hero, scorecard, report, rankings, pricing. Builds on global.css tokens. */
 
-:root {
-  /* Better = blue, worse = amber, in between = grey ink: told apart by lightness too. */
-  --good: #1d4ed8;
-  --fair: #374151;
-  --poor: #b45309;
-  --neutral: #374151;
-  --good-bg: #eff4ff;
-  --fair-bg: #f6f7f9;
-  --poor-bg: #fff7ed;
-  --neutral-bg: #f6f7f9;
-  --hero-bg: #ffffff;
-}
+/* Colour tokens live in sheet.css (one palette for the whole site). */
 /* ---- Header and footer ---------------------------------------------------- */
 .site-header {
   position: sticky;
@@ -25,11 +14,6 @@
   display: flex;
   gap: 0.25rem 1rem;
   flex-wrap: wrap;
-}
-.site-header nav a[href$="agents/"] {
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  padding: 0.15rem 0.75rem;
 }
 .footer-grid {
   display: grid !important;
@@ -286,7 +270,7 @@
   flex: 1 1 14rem;
   font: inherit;
   padding: 0.6rem 0.8rem;
-  border-radius: 8px;
+  border-radius: 0;
   border: 1px solid var(--border);
   background: var(--page);
   color: var(--ink);
@@ -296,7 +280,7 @@
 }
 .signup-soon {
   padding: 0.8rem 1rem;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--surface-2);
 }
 @media (max-width: 700px) {
@@ -386,7 +370,7 @@
 .score-meter {
   position: relative;
   height: 6px;
-  border-radius: 99px;
+  border-radius: 0;
   background: var(--surface-2);
 }
 .score-meter span {
@@ -480,7 +464,7 @@ main > .map-card {
   overflow-x: auto;
   margin: 1.5rem 0 0;
   padding: 0.4rem;
-  border-radius: 999px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border);
@@ -489,7 +473,7 @@ main > .map-card {
 .section-nav a {
   white-space: nowrap;
   padding: 0.35rem 0.9rem;
-  border-radius: 999px;
+  border-radius: 0;
   text-decoration: none;
   color: var(--ink);
   font-weight: 600;
@@ -572,18 +556,10 @@ h2[id] {
 }
 
 @media print {
+  /* Print uses the screen palette on white paper. */
   :root {
     --page: #fff;
     --surface: #fff;
-    --surface-2: #efede7;
-    --ink: #17202a;
-    --ink-2: #545c66;
-    --border: rgba(23, 32, 42, 0.12);
-    --accent: #0f5c63;
-    --good: #0f7a4a;
-    --fair: #94600a;
-    --poor: #b42318;
-    --neutral: #3d5a80;
   }
   @page {
     size: A4;
@@ -691,7 +667,7 @@ h2[id] {
   gap: 0.15rem 0.75rem;
   align-items: center;
   padding: 0.6rem 0.75rem;
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--surface-2);
 }
 .factor label {
@@ -745,7 +721,7 @@ h2[id] {
   font-weight: 700;
   color: var(--accent);
   padding: 0.15rem 0.6rem;
-  border-radius: 999px;
+  border-radius: 0;
   background: linear-gradient(90deg, var(--neutral-bg) var(--m), transparent var(--m));
   border: 1px solid var(--border);
   font-variant-numeric: tabular-nums;
@@ -841,7 +817,7 @@ h2[id] {
     0.8rem ui-monospace,
     monospace;
   padding: 0.5rem;
-  border-radius: 8px;
+  border-radius: 0;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--ink);

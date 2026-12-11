@@ -86,11 +86,11 @@ export function lineChart(canvas: HTMLCanvasElement, labels: string[], series: S
       backgroundColor: color,
       borderWidth: 2,
       borderDash: s.dashed ? [5, 4] : [],
-      pointRadius: 0,
+      pointRadius: 2,
       pointHoverRadius: 5,
       pointHitRadius: 12,
       spanGaps: false,
-      tension: 0.2,
+      tension: 0,
     };
   });
   return new Chart(canvas, { type: "line", data: { labels, datasets }, options: base(labels) });

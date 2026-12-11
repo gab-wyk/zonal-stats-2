@@ -1,21 +1,24 @@
 ---
 /**
- * The one rating mark used everywhere: five flat segments, one lit. For good/bad
- * readings the lit segment is further right the better the area does; for neutral
- * readings (night-time activity) it is simply low to high.
+ * The one rating mark used everywhere (area page, report, embed, compare): five segments filled
+ * from the left up to the area's fifth, so "Good" shows four filled cells. Further right is
+ * better. The fill count carries the position, so it reads in greyscale and without colour.
  */
+import { meterLabel } from "../lib/glance";
 interface Props {
   /** 0-4, which fifth. */
   level: number;
   tone?: string;
-  label: string;
+  /** Read out instead of the default "Second-best fifth of areas". */
+  label?: string;
 }
-const { level, tone = "fair", label } = Astro.props;
+const { level, tone = "fair" } = Astro.props;
 const at = Math.max(0, Math.min(4, Math.round(level)));
+const label = Astro.props.label ?? meterLabel(at);
 ---
 
 <span class:list={["meter", `tone-${tone}`]} role="img" aria-label={label}>
   {[0, 1, 2, 3, 4].map((i) => (
-    <i class:list={{ on: i === at }} />
+    <i class:list={{ on: i <= at }} />
   ))}
 </span>

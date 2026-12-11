@@ -14,8 +14,8 @@ const COLORS = {
   paper: "#f1ede4",
   line: "#b3ab9b",
   fill: "#e7e1d4",
-  self: "#0f5c63",
-  selfFill: "rgba(15,92,99,0.10)",
+  self: "#1a1a17",
+  selfFill: "rgba(26,26,23,0.06)",
 };
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry, { id: string }>;
@@ -65,8 +65,25 @@ export function frameOf(self: Box, w = THUMB.w, h = THUMB.h): Box {
   return [x0, y0 - extra / 2, x1, y1 + extra / 2];
 }
 
-/** The thumbnail SVG for one area, or null when it has no outline. */
-export function thumbSvg(id: string, features: Feature[], w = THUMB.w, h = THUMB.h): string | null {
+/** Five classes of violent crime per resident, lightest to darkest (the --ramp-crime tokens). */
+export const CRIME_FILLS = ["#fde0d9", "#f6a493", "#e05a41", "#b42318", "#6c210d"];
+/** The class of a 0-100 percentile, or null for none. */
+export const fifthFill = (pct: number | null | undefined): string | null =>
+  pct === null || pct === undefined || pct < 0
+    ? null
+    : (CRIME_FILLS[Math.min(4, Math.floor(pct / 20))] ?? null);
+
+/**
+ * The thumbnail SVG for one area, or null when it has no outline. With `fillOf`, every area is
+ * shaded by its own value (a choropleth) instead of the plain paper fill.
+ */
+export function thumbSvg(
+  id: string,
+  features: Feature[],
+  w = THUMB.w,
+  h = THUMB.h,
+  fillOf?: (id: string) => string | null,
+): string | null {
   const self = features.find((f) => f.properties.id === id);
   const box = self ? boxOf(self.geometry) : null;
   if (!self || !box) return null;
@@ -76,21 +93,37 @@ export function thumbSvg(id: string, features: Feature[], w = THUMB.w, h = THUMB
     ((y1 - (y as number)) / (y1 - y0)) * h,
   ];
   const frame: Box = [x0, y0, x1, y1];
-  const others = features
-    .filter((f) => {
-      const b = f !== self ? boxOf(f.geometry) : null;
-      return b !== null && overlaps(b, frame);
-    })
+  const near = features.filter((f) => {
+    const b = f !== self ? boxOf(f.geometry) : null;
+    return b !== null && overlaps(b, frame);
+  });
+  const own = pathOf(rings(self.geometry), project);
+  const head =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
+    `<rect width="${w}" height="${h}" fill="${COLORS.paper}"/>`;
+  const outline =
+    `<path d="${own}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>` +
+    `<path d="${own}" fill="none" stroke="${COLORS.self}" stroke-width="3" stroke-linejoin="round"/>` +
+    `</svg>`;
+  if (fillOf) {
+    const shapes = [...near, self]
+      .map((f) => {
+        const d = pathOf(rings(f.geometry), project);
+        return d
+          ? `<path d="${d}" fill="${fillOf(f.properties.id) ?? COLORS.fill}" stroke="${COLORS.paper}" stroke-width="1.5" stroke-linejoin="round"/>`
+          : "";
+      })
+      .join("");
+    return head + shapes + outline;
+  }
+  const others = near
     .map((f) => pathOf(rings(f.geometry), project))
     .filter(Boolean)
     .join("");
-  const own = pathOf(rings(self.geometry), project);
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
-    `<rect width="${w}" height="${h}" fill="${COLORS.paper}"/>` +
+    head +
     `<path d="${others}" fill="${COLORS.fill}" stroke="${COLORS.line}" stroke-width="1.2" stroke-linejoin="round"/>` +
-    `<path d="${own}" fill="${COLORS.selfFill}" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>` +
-    `<path d="${own}" fill="none" stroke="${COLORS.self}" stroke-width="3" stroke-linejoin="round"/>` +
-    `</svg>`
+    `<path d="${own}" fill="${COLORS.selfFill}" stroke="none"/>` +
+    outline
   );
 }

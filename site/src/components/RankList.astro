@@ -27,6 +27,16 @@ const H = level === 2 ? "h2" : "h3";
             )}
           </span>
           <span class="rank-value small">{r.value}</span>
+          <button
+            type="button"
+            class="save-mini"
+            data-save={r.s.id}
+            data-name={r.s.name}
+            data-where={`${districtLabel(r.s.district)}, ${r.s.province}`}
+            aria-label={`Shortlist ${r.s.name}`}
+            title="Add to or remove from your shortlist"
+            hidden
+          ></button>
         </li>
       ))}
     </ol>

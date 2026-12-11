@@ -271,7 +271,7 @@ export interface IndexRow {
   total: number | null;
   total_prev: number | null;
   yoy: number | null;
-  /** Severity-weighted serious crime per 100,000 residents (empirical Bayes). */
+  /** Severity-weighted serious crime per 100 000 residents (empirical Bayes). */
   rate: number | null;
   aliases: string[];
   /** Towns and suburbs inside the area (OpenStreetMap), for search. */
@@ -391,6 +391,8 @@ export interface AreaProps {
   amenities: number;
   /** Percentile of serious crime per resident (empirical Bayes). */
   rate: number;
+  /** Percentile of violent crime per resident, the headline rating; -1 when not rated. Added at build. */
+  violent?: number;
   /** log2(actual / expected serious crime); -99 means no estimate. */
   excess: number;
   cluster: "hot" | "cold" | "high-outlier" | "low-outlier" | "none";

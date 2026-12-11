@@ -31,7 +31,7 @@ export function groups(): Group[] {
   return [...metros, ...provinces];
 }
 
-const lowerThan = (pct: number) => `Lower than in ${Math.max(1, Math.min(99, 100 - pct))}% of SA`;
+const lowerThan = (pct: number) => `Better than ${Math.max(1, Math.min(99, 100 - pct))}% of SA areas`;
 
 export interface Ranked {
   s: Station;
@@ -99,9 +99,9 @@ export function rankLists(ids: string[], n = 10): RankList[] {
     },
     {
       key: "property",
-      title: "Lowest recorded burglary and car crime",
-      blurb: "Home burglary and theft from cars reported to the police, per resident.",
-      note: "Low recorded burglary often reflects under-reporting and fewer cars, not safer homes: people without insurance seldom report a break-in. Read this list with the violent-crime one.",
+      title: "Fewest burglaries and car break-ins reported to police",
+      blurb:
+        "Often under-reported: people without insurance seldom report a break-in, so a low figure can mean fewer reports, not safer homes. Read it with the violent-crime list. Home burglary and theft from cars per resident.",
       rows: take(
         (x) => x.c.property !== null,
         (x) => x.c.property!.pct,
@@ -126,7 +126,8 @@ export function rankLists(ids: string[], n = 10): RankList[] {
       rows: take(
         (x) => x.c.convenience !== null,
         (x) => -x.c.convenience!.pct,
-        (x) => x.c.convenience!.word,
+        (x) =>
+          `${x.c.convenience!.word}, better served than ${Math.max(1, Math.min(99, x.c.convenience!.pct))}%`,
       ),
     },
   ];

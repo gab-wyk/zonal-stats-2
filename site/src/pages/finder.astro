@@ -22,11 +22,12 @@ const description =
     <div class="finder-presets" role="group" aria-label="Start from">
       <span class="small muted">Start from:</span>
       {PRESETS.map((p) => (
-        <button type="button" class="toggle" data-preset={p.key} aria-pressed="false" title={p.blurb}>
+        <button type="button" class="toggle" data-preset={p.key} data-blurb={p.blurb} aria-pressed="false">
           {p.label}
         </button>
       ))}
     </div>
+    <p id="preset-blurb" class="small muted finder-blurb"></p>
 
     <label for="region" class="finder-region">
       <span>Where</span>
@@ -48,27 +49,32 @@ const description =
       </select>
     </label>
 
-    <fieldset class="finder-factors">
-      <legend>What matters to you</legend>
-      {FACTORS.map((f) => (
-        <div class="factor">
-          <label for={`w-${f.key}`}>
-            <strong>{f.label}</strong>
-            <span class="small muted">{f.help}</span>
-          </label>
-          <input
-            id={`w-${f.key}`}
-            name={f.key}
-            type="range"
-            min="0"
-            max="3"
-            step="1"
-            value={f.key === "violent" ? "3" : f.key === "property" ? "2" : f.key === "amenities" ? "1" : "0"}
-          />
-          <span class="small factor-level" data-level={f.key} aria-hidden="true" />
-        </div>
-      ))}
-    </fieldset>
+    <details class="finder-tune" id="finder-tune">
+      <summary>Fine-tune what matters ({FACTORS.length} things)</summary>
+      <fieldset class="finder-factors">
+        <legend class="visually-hidden">What matters to you</legend>
+        {FACTORS.map((f) => (
+          <div class="factor">
+            <label for={`w-${f.key}`}>
+              <strong>{f.label}</strong>
+              <span class="small muted">{f.help}</span>
+            </label>
+            <input
+              id={`w-${f.key}`}
+              name={f.key}
+              type="range"
+              min="0"
+              max="3"
+              step="1"
+              value={
+                f.key === "violent" ? "3" : f.key === "property" ? "2" : f.key === "amenities" ? "1" : "0"
+              }
+            />
+            <span class="small factor-level" data-level={f.key} aria-hidden="true" />
+          </div>
+        ))}
+      </fieldset>
+    </details>
   </form>
 
   <p id="finder-status" role="status" aria-live="polite" class="small muted">

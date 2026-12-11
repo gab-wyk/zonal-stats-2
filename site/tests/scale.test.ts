@@ -20,11 +20,11 @@ describe("the one rating scale", () => {
     expect(schoolWord(85)).toBe("Very good");
   });
 
-  it("says a bad result as 'higher than', a good one as 'lower than', never 0% or 100%", () => {
-    expect(crimeShare(94)).toBe("Higher than in 94% of areas");
-    expect(crimeShare(18)).toBe("Lower than in 82% of areas");
-    expect(crimeShare(100)).toBe("Higher than in 99% of areas");
-    expect(crimeShare(0)).toBe("Lower than in 99% of areas");
+  it("says crime the same way as every reading, 'better/worse than', never 0% or 100%", () => {
+    expect(crimeShare(94)).toBe("Worse than 94% of areas");
+    expect(crimeShare(18)).toBe("Better than 82% of areas");
+    expect(crimeShare(100)).toBe("Worse than 99% of areas");
+    expect(crimeShare(0)).toBe("Better than 99% of areas");
     expect(betterShare(0, "councils")).toBe("Worse than 99% of councils");
   });
 });

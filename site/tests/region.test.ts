@@ -89,7 +89,13 @@ describe("map thumbnails", () => {
   it("draws the area over its surroundings, and nothing without an outline", () => {
     const svg = thumbSvg("self", [square("self", 20, -30), square("near", 21, -30)]);
     expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
-    expect(svg?.match(/<path /g)).toHaveLength(3);
+    // Neighbours, the area's tint, and its outline drawn twice (white halo, then ink).
+    expect(svg?.match(/<path /g)).toHaveLength(4);
     expect(thumbSvg("ghost", [square("near", 21, -30)])).toBeNull();
+    // With a fill per area, every area is shaded by its own value.
+    const shaded = thumbSvg("self", [square("self", 20, -30), square("near", 21, -30)], 800, 500, (id) =>
+      id === "near" ? "#f6a493" : null,
+    );
+    expect(shaded).toContain('fill="#f6a493"');
   });
 });

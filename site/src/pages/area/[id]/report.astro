@@ -6,16 +6,17 @@
  */
 import Base from "../../../layouts/Base.astro";
 import Meter from "../../../components/Meter.astro";
+import Logo from "../../../components/Logo.astro";
 import { categoryLabel, getIndex, getMeta, getStation } from "../../../lib/data";
 import { monthLabel, monthRange, num } from "../../../lib/format";
 import { shortLabel } from "../../../lib/labels";
-import { verdict } from "../../../lib/scores";
+import { provinceRateSeries, verdict } from "../../../lib/scores";
 import { glanceTiles } from "../../../lib/glance";
 import { districtLabel } from "../../../lib/scale";
 import { schoolSummary } from "../../../lib/extras";
 import { areaTopics } from "../../../lib/topics";
 import { highlights, place, questions, reportMap, type PlacedFig } from "../../../lib/report";
-import { areaUrl } from "../../../lib/paths";
+import { areaUrl, url } from "../../../lib/paths";
 import "../../../styles/report.css";
 import "../../../styles/report-screen.css";
 
@@ -71,12 +72,12 @@ const glance: PlacedFig[] = [
 const ratings = [
   ...glanceTiles(s, card).map((x) => ({
     ...x,
-    detail:
-      (x.key === "violent" || x.key === "property" || x.key === "convenience"
-        ? card[x.key]?.local
-        : undefined) ??
-      x.note ??
-      "",
+    // The national reading first (the word, colour and meter are national too), then the city's.
+    detail: x.note ?? "",
+    local:
+      x.key === "violent" || x.key === "property" || x.key === "convenience"
+        ? (card[x.key]?.local ?? "")
+        : "",
   })),
   card.direction
     ? {
@@ -86,6 +87,7 @@ const ratings = [
         tone: card.direction.tone,
         level: undefined,
         detail: card.direction.detail,
+        local: "",
       }
     : null,
 ].filter((x): x is NonNullable<typeof x> => x !== null);
@@ -93,17 +95,18 @@ const status = card.status.status;
 const rated = status === "ok";
 
 // Every placed figure, for strengths and watch-outs and the topic blocks.
+// The same topics, in the same order and with the same numbers, as the area page.
 const topics = [
-  // Living figures are already on page one; here, what is in and around the area instead.
-  { n: "02", title: "Living here", lede: t.livingLede, figs: [] as PlacedFig[], amen: true },
   {
-    n: "03",
+    n: "02",
     title: "Schools",
     lede: s.schools ? schoolSummary(s.name, s.schools, meta.area?.schools) : "",
     figs: t.schoolFigs.map(place),
   },
-  { n: "04", title: "Service delivery", lede: t.svcLede, figs: t.svcNums.slice(0, 3).map(place) },
-  { n: "05", title: "Environment", lede: t.envLede, figs: t.envNums.slice(0, 3).map(place) },
+  // Living figures are already on page one; here, what is in and around the area instead.
+  { n: "03", title: "Living here", lede: t.livingLede, figs: [] as PlacedFig[], amen: true },
+  { n: "04", title: "Environment", lede: t.envLede, figs: t.envNums.slice(0, 3).map(place) },
+  { n: "05", title: "Service delivery", lede: t.svcLede, figs: t.svcNums.slice(0, 3).map(place) },
   { n: "06", title: "Council", lede: t.councilLede, figs: t.councilNums.map(place) },
 ].filter((x) => x.lede || x.figs.length) as {
   n: string;
@@ -120,13 +123,19 @@ const est = (x: (typeof topics)[number]) =>
   Math.ceil(x.lede.length / 88) * 4.1 +
   x.figs.reduce((a, g) => a + (g.label.length > 22 ? 8.6 : 6.4), 0) +
   (x.amen ? 24 : 0);
-const cols: [typeof topics, typeof topics] = [[], []];
-const h = [0, 0];
-for (const x of topics) {
-  const i = h[0]! <= h[1]! ? 0 : 1;
-  cols[i].push(x);
-  h[i]! += est(x);
+// Split in reading order (down the first column, then the second), at the most even point.
+const total = topics.reduce((a, x) => a + est(x), 0);
+let split = 0;
+let best = Infinity;
+for (let i = 0, run = 0; i <= topics.length; i++) {
+  const diff = Math.abs(total - 2 * run);
+  if (diff < best) {
+    best = diff;
+    split = i;
+  }
+  if (i < topics.length) run += est(topics[i]!);
 }
+const cols: [typeof topics, typeof topics] = [topics.slice(0, split), topics.slice(split)];
 const safetyFigs = t.safetyNums.map((k) =>
   place({ ...k, label: k.label.replace(/, (up \d+%|down \d+%|no change)$/, "") }),
 );
@@ -183,11 +192,13 @@ const crimeRows = [...CRIMES, "total"]
   })
   .filter((r) => r.count !== null && status !== "no_data");
 const rateFmt = (v: number | null) => (v === null ? "–" : num(v, v < 10 ? 1 : 0));
-const provAvg = meta.provinces[s.province] ?? [];
-// Ten-year line against the province's average area, drawn here so it fits a narrow column.
+// Ten years per 100 000 residents against the province as a whole: the same measure as the
+// area page's chart (counts against an "average area" would mostly measure population).
+const perRes = rated && pop !== null && pop > 0;
 const yrs = meta.years.slice(-10);
-const mineS = s.series.slice(-10);
-const provS = provAvg.slice(-10);
+const mineS = s.series.slice(-10).map((v) => (v === null ? null : perRes ? (v / pop!) * 1e5 : v));
+const provS = perRes ? provinceRateSeries(s.province).slice(-10) : [];
+const lastOf = (xs: (number | null)[]) => xs.findLast((v): v is number => v !== null) ?? null;
 const TW = 200;
 const TH = 120;
 const tVals = [...mineS, ...provS].filter((v): v is number => typeof v === "number");
@@ -215,10 +226,14 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 
 <Base title={`${s.name} area report`} description={`A two-page report on ${s.name}: ${verdictText}`}>
   <div class="report-tools no-print">
-    <a href={areaUrl(id)}>← Back to {s.name}</a>
-    <span class="small muted">Two A4 pages. Use your browser's print dialog and choose “Save as PDF”.</span>
+    <a href={areaUrl(id)}>← {s.name}</a>
+    <span class="small muted">
+      Prints on two A4 pages. To keep a PDF, choose “Save as PDF” in the print dialog. In WhatsApp or
+      Facebook, open this page in your browser first.{" "}
+      <a href={url("agents/")}>Agents: your name and logo on it (coming soon)</a>
+    </span>
     <button type="button" class="btn primary" id="print">
-      Print or save as PDF
+      Print / Save as PDF
     </button>
   </div>
 
@@ -227,7 +242,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
     <article class="rp-page">
       <header class="rp-head">
         <div class="rp-brand">
-          za-stats <span>Area report</span>
+          <Logo /> za-stats <span>Area report</span>
         </div>
         <div class="rp-agent" data-sample-agent hidden>
           <b>Example Realty</b> <span>(sample branding)</span>
@@ -287,10 +302,27 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
               role="img"
               aria-label={`Map of ${s.name} and the areas around it, shaded by violent crime`}
             >
+              <defs>
+                <pattern
+                  id="rp-hatch"
+                  width="5"
+                  height="5"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(45)"
+                >
+                  <line x1="0" y1="0" x2="0" y2="5" class="hatch" />
+                </pattern>
+              </defs>
               <rect width={map.w} height={map.h} class="sea" />
               {map.shapes.map((sh) => (
                 <path d={sh.d} class:list={["shape", `tone-${sh.tone}`, { self: sh.self }]} />
               ))}
+              {/* "More" is hatched as well as tinted, so it reads in a black-and-white print. */}
+              {map.shapes
+                .filter((sh) => sh.tone === "poor")
+                .map((sh) => (
+                  <path d={sh.d} class="shape-hatch" />
+                ))}
               {map.shapes
                 .filter((sh) => sh.label)
                 .map((sh) => (
@@ -327,19 +359,21 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
       <section class="rp-ratings" aria-labelledby="h-ratings">
         <h2 id="h-ratings">
           Ratings{" "}
-          <span>The same as on the area page; crime is per resident, among South Africa's rated areas</span>
+          <span>
+            Against all of South Africa's rated areas, as on the area page; crime is per resident. The city or
+            province figure follows.
+          </span>
         </h2>
         <ul>
           {ratings.map((x) => (
             <li class:list={[`tone-${x.tone}`]}>
               <span class="rl">{x.label}</span>
               <b class="rw">{x.word}</b>
-              <span class="rm">
-                {x.level !== undefined && (
-                  <Meter level={x.level} tone={x.tone} label={`Worse to better: fifth ${x.level + 1} of 5`} />
-                )}
+              <span class="rm">{x.level !== undefined && <Meter level={x.level} tone={x.tone} />}</span>
+              <span class="rd">
+                {x.detail}
+                {x.local && <span class="rd-local"> {x.local}</span>}
               </span>
-              <span class="rd">{x.detail}</span>
             </li>
           ))}
         </ul>
@@ -401,7 +435,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
     <article class="rp-page">
       <header class="rp-head">
         <div class="rp-brand">
-          za-stats <span>{s.name}</span>
+          <Logo /> za-stats <span>{s.name}</span>
         </div>
         <div class="rp-issue">Issued {issued}</div>
       </header>
@@ -433,15 +467,15 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                   {partial && (
                     <th class="r">{monthRange(partial.first_month, partial.last_month)}, change</th>
                   )}
-                  <th class="r">Per 100k residents</th>
-                  <th class="r">SA per 100k</th>
+                  <th class="r">Per 100 000 residents</th>
+                  <th class="r">SA per 100 000</th>
                   <th>Against all areas</th>
                 </tr>
               </thead>
               <tbody>
                 {crimeRows.map((r) => (
                   <tr class:list={{ total: r.key === "total" }}>
-                    <td>{r.label}</td>
+                    <th scope="row">{r.label}</th>
                     <td class="r num">{num(r.count)}</td>
                     {partial && (
                       <td class:list={["r num", r.recent ? `tone-${r.recent.tone}` : ""]}>
@@ -469,7 +503,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
               <svg
                 viewBox={`0 0 ${TW} ${TH}`}
                 role="img"
-                aria-label={`Serious crime each year in ${s.name}, ${yrs[0]} to ${yrs.at(-1)}, against the average area in ${s.province}`}
+                aria-label={`Serious crime ${perRes ? "per 100 000 residents " : ""}each year in ${s.name}, ${yrs[0]} to ${yrs.at(-1)}${perRes ? `, against ${s.province} as a whole` : ""}`}
               >
                 {tTicks.map((v) => (
                   <g>
@@ -479,8 +513,13 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                     </text>
                   </g>
                 ))}
-                <path d={line(provS)} class="prov" />
+                {provS.length > 0 && <path d={line(provS)} class="prov" />}
                 <path d={line(mineS)} class="mine" />
+                {lastOf(mineS) !== null && (
+                  <text x={TW - PR} y={ty(lastOf(mineS)!) - 3} class="endval">
+                    {num(lastOf(mineS))}
+                  </text>
+                )}
                 <text x={tx(0)} y={TH - 3} class="xtick start">
                   {yrLabel(yrs[0])}
                 </text>
@@ -493,12 +532,15 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                   <i class="k mine" />
                   {s.name}
                 </span>
-                <span>
-                  <i class="k prov" />
-                  Average area, {s.province}
-                </span>
+                {provS.length > 0 && (
+                  <span>
+                    <i class="k prov" />
+                    {s.province} as a whole ({num(lastOf(provS))})
+                  </span>
+                )}
                 <span class="muted">
-                  Serious crime cases a year, {yrs[0]} to {yrs.at(-1)}
+                  Serious crime {perRes ? "per 100 000 residents" : "cases"} a year, {yrs[0]} to {yrs.at(-1)}
+                  {perRes ? "; Census 2022 residents for every year" : ""}
                 </span>
               </figcaption>
             </figure>

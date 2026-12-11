@@ -39,11 +39,12 @@ const config = {
       aria-controls="add-results"
       style="margin-top:.35rem"
     />
-    <div id="add-results" class="chips" style="margin-top:.75rem" aria-live="polite"></div>
+    <div id="add-results" class="chips" style="margin-top:.75rem" role="group" aria-label="Suggestions"></div>
     <div id="picked" class="chips" style="margin-top:.75rem" role="group" aria-label="Selected areas"></div>
   </div>
 
-  <div id="out" aria-live="polite">
+  <p id="compare-status" class="visually-hidden" role="status"></p>
+  <div id="out">
     <p class="muted" style="margin-top:2rem">
       Loading…
     </p>

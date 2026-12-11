@@ -24,11 +24,11 @@ export const crimeWord = (p: number) =>
 export const crimeTone = (p: number): Tone => (p < 40 ? "good" : p < 60 ? "fair" : "poor");
 
 /**
- * Where a crime percentile sits, said the way round a reader expects: a bad result reads
- * "Higher than in 94% of areas", a good one "Lower than in 82% of areas". Never 0% or 100%.
+ * Where a crime percentile sits, in the same words as every other reading: a bad result reads
+ * "Worse than 94% of areas", a good one "Better than 82% of areas". Never 0% or 100%.
  */
-export const crimeShare = (p: number) =>
-  p >= 50 ? `Higher than in ${clamp(p)}% of areas` : `Lower than in ${clamp(100 - p)}% of areas`;
+export const crimeShare = (p: number, of = "areas") =>
+  p >= 50 ? `Worse than ${clamp(p)}% of ${of}` : `Better than ${clamp(100 - p)}% of ${of}`;
 
 /** A "goodness" percentile (higher is better) placed among areas or councils. */
 export const betterShare = (g: number, of = "areas") =>
@@ -36,7 +36,8 @@ export const betterShare = (g: number, of = "areas") =>
 
 export const amenityWord = (p: number) =>
   p < 20 ? "Sparse" : p < 40 ? "Limited" : p < 60 ? "Fair" : p < 80 ? "Good" : "Excellent";
-export const amenityTone = (p: number): Tone => (p >= 60 ? "good" : p >= 30 ? "fair" : "poor");
+// Every reading is toned by fifth: the two best fifths good, the middle fair, the two worst poor.
+export const amenityTone = (p: number): Tone => (p >= 60 ? "good" : p >= 40 ? "fair" : "poor");
 
 export const schoolWord = (rank: number) =>
   rank >= 80
@@ -48,7 +49,7 @@ export const schoolWord = (rank: number) =>
         : rank >= 20
           ? "Below average"
           : "Low";
-export const schoolTone = (rank: number): Tone => (rank >= 60 ? "good" : rank < 30 ? "poor" : "fair");
+export const schoolTone = (rank: number): Tone => (rank >= 60 ? "good" : rank < 40 ? "poor" : "fair");
 
 /** Night light in words. It says how lit an area is, not how lively or safe. */
 export const lightWord = (p: number) =>

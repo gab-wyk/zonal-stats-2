@@ -126,7 +126,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
         resident. Bold figures are statistically clear (p below 0.05); the range is the 95% confidence
         interval.
       </p>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="The model">
         <table class="compact">
           <thead>
             <tr>
@@ -189,7 +189,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
     <div class="card">
       <h3>Night-time light and serious crime</h3>
       <p class="small muted">
-        One dot per area, both axes on a log scale. Serious crime per 100,000 residents (smoothed) against
+        One dot per area, both axes on a log scale. Serious crime per 100 000 residents (smoothed) against
         mean night-time radiance within 5 km of the area's main centre.
       </p>
       <div class="chart-box tall-chart">
@@ -203,7 +203,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
     <div class="card">
       <h3>Density and murder</h3>
       <p class="small muted">
-        Murder per 100,000 residents (smoothed) against people per km², log scales. Click a dot to open that
+        Murder per 100 000 residents (smoothed) against people per km², log scales. Click a dot to open that
         area.
       </p>
       <div class="chart-box tall-chart">
@@ -223,7 +223,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
       Red: higher with more crime; blue: higher with less. Rank correlation is not thrown by a few extreme
       areas.
     </p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Correlations">
       <table class="compact heat">
         <thead>
           <tr>
@@ -253,7 +253,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
     </div>
     <h3 style="margin-top:1.25rem">Do the same places suffer every crime?</h3>
     <p class="small muted">Spearman correlation between crime rates per resident.</p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Do the same places suffer every crime?">
       <table class="compact heat">
         <thead>
           <tr>
@@ -327,7 +327,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
           </li>
         ))}
       </ol>
-      <p class="small muted">Murders per 100,000 residents, smoothed.</p>
+      <p class="small muted">Murders per 100 000 residents, smoothed.</p>
     </div>
   </div>
 
@@ -435,28 +435,34 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
               <h3>
                 {label(k)}: {side === "above" ? "far above" : "far below"} expected
               </h3>
-              <table class="compact">
-                <thead>
-                  <tr>
-                    <th>Area</th>
-                    <th class="r">Recorded</th>
-                    <th class="r">Expected</th>
-                    <th class="r">Ratio</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {e[side].map((r) => (
+              {e[side].length === 0 ? (
+                <p class="muted">
+                  No area is far enough {side === "above" ? "above" : "below"} what is expected to list here.
+                </p>
+              ) : (
+                <table class="compact">
+                  <thead>
                     <tr>
-                      <td>
-                        <a href={areaUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
-                      </td>
-                      <td class="r num">{num(r.actual)}</td>
-                      <td class="r num">{num(r.expected)}</td>
-                      <td class={`r num delta ${side === "above" ? "up" : "down"}`}>{times(r.ratio)}</td>
+                      <th>Area</th>
+                      <th class="r">Recorded</th>
+                      <th class="r">Expected</th>
+                      <th class="r">Ratio</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {e[side].map((r) => (
+                      <tr>
+                        <td>
+                          <a href={areaUrl(r.id)}>{r.name}</a> <span class="small muted">{r.province}</span>
+                        </td>
+                        <td class="r num">{num(r.actual)}</td>
+                        <td class="r num">{num(r.expected)}</td>
+                        <td class={`r num delta ${side === "above" ? "up" : "down"}`}>{times(r.ratio)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           ))}
         </>
@@ -485,7 +491,7 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
     density: [number, number, string][];
     names: Record<string, string>;
   };
-  const colours = ["--series-1", "--series-2", "--series-3", "--ink-2"];
+  const colours = ["--series-1", "--series-2", "--series-3", "--series-4"];
 
   const lorenz = document.getElementById("lorenz") as HTMLCanvasElement | null;
   if (lorenz) {
@@ -542,6 +548,6 @@ const description = `How crime varies across South Africa's ${num(a.n)} areas: c
       },
     );
   };
-  plot("scatter-light", d.light, "Night-time light (nW/cm²/sr)", "Serious crime per 100,000", "--series-1");
-  plot("scatter-density", d.density, "People per km²", "Murders per 100,000", "--series-2");
+  plot("scatter-light", d.light, "Night-time light (nW/cm²/sr)", "Serious crime per 100 000", "--series-1");
+  plot("scatter-density", d.density, "People per km²", "Murders per 100 000", "--series-2");
 </script>
