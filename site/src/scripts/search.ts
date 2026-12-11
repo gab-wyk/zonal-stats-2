@@ -3,7 +3,7 @@ import { containingArea, nearest } from "../lib/geo";
 import { inUmbrella, matchedPlace, searchAreas, umbrellaFor } from "../lib/search";
 import { areaUrl, url } from "../lib/paths";
 import type { FinderRow } from "../lib/finder";
-import { crimeTone, crimeWord, districtLabel } from "../lib/scale";
+import { bandTone, bandWord, districtLabel } from "../lib/scale";
 import type { IndexRow } from "../lib/types";
 import { geocode } from "./geocode";
 import { loadAreas } from "./areamap";
@@ -44,14 +44,16 @@ function words(row: Row): HTMLSpanElement {
     span.append(el("span", "muted", "Too few residents to rate"));
     return span;
   }
+  if (r.vband === null || r.vband === undefined) return span;
+  // The same words as the area page: recorded violent crime against the SA rate.
+  const w = bandWord(r.vband);
   span.append(
-    el("span", `tone-${crimeTone(r.violent)}`, `Violent crime ${crimeWord(r.violent).toLowerCase()}`),
+    el(
+      "span",
+      `tone-${bandTone(r.vband)}`,
+      `Recorded violent crime ${w.charAt(0).toLowerCase()}${w.slice(1)}`,
+    ),
   );
-  if (r.property !== null)
-    span.append(
-      document.createTextNode(" · "),
-      el("span", `tone-${crimeTone(r.property)}`, `break-ins ${crimeWord(r.property).toLowerCase()}`),
-    );
   return span;
 }
 

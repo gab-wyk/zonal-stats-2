@@ -2148,3 +2148,9 @@ body.has-tray .site-footer {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   }
 }
+
+/* Secondary lines under a crime rating: the national and city positions. */
+.rating-line {
+  display: block;
+  color: var(--ink-2);
+}

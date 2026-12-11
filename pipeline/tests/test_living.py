@@ -1,90 +1,12 @@
-"""Tests for the living-conditions steps: protests, internet, clinics, commute, GHS, raster summaries."""
+"""Tests for the living-conditions steps: internet, clinics, commute, GHS, raster summaries."""
 
 from __future__ import annotations
-
-from datetime import date
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from zastats import clinics, commute, environment, internet, living, protests, satisfaction, zonal
-
-
-def _gdelt_line(
-    day: str, root: str, code: str, country: str, geo_type: str, lat: str, lon: str, feature: str, url: str
-):
-    f = [""] * 58
-    f[1], f[26], f[28], f[33] = day, code, root, "2"
-    f[49], f[50], f[51], f[53], f[54], f[55], f[57] = (
-        geo_type,
-        "Soweto, Gauteng, South Africa",
-        country,
-        lat,
-        lon,
-        feature,
-        url,
-    )
-    return "\t".join(f)
-
-
-def test_parse_day_keeps_only_sa_protests_at_a_place():
-    text = "\n".join(
-        [
-            _gdelt_line(
-                "20261201", "14", "141", "SF", "4", "-26.26", "27.86", "-1", "https://x/service-delivery-protest"
-            ),
-            _gdelt_line("20261201", "14", "141", "SF", "1", "-29", "24", "SF", "https://x/a"),  # country level
-            _gdelt_line("20261201", "04", "040", "SF", "4", "-26.26", "27.86", "-1", "https://x/b"),  # not a protest
-            _gdelt_line("20261201", "14", "145", "US", "4", "40", "-70", "1", "https://x/c"),
-        ]
-    )
-    df = protests.parse_day(text)
-    assert len(df) == 1
-    assert df.iloc[0]["url"].endswith("service-delivery-protest")
-
-
-def test_protest_days_collapse_reports_and_count_near():
-    events = pd.DataFrame(
-        {
-            "date": ["20261201", "20261201", "20261202"],
-            "code": ["141", "145", "141"],
-            "articles": ["1", "3", "1"],
-            "place": ["Moroka, Gauteng", "Moroka, Gauteng", "Far Town, Limpopo"],
-            "lat": ["-26.26", "-26.26", "-23.0"],
-            "lon": ["27.86", "27.86", "29.0"],
-            "feature": ["1", "1", "2"],
-            "url": ["https://x/water-cuts", "https://x/b", "https://x/c"],
-        }
-    )
-    days = protests.protest_days(events)
-    assert len(days) == 2
-    soweto = days[days["feature"] == "1"].iloc[0]
-    assert soweto["violent"] and soweto["service"] and soweto["reports"] == 2
-    city = events.assign(place="Johannesburg, Gauteng, South Africa", feature="9")
-    assert len(protests.protest_days(pd.concat([events, city]))) == 2
-    stations = pd.DataFrame({"id": ["moroka", "far"], "lat": [-26.25, -30.0], "lon": [27.87, 20.0]})
-    near = protests.count_near(stations, days).set_index("station_id")
-    assert near.loc["moroka", "days"] == 1 and near.loc["moroka", "violent"] == 1
-    assert near.loc["far", "days"] == 0
-
-
-def test_protest_table_splits_years():
-    events = pd.DataFrame(
-        {
-            "date": ["20261101", "20251101"],
-            "code": ["141", "141"],
-            "articles": ["1", "1"],
-            "place": ["A", "A"],
-            "lat": ["-26.0", "-26.0"],
-            "lon": ["28.0", "28.0"],
-            "feature": ["1", "1"],
-            "url": ["u", "v"],
-        }
-    )
-    stations = pd.DataFrame({"id": ["a"], "lat": [-26.0], "lon": [28.0]})
-    out = protests.table(stations, events, date(2026, 12, 1)).iloc[0]
-    assert out["days"] == 1 and out["days_prev"] == 1
+from zastats import clinics, commute, environment, internet, living, satisfaction, zonal
 
 
 def test_internet_summary_is_test_weighted_and_hides_thin_areas():
@@ -137,6 +59,21 @@ def test_clinic_table_nearest_skips_unnamed():
     stations = pd.DataFrame({"id": ["a"], "lat": [-26.0], "lon": [28.0]})
     row = clinics.table(pts, stations).iloc[0]
     assert row["nearest_name"] == "Near" and row["clinics_in_area"] == 2 and row["clinics_near"] == 2
+
+
+def test_clinic_table_leaves_out_covid_test_sites():
+    pts = pd.DataFrame(
+        {
+            "name": ["Lancet Labratories Covid-19 Testing Site", "COVID Testing - Drive Through", "Real Clinic"],
+            "lat": [-26.0, -26.001, -26.03],
+            "lon": [28.0, 28.0, 28.0],
+            "station_id": ["a", "a", "a"],
+        }
+    )
+    stations = pd.DataFrame({"id": ["a"], "lat": [-26.0], "lon": [28.0]})
+    row = clinics.table(pts, stations).iloc[0]
+    assert row["nearest_name"] == "Real Clinic" and row["clinics_in_area"] == 1
+    assert clinics.is_test_site("Drive-thru COVID-19 screening") and not clinics.is_test_site("Alexandra Clinic")
 
 
 BLUE_DROP_SAMPLE = """

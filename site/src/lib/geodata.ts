@@ -16,7 +16,7 @@ export function getAreas(): Areas {
   ) as Areas);
 }
 
-const KEEP = ["id", "name", "muni", "party", "rate", "pm25", "protests"] as const;
+const KEEP = ["id", "name", "muni", "party", "rate", "pm25"] as const;
 function pick(p: AreaProps): AreaProps {
   const out: Record<string, unknown> = {};
   for (const k of KEEP) if (p[k] !== undefined) out[k] = p[k];

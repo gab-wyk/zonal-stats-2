@@ -19,7 +19,7 @@ import {
   serviceNums,
   type KeyNum,
 } from "./living";
-import { getScorecard, getScorecards, hubInside, recentWindow, verdict } from "./scores";
+import { getScorecard, getScorecards, hubInside, recentWindow, shownTrend, verdict } from "./scores";
 import { NONRES_NOTE } from "./scale";
 import type { Station } from "./types";
 
@@ -138,7 +138,7 @@ export function areaTopics(s: Station) {
         : `, ${c.yoy > 0 ? "up" : "down"} ${num(Math.abs(c.yoy * 100), 0)}% on ${prevYear}`;
   const cat = (key: string) => s.categories.find((c) => c.key === key);
   const w = recentWindow();
-  const tt = s.analysis?.trends.find((x) => x.key === "total");
+  const tt = shownTrend(s);
   const from = tt?.from ?? "2016/17";
   const trendWord: Record<string, string> = {
     Steady: `Recorded crime shows no clear rise or fall from ${from} to ${tt?.to ?? latest}.`,
@@ -147,6 +147,7 @@ export function areaTopics(s: Station) {
     Mixed: "The long trend and the last 12 months point different ways.",
     "Rising lately": `Crime rose in ${w ? `${w.now} against ${w.before}` : "the last 12 months"}, more than normal ups and downs.`,
     "Easing lately": `Crime eased in ${w ? `${w.now} against ${w.before}` : "the last 12 months"}, more than normal ups and downs.`,
+    "Too soon to tell": card.direction?.detail ?? "",
   };
   const per = (v: number) => num(v, v < 10 ? 1 : 0);
   const safetyLede =

@@ -5,7 +5,7 @@
  */
 import type { AreaMeta, Station } from "../lib/types";
 import { num } from "../lib/format";
-import { aroundText, financeNotes, schoolSummary } from "../lib/extras";
+import { aroundText, financeNotes, schoolsComparable, schoolSummary } from "../lib/extras";
 
 interface Props {
   station: Station;
@@ -56,7 +56,7 @@ const phaseLabel = { primary: "Primary", secondary: "High school", combined: "Co
           <dd class="num">{num(sch.matric.pct, 1)}%</dd>
         </div>
       )}
-      {sm?.national_pass !== null && sm?.national_pass !== undefined && (
+      {sm?.national_pass !== null && sm?.national_pass !== undefined && schoolsComparable(sch) && (
         <div>
           <dt>National pass</dt>
           <dd class="num">{num(sm.national_pass, 1)}%</dd>

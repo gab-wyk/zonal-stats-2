@@ -7,7 +7,7 @@
  *   schools      every school, coloured by matric pass rate
  *   living       where people live (WorldPop 100 m) and everyday amenities
  *   environment  the area and its neighbours by fine-particle air pollution
- *   services     protest days nearby, with clinics and hospitals
+ *   services     clinics and hospitals nearby
  *   council      the municipality's areas by the party that won the ward
  *
  * Each is a static picture (lib/thumb.ts) until asked for; MapLibre loads then.
@@ -227,8 +227,7 @@ async function renderTopic(container: HTMLElement, o: TopicOptions) {
   const hover = new FeatureState(map, "hover");
 
   map.on("load", () => {
-    const choropleth =
-      o.topic === "safety" || o.topic === "environment" || o.topic === "services" || o.topic === "council";
+    const choropleth = o.topic === "safety" || o.topic === "environment" || o.topic === "council";
     addAreaLayers(map, fc, p, {
       labelZoom: 0,
       opacity: choropleth ? [5, 0.82, 10, 0.68, 13, 0.55] : [5, 0, 10, 0],
@@ -266,18 +265,8 @@ async function renderTopic(container: HTMLElement, o: TopicOptions) {
       colorOf = c.colorOf;
       valueOf = (a) => ((a.pm25 ?? -1) >= 0 ? `PM2.5 ${fmt.format(a.pm25!)} µg/m³` : "No figure");
     } else if (o.topic === "services") {
-      const c = steps(
-        "protests",
-        [1, 5, 15, 50],
-        ramp("--ramp-amenities", ["#e6defa", "#c3b1f0", "#9a7fe0", "#7253c4", "#4d3196"]),
-        ["1", "5", "15", "50"],
-        "Days with a protest reported within 5 km, last 12 months",
-      );
-      map.setPaintProperty("areas-fill", "fill-color", c.color);
-      renderLegend(o.legend, c.legend);
-      colorOf = c.colorOf;
-      valueOf = (a) =>
-        (a.protests ?? -1) >= 0 ? `${a.protests} protest day${a.protests === 1 ? "" : "s"}` : "No figure";
+      // Clinics and hospitals only: no shading (the GDELT protest layer was removed).
+      valueOf = () => "";
     } else if (o.topic === "council") {
       // Key every party seen in the frame, not just the municipality's own.
       const [[bx0, by0], [bx1, by1]] = map.getBounds().toArray() as Bounds;

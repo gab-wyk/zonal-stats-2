@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { highlights, questions, type PlacedFig } from "../src/lib/report";
+import { convenienceText, highlights, questions, type PlacedFig } from "../src/lib/report";
 import type { Reading, Scorecard } from "../src/lib/scores";
 
-const r = (pct: number, tone: Reading["tone"], word = "x"): Reading => ({ pct, tone, word, detail: "" });
+const r = (pct: number, tone: Reading["tone"], word = "x"): Reading => ({
+  pct,
+  tone,
+  word,
+  detail: "",
+  note: "Recorded: murder 0.4× the SA rate",
+});
 const card = (over: Partial<Scorecard>): Scorecard => ({
   status: { status: "ok", nonres: null, neighbour: null },
   violent: null,
@@ -13,6 +19,7 @@ const card = (over: Partial<Scorecard>): Scorecard => ({
   gov: null,
   schools: null,
   visitorCaveat: false,
+  visitor: null,
   mixed: false,
   ...over,
 });
@@ -38,14 +45,32 @@ describe("report highlights", () => {
   });
   it("uses the schools rating, and never claims schools from the amenities rating", () => {
     const c = card({ convenience: r(90, "good", "Excellent"), schools: r(10, "poor", "Low") });
-    const { good, watch } = highlights(c, [], 3);
-    expect(good.find((g) => g.key === "convenience")?.text).not.toMatch(/school/i);
+    const { good, watch } = highlights(c, [], 3, ["food shops", "transport stops"]);
+    expect(good.find((g) => g.key === "convenience")?.text).toBe(
+      "Food shops and transport stops are mapped close by.",
+    );
     expect(watch.find((g) => g.key === "schools")?.head).toBe("Schools: low.");
   });
   it("ignores middling figures", () => {
     const { good, watch } = highlights(card({}), [fig("Hospital", 50)], 3);
     expect(good).toEqual([]);
     expect(watch).toEqual([]);
+  });
+});
+
+describe("report contradictions (judge gate B1)", () => {
+  it("never says clinics are close at hand when none are mapped", () => {
+    expect(convenienceText("good", ["pharmacies", "food shops"])).not.toMatch(/clinic/i);
+    expect(convenienceText("good", ["health facilities", "food shops"])).toMatch(/health facilities/i);
+    const c = card({ convenience: r(95, "good", "Excellent") });
+    const { good } = highlights(c, [], 3, ["food shops", "parks"]);
+    expect(good.map((g) => g.text).join(" ")).not.toMatch(/clinic/i);
+  });
+  it("crime strengths and watch-outs are the per-crime line, never a composite", () => {
+    const c = card({ violent: r(95, "poor", "Above the SA rate") });
+    const { watch } = highlights(c, [], 3);
+    expect(watch[0]?.head).toBe("Violent crime: above the SA rate.");
+    expect(watch[0]?.text).toMatch(/^Recorded: murder/);
   });
 });
 

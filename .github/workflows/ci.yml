@@ -40,10 +40,13 @@ jobs:
       - name: Check canonical data
         run: python -m zastats check
       - name: Build site data
+        # The same sources as the deployed site. Ookla speed tests (CC BY-NC-SA) stay off: ZASTATS_NONCOMMERCIAL
+        # is never set to "1" in any workflow (scripts/check-release.mjs fails the build if it is).
         run: python -m zastats build
+      - name: Sprint 1 gates over the built data
+        run: pytest -q tests/test_sprint1.py
         env:
-          # The same sources as the deployed site (see deploy.yml).
-          ZASTATS_NONCOMMERCIAL: "1"
+          ZASTATS_REQUIRE_SITE: "1"
       - uses: actions/upload-artifact@v4
         with:
           name: site-data
@@ -75,6 +78,9 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node scripts/check-html.mjs dist
+      # Sprint 1 release gates, the same as deploy.yml: no ".invalid" address, and no sign-up box without a
+      # named responsible party. PR builds set no sign-up target, so they collect nothing.
+      - run: node scripts/check-release.mjs dist
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
         env:

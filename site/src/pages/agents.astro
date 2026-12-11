@@ -4,50 +4,44 @@ import Signup from "../components/Signup.astro";
 import { getMeta } from "../lib/data";
 import { num } from "../lib/format";
 import { areaUrl, url } from "../lib/paths";
+import { signupTarget, SIGNUP_LISTS } from "../lib/signup";
 
 const meta = getMeta();
+// No sign-up box, and no button pointing at one, until the owner sets a sign-up target (lib/signup.ts).
+const collecting = Boolean(signupTarget({ ...process.env, ...import.meta.env }));
 const description =
-  "za-stats for estate agents and property professionals: branded two-page area reports, an area widget for your listings and alerts for the suburbs you sell in.";
+  "za-stats for estate agents and property professionals: two-page area reports, an area widget for your listings and side-by-side comparisons, free in beta.";
 ---
 
 <Base title="For estate agents" description={description}>
   <section class="hero hero-small agents-hero">
     <div>
       <p class="eyebrow">For estate agents and property professionals</p>
-      <h1>Answer “is it safe?” before the buyer asks</h1>
+      <h1>Public figures on crime, schools and services, for any area</h1>
       <p class="lede">
-        Every buyer and tenant asks about crime, schools and shops. Give them a plain answer for any of South
-        Africa's {num(meta.station_count)} police-precinct areas, on two pages with your name on them.
+        Buyers and tenants ask about crime, schools and shops. Give them the recorded figures for any of South
+        Africa's {num(meta.station_count)} police-precinct areas, against the SA rate, on two printable pages.
       </p>
       <p class="btn-row">
-        <a class="btn primary" href="#waitlist">
-          Join the Pro waitlist
+        <a class="btn primary" href={`${areaUrl("sea-point")}report/`}>
+          See a sample report
         </a>{" "}
-        <a class="btn" href={`${areaUrl("sea-point")}report/?sample=agent`}>
-          See a sample report (demo branding)
-        </a>
+        {collecting && (
+          <a class="btn" href="#waitlist">
+            Hear when the free agent pack opens
+          </a>
+        )}
       </p>
     </div>
-    <a class="agents-sample" href={`${areaUrl("sea-point")}report/?sample=agent`}>
-      <img
-        src={url("img/sample-report.jpg")}
-        width="840"
-        height="1189"
-        alt="Page one of the Sea Point area report, with a sample agency's name and contact details in the header"
-        loading="lazy"
-        decoding="async"
-      />
-    </a>
   </section>
 
-  <h2>What you get</h2>
+  <h2>What you can use today</h2>
   <div class="grid grid-3 benefit-grid">
     <div class="card">
-      <h3>Branded area reports</h3>
+      <h3>Area reports</h3>
       <p>
-        A two-page PDF for any area, with your agency's name and your contact details at the top. The{" "}
-        <a href={`${areaUrl("sea-point")}report/?sample=agent`}>sample</a> uses a made-up agency to show where
-        they go.
+        A two-page report for any area, to print or save as a PDF: recorded crime against the SA rate, crime
+        by crime, schools, shops and services, and the council.
       </p>
     </div>
     <div class="card">
@@ -58,91 +52,50 @@ const description =
       </p>
     </div>
     <div class="card">
-      <h3>Alerts for your patch</h3>
-      <p>
-        When SAPS releases new figures, get a plain-language summary for the suburbs you sell in, ready to
-        share with your clients.
-      </p>
+      <h3>Compare areas</h3>
+      <p>Up to three areas side by side, with a link you can send to a client.</p>
     </div>
   </div>
 
-  <h2 id="pricing">Pricing</h2>
-  <div class="grid grid-3 pricing">
-    <div class="card plan">
-      <h3>Free</h3>
-      <p class="price">R0</p>
-      <ul>
-        <li>Every area profile, map and ranking</li>
-        <li>Printable area report with za-stats branding</li>
-        <li>Area widget with za-stats branding</li>
-        <li>Compare up to three areas</li>
-      </ul>
-      <a class="btn" href={url("")}>
-        Find an area
-      </a>
-    </div>
-    <div class="card plan plan-pro">
-      <h3>
-        Pro <span class="plan-flag">Coming soon</span>
-      </h3>
-      <p class="price">
-        R249 <small>a month per agent</small>
-      </p>
-      <ul>
-        <li>Unlimited reports with your branding</li>
-        <li>The area widget with your logo instead of ours</li>
-        <li>Quarterly alerts for up to 20 areas</li>
-        <li>Comparison packs for buyers</li>
-      </ul>
-      <a class="btn primary" href="#waitlist">
-        Join the waitlist
-      </a>
-    </div>
-    <div class="card plan">
-      <h3>Agency</h3>
-      <p class="price">Let's talk</p>
-      <ul>
-        <li>Everything in Pro for your whole team</li>
-        <li>Agency branding across all reports</li>
-        <li>Widget and data for your portal</li>
-      </ul>
-      <a class="btn" href="#waitlist">
-        Register interest
-      </a>
-    </div>
+  <h2 id="beta">Free in beta</h2>
+  <div class="card">
+    <p>
+      Everything on za-stats is free while it is in beta: every area profile, report, ranking, comparison and
+      the widget, all with za-stats branding. Nothing is for sale. What would you pay for, if anything? Tell
+      us below.
+    </p>
   </div>
-  <p class="small muted plan-note">
-    Prices exclude VAT. Pro is not available yet; joining the waitlist commits you to nothing.
-  </p>
 
   <h2>What the figures are, and what they aren't</h2>
   <ul class="trust-list">
     <li>
       <strong>Public data.</strong> SAPS crime statistics, Census 2022, Basic Education, the Auditor-General
-      and Treasury, plus OpenStreetMap, news-coded protest reports and satellite data. Every source is listed
-      on the <a href={url("about/")}>sources and methods</a> page.
+      and Treasury, plus OpenStreetMap and satellite data. Every source is listed on the{" "}
+      <a href={url("about/")}>sources and methods</a> page.
     </li>
     <li>
-      <strong>Per resident.</strong> Crime is divided by the people who live in the area, so a big suburb
-      doesn't look worse for being big. Business districts and shopping nodes, where visitors far outnumber
-      residents, carry a note saying so.
+      <strong>Recorded crime, against the SA rate.</strong> Crime is divided by the people who live in the
+      area and compared with South Africa's rate, crime by crime. Where far more people pass through than live
+      there, a published rule adds a note saying so.
     </li>
     <li>
       <strong>Whole areas, not streets.</strong> A police precinct can hold several suburbs. The report says
       which, and it can't tell one street from the next.
     </li>
     <li>
-      <strong>Recorded crime.</strong> Some crimes, burglary above all, are under-reported where few homes are
-      insured. The report says so where it matters.
+      <strong>Not a safety answer.</strong> Some crimes, burglary above all, are under-reported where few
+      homes are insured. No figure here says whether a home or street is safe.
     </li>
   </ul>
 
-  <div id="waitlist">
-    <Signup
-      list="agents"
-      title="Join the Pro waitlist"
-      blurb="Be first to try branded reports and the listing widget. We'll email you once, when it opens."
-      button="Join the waitlist"
-    />
-  </div>
+  {collecting && (
+    <div id="waitlist">
+      <Signup
+        list="agents"
+        title="The free agent pack"
+        blurb={SIGNUP_LISTS.agents.purpose}
+        button="Email me when it opens"
+      />
+    </div>
+  )}
 </Base>

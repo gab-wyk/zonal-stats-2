@@ -150,11 +150,6 @@ export const DIST = {
     dp: 1,
   },
   rain: { unit: "mm of rain a year", get: (s) => s.living?.climate?.rain_mm, better: null },
-  protests: {
-    unit: "protest days within 5 km, last 12 months",
-    get: (s) => s.living?.protests?.days,
-    better: "low",
-  },
   blue: {
     unit: "% Blue Drop drinking-water score",
     get: (s) => s.municipality?.water_quality?.blue,
@@ -287,7 +282,7 @@ export function standing(key: DistKey, v: number): { text: string; tone: "good" 
   // Never "better than 100%": the area itself is one of them.
   const below = Math.max(1, Math.min(99, shareBelow(sp, v)));
   const of = m.of ?? "areas";
-  // Many areas share the value (most have no protests, say): a rank would be made up.
+  // Many areas share the value (most have no flood zone, say): a rank would be made up.
   const tied = (sp.sorted.filter((x) => x === v).length / sp.sorted.length) * 100;
   if (tied > 20) {
     const t = Math.max(1, Math.min(99, Math.round(tied)));

@@ -5,6 +5,7 @@ import type { AreaMeta, Station } from "./types";
 import { aroundText, schoolSummary } from "./extras";
 import { validCollection } from "./living";
 import { crimeShare } from "./scale";
+import { visitorText } from "./glance";
 
 export interface Qa {
   q: string;
@@ -26,33 +27,30 @@ export function areaFaq(
 
   if (c.status.status === "no_data") {
     out.push({
-      q: `Is ${s.name} safe?`,
+      q: `How much crime is recorded in ${s.name}?`,
       a: `SAPS publishes no crime figures for ${s.name}, so we can't say. The station's figures are blank or zero every year, which usually means it was merged with a neighbouring station or renamed. Ask the local community policing forum, and check the streets you care about in person.`,
     });
   } else if (c.status.status === "too_small") {
     out.push({
-      q: `Is ${s.name} safe?`,
+      q: `How much crime is recorded in ${s.name}?`,
       a: `Too few people live in ${s.name} to rate crime per resident fairly: one or two cases would swing any rate. The area page lists the cases SAPS recorded. Check the streets you care about in person.`,
     });
   } else if (c.violent || c.property) {
     const bits: string[] = [];
     if (c.violent)
       bits.push(
-        `Violent crime (murder, rape, serious assault, armed robbery and carjacking) is ${c.violent.word.toLowerCase()} for South Africa: per resident, ${crimeShare(c.violent.pct, "the country's rated areas").toLowerCase()}.`,
+        `Recorded violent crime (murder, rape, serious assault, armed robbery and carjacking) per resident is ${c.violent.word.charAt(0).toLowerCase()}${c.violent.word.slice(1)}. ${c.violent.note}. Per resident, ${crimeShare(c.violent.pct, "the country's rated areas").toLowerCase()}.`,
       );
     if (c.property)
       bits.push(
-        `Recorded home burglary and theft from cars are ${c.property.word.toLowerCase()}: ${crimeShare(c.property.pct).toLowerCase()}.`,
+        `Home burglary and theft from cars, each against the SA rate: ${c.property.note?.replace(/^Recorded: /, "")}.`,
       );
     if (c.direction) bits.push(c.direction.detail);
-    if (c.visitorCaveat)
-      bits.push(
-        `${s.name} draws many visitors, workers and shoppers, so crime per resident overstates the risk to the people who live here.`,
-      );
+    if (c.visitor) bits.push(visitorText(s.name, c.visitor));
     bits.push(
       `Figures are SAPS crime statistics to ${latestYear}, for the police precinct that covers ${s.name}. No area is risk-free; check streets you care about in person.`,
     );
-    out.push({ q: `Is ${s.name} safe?`, a: bits.join(" ") });
+    out.push({ q: `How much crime is recorded in ${s.name}?`, a: bits.join(" ") });
   }
 
   const life: string[] = [];
@@ -67,7 +65,7 @@ export function areaFaq(
     const health = get("health");
     const transport = get("transport");
     life.push(
-      `Everyday places are ${c.convenience.word.toLowerCase()} for South Africa: OpenStreetMap shows ${num((food?.in_area ?? 0) + (food?.near ?? 0))} food shops, ${num((health?.in_area ?? 0) + (health?.near ?? 0))} clinics or hospitals and ${num((transport?.in_area ?? 0) + (transport?.near ?? 0))} transport stops in and around it.`,
+      `Everyday places are ${c.convenience.word.toLowerCase()} for South Africa: OpenStreetMap shows ${num((food?.in_area ?? 0) + (food?.near ?? 0))} food shops, ${num((health?.in_area ?? 0) + (health?.near ?? 0))} health facilities (clinics, hospitals, doctors) and ${num((transport?.in_area ?? 0) + (transport?.near ?? 0))} transport stops in and around it.`,
     );
   }
   if (life.length) out.push({ q: `What is it like to live in ${s.name}?`, a: life.join(" ") });

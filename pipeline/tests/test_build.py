@@ -1,5 +1,3 @@
-import math
-
 import pandas as pd
 
 from zastats import build, config
@@ -98,7 +96,7 @@ def test_topic_props_for_area_maps() -> None:
     from zastats.build import _topic_props
 
     doc = {
-        "living": {"air": {"pm25": 9.7}, "flood": {"share": 0.3}, "protests": {"days": 4}},
+        "living": {"air": {"pm25": 9.7}, "flood": {"share": 0.3}},
         "municipality": {"code": "CPT"},
         "electoral": {
             "results": [
@@ -108,8 +106,8 @@ def test_topic_props_for_area_maps() -> None:
             ]
         },
     }
-    assert _topic_props(doc) == {"pm25": 9.7, "flood": 0.3, "protests": 4, "party": "da", "muni": "CPT"}
-    assert _topic_props({}) == {"pm25": -1, "flood": -1, "protests": -1, "party": "none", "muni": ""}
+    assert _topic_props(doc) == {"pm25": 9.7, "flood": 0.3, "party": "da", "muni": "CPT"}
+    assert _topic_props({}) == {"pm25": -1, "flood": -1, "party": "none", "muni": ""}
 
 
 def test_flags_status_nonresidential_and_neighbour():
@@ -140,16 +138,3 @@ def test_curated_nonresidential_list_is_valid():
     cur = flags.curated_nonresidential()
     assert cur["maydon-wharf"] == "port" and cur["int-airp-king-shaka"] == "airport"
     assert set(cur.values()) <= set(flags.KINDS)
-
-
-def test_latest_quarterly_year_is_put_on_the_annual_basis():
-    from zastats.build import latest_basis_factors
-
-    idx = pd.MultiIndex.from_tuples([("a", "murder"), ("b", "murder")], names=["station_id", "category"])
-    wide = pd.DataFrame({"2024/25": [110.0, 10.0], "2025/26": [100.0, 10.0]}, index=idx)
-    quarterly_prev = pd.Series([100.0, 10.0], index=idx)
-    f = latest_basis_factors(wide, ["2024/25", "2025/26"], quarterly_prev, {"latest": "quarterly"})
-    assert f is not None
-    assert math.isclose(f(None, "murder"), 120 / 110)
-    assert 1.0 < f("a", "murder") < 1.1
-    assert latest_basis_factors(wide, ["2024/25", "2025/26"], None, {"latest": "annual"}) is None

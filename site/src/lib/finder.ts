@@ -21,6 +21,13 @@ export interface FinderRow {
   /** Share of rated areas with less violent crime (higher = worse), murder weighted most. */
   violent: number | null;
   property: number | null;
+  /** Band against the SA rate (lib/scale.ts xsaBand): 0 well below ... 2 about ... 4 well above. */
+  vband?: number | null;
+  pband?: number | null;
+  /** Recorded home burglary per resident over the SA rate (a per-crime ratio, never the composite). */
+  burglary?: number | null;
+  /** Home burglaries recorded in the latest year: below 10 the finder gives the count, not the ratio. */
+  burglaryCases?: number | null;
   /** Share of rated areas with a lower murder rate (higher = worse). */
   murder?: number | null;
   /** Category, not a percentile: 25 improving ... 75 worsening. */
@@ -56,8 +63,10 @@ export type Weights = Partial<Record<Factor, number>>;
 
 /** Minimums an area must meet before a preset ranks it at all. */
 export interface Floors {
-  /** Highest violent-crime percentile allowed (60 = no "High" or "Very high"). */
-  violentMax?: number;
+  /** Highest violent-crime band allowed (lib/scale.ts): 2 = no worse than "About the SA rate". */
+  violentBandMax?: number;
+  /** Highest home-burglary ratio to the SA rate allowed (0.8 = below the SA rate). */
+  burglaryMax?: number;
   amenitiesMin?: number;
   servicesMin?: number;
   hospitalKmMax?: number;
@@ -97,35 +106,75 @@ export const FACTORS: { key: Factor; label: string; help: string }[] = [
   { key: "lively", label: "Brightly lit at night", help: "More light after dark, seen from space" },
 ];
 
-export const PRESETS: { key: string; label: string; blurb: string; weights: Weights; floors: Floors }[] = [
+export interface Preset {
+  key: string;
+  label: string;
+  /** What the list promises. Every word of it must hold for every area listed: `holds` checks it. */
+  blurb: string;
+  weights: Weights;
+  floors: Floors;
+  /** The blurb as a test, written apart from the floors so a wrong floor is caught (tests/presets.test.ts). */
+  holds: (r: FinderRow) => boolean;
+}
+
+const known = (v: number | null | undefined): v is number => v !== null && v !== undefined;
+
+export const PRESETS: Preset[] = [
   {
     key: "families",
     label: "Families",
     blurb:
-      "Low violent crime, murder above all; good schools, shops and a hospital within reach. Areas with high violent crime, few amenities or poor services are left out.",
+      "Weighted to low violent crime (murder most), schools and everyday places. Leaves out areas where recorded violent crime is above the SA rate, with few everyday places, with poor basic services where measured, or with no hospital within 30 km.",
     weights: { violent: 3, murder: 2, property: 1, trend: 1, amenities: 2, schools: 2, services: 1, gov: 1 },
-    floors: { violentMax: 60, amenitiesMin: 30, servicesMin: 30, hospitalKmMax: 30 },
+    floors: { violentBandMax: 2, amenitiesMin: 30, servicesMin: 30, hospitalKmMax: 30 },
+    holds: (r) =>
+      known(r.vband) &&
+      r.vband <= 2 &&
+      known(r.amenities) &&
+      r.amenities >= 30 &&
+      (!known(r.services) || r.services >= 30) &&
+      known(r.hospital) &&
+      r.hospital <= 30,
   },
   {
     key: "young-professionals",
     label: "Young professionals",
-    blurb: "Close to shops and transport, brightly lit, and violent crime no worse than average.",
+    blurb:
+      "Weighted to everyday places, light at night and trains nearby. Leaves out areas where recorded violent crime is above the SA rate, or with fewer everyday places than half of all areas.",
     weights: { violent: 2, murder: 1, property: 1, trend: 1, amenities: 3, lively: 2, rail: 1 },
-    floors: { violentMax: 60, amenitiesMin: 50, servicesMin: 30 },
+    floors: { violentBandMax: 2, amenitiesMin: 50, servicesMin: 30 },
+    holds: (r) =>
+      known(r.vband) &&
+      r.vband <= 2 &&
+      known(r.amenities) &&
+      r.amenities >= 50 &&
+      (!known(r.services) || r.services >= 30),
   },
   {
     key: "retirees",
     label: "Retirees",
-    blurb: "Low crime of every kind, a hospital within 25 km, and the basics close by.",
+    blurb:
+      "Recorded violent crime no higher than about the SA rate, recorded home burglary below it, a hospital within 25 km, and everyday places nearby.",
     weights: { violent: 3, murder: 2, property: 2, trend: 1, amenities: 2, services: 1, gov: 1 },
-    floors: { violentMax: 60, amenitiesMin: 30, servicesMin: 30, hospitalKmMax: 25 },
+    floors: { violentBandMax: 2, burglaryMax: 1, amenitiesMin: 30, servicesMin: 30, hospitalKmMax: 25 },
+    holds: (r) =>
+      known(r.vband) &&
+      r.vband <= 2 &&
+      known(r.burglary) &&
+      r.burglary < 1 &&
+      known(r.hospital) &&
+      r.hospital <= 25 &&
+      known(r.amenities) &&
+      r.amenities >= 30,
   },
   {
     key: "safety",
     label: "Safety first",
-    blurb: "Mostly crime, murder weighted most, in places with at least some everyday amenities.",
+    blurb:
+      "Ranked mostly on recorded crime, murder weighted most, among areas with at least some everyday places and, where measured, not the poorest basic services.",
     weights: { violent: 3, murder: 3, property: 1, trend: 2 },
     floors: { amenitiesMin: 20, servicesMin: 20 },
+    holds: (r) => known(r.amenities) && r.amenities >= 20 && (!known(r.services) || r.services >= 20),
   },
 ];
 
@@ -198,7 +247,16 @@ export function match(r: FinderRow, w: Weights): number | null {
 /** Does an area meet a preset's minimums? A missing figure fails a floor: we can't vouch for it. */
 export function meetsFloors(r: FinderRow, f: Floors | undefined): boolean {
   if (!f) return true;
-  if (f.violentMax !== undefined && (r.violent === null || r.violent > f.violentMax)) return false;
+  if (
+    f.violentBandMax !== undefined &&
+    (r.vband === null || r.vband === undefined || r.vband > f.violentBandMax)
+  )
+    return false;
+  if (
+    f.burglaryMax !== undefined &&
+    (r.burglary === null || r.burglary === undefined || r.burglary >= f.burglaryMax)
+  )
+    return false;
   if (f.amenitiesMin !== undefined && (r.amenities === null || r.amenities < f.amenitiesMin)) return false;
   if (f.servicesMin !== undefined && (r.services ?? null) !== null && r.services! < f.servicesMin)
     return false;

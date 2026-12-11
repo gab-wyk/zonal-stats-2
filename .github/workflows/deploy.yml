@@ -48,12 +48,10 @@ jobs:
       - name: Check canonical data
         run: python -m zastats check
         working-directory: pipeline
+      # Sources licensed for non-commercial use only (Ookla speed tests) stay off: ZASTATS_NONCOMMERCIAL is
+      # unset, and scripts/check-release.mjs fails the build if any workflow sets it to "1".
       - run: python -m zastats build
         working-directory: pipeline
-        env:
-          # Include sources licensed for non-commercial use only (Ookla speed tests) while the
-          # site is free. Set to "0" before charging for any part of za-stats.
-          ZASTATS_NONCOMMERCIAL: "1"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -64,13 +62,25 @@ jobs:
       - run: npm ci && npm run build
         working-directory: site
         env:
+          # Sign-up boxes appear only when PUBLIC_SIGNUP_URL or PUBLIC_SIGNUP_EMAIL is set, and then the build
+          # fails unless the responsible party is named too (src/lib/signup.ts). With neither set the site
+          # collects nothing and deploys without an owner.
+          PUBLIC_RESPONSIBLE_PARTY: ${{ vars.PUBLIC_RESPONSIBLE_PARTY }}
+          PUBLIC_RESPONSIBLE_CONTACT: ${{ vars.PUBLIC_RESPONSIBLE_CONTACT }}
           # Works for both <owner>.github.io/<repo>/ and a custom domain.
           SITE_URL: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           # Waitlist form endpoint: a repository variable (Settings > Secrets and variables > Actions > Variables).
           PUBLIC_SIGNUP_URL: ${{ vars.PUBLIC_SIGNUP_URL }}
+          PUBLIC_SIGNUP_EMAIL: ${{ vars.PUBLIC_SIGNUP_EMAIL }}
           # Area pages point og:image at area/<id>/og.jpg, made by the next step.
           PUBLIC_AREA_CARDS: "1"
+      - name: Release gates (fails on ".invalid", sign-up without a named responsible party, or any Sprint 1 regression)
+        run: node scripts/check-release.mjs dist
+        working-directory: site
+        env:
+          PUBLIC_SIGNUP_URL: ${{ vars.PUBLIC_SIGNUP_URL }}
+          PUBLIC_SIGNUP_EMAIL: ${{ vars.PUBLIC_SIGNUP_EMAIL }}
       - name: Share pictures (one per area)
         run: npx playwright install --with-deps chromium && node scripts/og-cards.mjs
         working-directory: site

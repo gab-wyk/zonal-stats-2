@@ -2,7 +2,7 @@
 
 **A profile of every area in South Africa**, one for each of the 1,174 police precincts, built from free public data and kept up to date automatically.
 
-Search an address or explore the national map, and see an area's night-time activity, residents and density, everyday amenities, local government (ward results and audit outcomes) and safety: violent crime and break-ins per resident on one Very low … Very high scale, an 18-year crime trend and every SAPS category.
+Search an address or explore the national map, and see an area's night-time activity, residents and density, everyday amenities, local government (ward results and audit outcomes) and safety: recorded violent crime and break-ins per resident against the South African rate, crime by crime, an 18-year crime trend and every SAPS category.
 
 Crime is compared **per resident**, with small-area noise smoothed towards the province's typical area. Areas with fewer than 2,000 residents, and areas SAPS publishes no figures for, get no rating. Airports, harbours and business districts are flagged, because far more people pass through them than live there.
 
@@ -60,7 +60,8 @@ New data never goes live without a reviewed merge and a green CI run. Every work
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**, for `deploy.yml`.
 2. **Settings → Actions → General → Workflow permissions: tick “Allow GitHub Actions to create and approve pull requests”**, so `data-refresh.yml`, `nightlights.yml` and `area-data.yml` can open their pull requests.
 3. **Settings → Secrets and variables → Actions → Secrets: add `BOT_TOKEN`**, a fine-grained personal access token (or GitHub App token) for this repository with Contents and Pull requests read/write. Pull requests opened with the default token do not trigger CI, so without it the data pull requests are never tested.
-4. **Settings → Secrets and variables → Actions → Variables: add `PUBLIC_SIGNUP_URL`**, the waitlist form endpoint, which `deploy.yml` passes to the site build.
+4. **Settings → Secrets and variables → Actions → Variables: add `PUBLIC_SIGNUP_URL`**, the sign-up form endpoint, which `deploy.yml` passes to the site build.
+5. **Variables: add `PUBLIC_RESPONSIBLE_PARTY` and `PUBLIC_RESPONSIBLE_CONTACT`**: the person or organisation responsible for sign-up data under POPIA, and a postal or email address for them. The privacy page names them. Until `PUBLIC_SIGNUP_URL` (or `PUBLIC_SIGNUP_EMAIL`) is set the site renders no sign-up box at all and collects nothing, so it deploys without these. Once a sign-up target is set, the build **fails** unless both are set too (`src/lib/signup.ts`), and `scripts/check-release.mjs` fails on any sign-up box without a named party or any `.invalid` address.
 
 ## Run it locally
 

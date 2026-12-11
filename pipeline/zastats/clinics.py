@@ -74,6 +74,18 @@ def parse_list(text: str) -> pd.DataFrame:
     return df
 
 
+# COVID-19 testing sites, drive-throughs and pathology labs are tagged as clinics in OpenStreetMap, but nobody
+# can walk in to be treated: never counted or named as a clinic (Sandton's "nearest clinic" was one).
+TEST_SITE = re.compile(
+    r"covid|corona|testing|test site|drive[- ]?thr|lancet|labor?atories|pathcare|ampath|path lab|vaccination site",
+    re.IGNORECASE,
+)
+
+
+def is_test_site(name: str | None) -> bool:
+    return bool(name) and bool(TEST_SITE.search(str(name)))
+
+
 GENERIC = {"", "clinic", "health care", "healthcare", "medical centre", "medical center", "doctor", "doctors"}
 
 METROS = {
@@ -140,6 +152,7 @@ def nearest(lat: float, lon: float, pts: pd.DataFrame) -> tuple[float | None, st
 
 
 def table(clinics: pd.DataFrame, stations: pd.DataFrame) -> pd.DataFrame:
+    clinics = clinics[~clinics["name"].fillna("").map(is_test_site)]
     named = clinics[~clinics["name"].fillna("").str.strip().str.lower().isin(GENERIC)]
     rows = []
     inside = clinics.groupby("station_id").size()

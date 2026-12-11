@@ -13,7 +13,6 @@ name: Area data
 #   air         satellite PM2.5 (WashU ACAG SatPM2.5)
 #   climate     summer highs, winter lows, rainfall (CHELSA 1981-2010)
 #   flood       share of land in the 1-in-100-year river flood zone (JRC GloFAS)
-#   protests    protest days in the news within 5 km, last 12 months (GDELT)
 #   clinics     mapped clinics (OSM) and 24-hour clinics per municipality (Department of Health list)
 #   water-quality  2023 Blue Drop scores per water authority and supply system (DWS, via the Internet Archive)
 #   commute     drive time to the nearest job centre (OSRM on OSM roads)
@@ -94,10 +93,6 @@ jobs:
         id: flood
         continue-on-error: true
         run: python -m zastats flood
-      - name: Protests in the news
-        id: protests
-        continue-on-error: true
-        run: python -m zastats protests
       - name: Clinics
         id: clinics
         continue-on-error: true
@@ -148,7 +143,6 @@ jobs:
           echo "| Air quality | ${{ steps.air.outcome }} |"
           echo "| Climate | ${{ steps.climate.outcome }} |"
           echo "| Flood zones | ${{ steps.flood.outcome }} |"
-          echo "| Protests in the news | ${{ steps.protests.outcome }} |"
           echo "| Clinics | ${{ steps.clinics.outcome }} |"
           echo "| Water quality (Blue Drop) | ${{ steps.water_quality.outcome }} |"
           echo "| Resident survey (GHS) | ${{ steps.satisfaction.outcome }} |"
@@ -184,7 +178,6 @@ jobs:
             data/canonical/air.csv
             data/canonical/climate.csv
             data/canonical/flood.csv
-            data/canonical/protests.csv
             data/canonical/clinics.csv
             data/canonical/clinics_24h.csv
             data/canonical/water_quality.csv

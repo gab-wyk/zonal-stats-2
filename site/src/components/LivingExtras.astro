@@ -15,25 +15,6 @@ interface Props {
 }
 const { station: s, areaMeta, part } = Astro.props;
 const l = s.living ?? null;
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-/** "2025-12-07" -> "7 December 2025", for prose. */
-const isoDay = (d: string) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
-  return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : d;
-};
 // Kugompo is East London: no commute to show when the job centre is inside the area itself.
 const inside = hubInside(s);
 const lm = areaMeta?.living ?? null;
@@ -76,46 +57,6 @@ const riskWord = (v: number | null) =>
 
 {part === "services" && (
   <>
-    {l?.protests && lm?.protests && (
-      <section class="card" aria-labelledby="h-protests">
-        <h3 id="h-protests">Protests in the news</h3>
-        <dl class="facts">
-          <div>
-            <dt>Protest days</dt>
-            <dd class="num">{num(l.protests.days)}</dd>
-          </div>
-          <div>
-            <dt>Year before</dt>
-            <dd class="num">{l.protests.days_prev !== null ? num(l.protests.days_prev) : "–"}</dd>
-          </div>
-          <div>
-            <dt>Turned violent</dt>
-            <dd class="num">{num(l.protests.violent)}</dd>
-          </div>
-          <div>
-            <dt>About water, power, housing or services</dt>
-            <dd class="num">{num(l.protests.service)}</dd>
-          </div>
-          {l.protests.places.length > 0 && (
-            <div class="wide">
-              <dt>Where</dt>
-              <dd>{l.protests.places.join(", ")}</dd>
-            </div>
-          )}
-        </dl>
-        <p class="small muted">
-          Days with a protest reported at a place within {lm.protests.near_km} km of the area's main centre,{" "}
-          {isoDay(lm.protests.from)} to {isoDay(lm.protests.to)}.
-          {l.protests.days > 0 &&
-            `More than ${num(l.protests.pct ?? 0)}% of areas had fewer; most had none. `}
-          From {lm.protests.source}, which codes events from news reports worldwide: big-city protests are
-          better covered than rural ones, and protests reported only as "in Johannesburg" or "in Durban",
-          without a suburb, are not counted for any area. The topic flag reads the article's web address, so
-          it misses some.
-        </p>
-      </section>
-    )}
-
     {wq && (
       <section class="card" aria-labelledby="h-wq">
         <h3 id="h-wq">Tap water</h3>

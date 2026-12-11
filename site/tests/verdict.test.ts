@@ -6,26 +6,56 @@ const base: VerdictFacts = {
   status: "ok",
   nonres: null,
   population: 24000,
-  violent: { word: "Very low", tone: "good" },
-  property: { word: "Very high", tone: "poor" },
+  violent: { word: "Below the SA rate", tone: "good" },
+  property: {
+    word: "Well above the SA rate",
+    tone: "poor",
+    ratios: [
+      { key: "burglary-residential", label: "home burglary", ratio: 1.9, count: 300 },
+      { key: "theft-from-motor-vehicle", label: "theft from cars", ratio: 35.2, count: 3000 },
+    ],
+  },
 };
 
 describe("verdict", () => {
+  it("never calls break-ins high: home burglary and theft from cars are named separately (judge gate)", () => {
+    const v = verdict({
+      ...base,
+      property: {
+        word: "Well above the SA rate",
+        tone: "poor",
+        ratios: [
+          { key: "burglary-residential", label: "home burglary", ratio: 0.53, count: 120 },
+          { key: "theft-from-motor-vehicle", label: "theft from cars", ratio: 8.3, count: 900 },
+        ],
+      },
+    });
+    expect(v).not.toMatch(/(high|very high)[^.]*break-ins|break-ins[^.]*(high|very high)/i);
+    expect(v).toContain("home burglary is 0,5× the SA rate and theft from cars 8,3× the SA rate");
+  });
+
   it("leads with safety, naming the area, and contrasts the two kinds of crime", () => {
     expect(verdict(base)).toBe(
-      "Violent crime in Testville is very low for South Africa, but break-ins and theft from cars are very high.",
+      "Recorded violent crime in Testville is below the SA rate per resident; home burglary is 1,9× the SA rate and theft from cars 35× the SA rate.",
     );
   });
 
   it("adds the standout crime with its numbers", () => {
     const v = verdict({
       ...base,
-      violent: { word: "High", tone: "poor" },
-      property: { word: "Low", tone: "good" },
+      violent: { word: "Above the SA rate", tone: "poor" },
+      property: {
+        word: "Below the SA rate",
+        tone: "good",
+        ratios: [
+          { key: "burglary-residential", label: "home burglary", ratio: 0.5, count: 40 },
+          { key: "theft-from-motor-vehicle", label: "theft from cars", ratio: 0.7, count: 50 },
+        ],
+      },
       standout: { crime: "armed robbery", rate: 521, national: 195, count: 120, year: "2025/26" },
     });
     expect(v).toContain("Armed robbery stands out at 521 per 100 000 residents (120 cases in 2025/26)");
-    expect(v).toContain("though recorded break-ins are low");
+    expect(v).toContain("home burglary is 0,5× the SA rate and theft from cars 0,7× the SA rate");
   });
 
   it("never claims anything for areas without figures or with too few residents", () => {

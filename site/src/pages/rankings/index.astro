@@ -1,19 +1,14 @@
 ---
 import Base from "../../layouts/Base.astro";
-import RankList from "../../components/RankList.astro";
-import { getIndex, getMeta } from "../../lib/data";
+import { getMeta } from "../../lib/data";
 import { num } from "../../lib/format";
-import { groups, MIN_RESIDENTS, rankLists } from "../../lib/rankings";
+import { groups, MIN_RESIDENTS } from "../../lib/rankings";
 import { url } from "../../lib/paths";
 
 const meta = getMeta();
 const all = groups();
 const metros = all.filter((g) => g.kind === "metro");
 const provinces = all.filter((g) => g.kind === "province");
-const national = rankLists(
-  getIndex().map((r) => r.id),
-  10,
-);
 const description = `South African areas ranked by violent crime per resident, the trend in recorded crime and everyday places nearby, for each metro and province, from SAPS ${meta.latest_year} figures and public data.`;
 ---
 
@@ -22,8 +17,9 @@ const description = `South African areas ranked by violent crime per resident, t
   <p class="lede">
     Where violent crime per resident is lowest, where recorded crime has fallen most clearly, and where
     everyday places are closest. Business districts, harbours and airports, areas with fewer than{" "}
-    {num(MIN_RESIDENTS)} residents and areas without SAPS figures are left out. National lists favour quiet
-    rural places where little is recorded: a city or province list is a fairer comparison.
+    {num(MIN_RESIDENTS)} residents and areas without SAPS figures are left out. There is no national list:
+    recorded crime is lowest where little is reported, often quiet rural places, so a list for one city or
+    province is the fair comparison.
   </p>
 
   <h2>By city</h2>
@@ -49,11 +45,4 @@ const description = `South African areas ranked by violent crime per resident, t
       </li>
     ))}
   </ul>
-
-  <h2>All of South Africa</h2>
-  <div class="grid grid-2">
-    {national.map((l) => (
-      <RankList list={l} showWhere />
-    ))}
-  </div>
 </Base>

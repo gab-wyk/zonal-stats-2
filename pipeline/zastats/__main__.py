@@ -20,7 +20,6 @@ internet   fixed and mobile speed-test averages per area (Ookla open data, non-c
 air        satellite PM2.5 air pollution per area (WashU ACAG SatPM2.5)
 climate    summer highs, winter lows and rainfall per area (CHELSA 1981-2010)
 flood      share of each area in the 1-in-100-year river flood zone (JRC GloFAS)
-protests   protest days reported in the news near each area (GDELT)
 commute    driving time to the nearest job centre (OSRM on OpenStreetMap; needs OSRM_URL)
 clinics    mapped clinics per area (OpenStreetMap) and 24-hour clinics per municipality (Department of Health)
 water-quality  2023 Blue Drop scores per water authority (Department of Water and Sanitation)
@@ -189,7 +188,6 @@ NEW_STEPS = {
     "air": ("environment", "run_air"),
     "climate": ("environment", "run_climate"),
     "flood": ("environment", "run_flood"),
-    "protests": ("protests", "run"),
     "commute": ("commute", "run"),
     "clinics": ("clinics", "run"),
     "water-quality": ("water_quality", "run"),

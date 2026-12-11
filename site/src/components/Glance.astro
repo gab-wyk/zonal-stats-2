@@ -48,17 +48,23 @@ const hasSection = (id: string) => id !== "h-schools" || Boolean(s.schools);
         </span>
         <span class="rating-word">{t.word}</span>
         {t.level !== undefined ? (
-          <Meter level={t.level} tone={t.tone} />
+          <Meter level={t.level} tone={t.tone} label={t.meter} />
         ) : (
           <span class="meter empty" aria-hidden="true" />
         )}
-        <span class="rating-note">{t.note ?? ""}</span>
+        <span class="rating-note">
+          {t.note ?? ""}
+          {(t.lines ?? []).map((l) => (
+            <span class="rating-line">{l}</span>
+          ))}
+        </span>
       </li>
     ))}
   </ol>
   <p class="rating-foot">
-    Crime, schools and shops place the area among South Africa's rated areas
-    {dataTo ? `, crime to ${dataTo}` : ""}; crime is per resident. More filled segments is better. The council
-    rating is the Auditor-General's latest outcome, adjusted for water cuts in metros.
+    Crime is recorded crime per resident against the South African rate, crime by crime
+    {dataTo ? `, to ${dataTo}` : ""}; its national and city positions follow. Schools and shops place the area
+    among South Africa's rated areas. More filled segments is better. The council rating is the
+    Auditor-General's latest outcome, adjusted for water cuts in metros.
   </p>
 </section>

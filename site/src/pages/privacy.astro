@@ -1,8 +1,13 @@
 ---
 import Base from "../layouts/Base.astro";
 import { url } from "../lib/paths";
+import { requireResponsibleParty, signupTarget, SIGNUP_LISTS } from "../lib/signup";
 
-const signup = Boolean(import.meta.env.PUBLIC_SIGNUP_URL);
+// Any build with a sign-up target fails here unless the owner has named the responsible party: POPIA s18
+// requires the name and address when the information is collected. With no target nothing is collected.
+const env = { ...process.env, ...import.meta.env };
+const party = requireResponsibleParty(env);
+const target = signupTarget(env);
 const analytics = import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined;
 ---
 
@@ -16,6 +21,20 @@ const analytics = import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined;
       za-stats has no accounts, sets no cookies and shows no ads. You can use every page without telling us
       anything.
     </p>
+
+    <h2 id="responsible-party">Who is responsible for your information</h2>
+    {party ? (
+      <p data-responsible-party>
+        The responsible party under POPIA is <strong>{party.name}</strong>, who can be reached at{" "}
+        <strong>{party.contact}</strong>. Ask there for anything below.
+      </p>
+    ) : (
+      <p data-no-collection>
+        za-stats collects no personal information: there are no sign-up forms and no accounts. Sign-up forms
+        will appear only once the person or organisation responsible for this site is named here, with an
+        address.
+      </p>
+    )}
 
     <h2>What stays in your browser</h2>
     <ul>
@@ -61,21 +80,34 @@ const analytics = import.meta.env.PUBLIC_ANALYTICS_DOMAIN as string | undefined;
       )}
     </ul>
 
-    <h2>If you give us your email address</h2>
-    <p>
-      {signup
-        ? "The area-update and agent-waitlist forms send your email address (and the area or list you chose) to our form provider."
-        : "The area-update and agent-waitlist buttons open your own email app; nothing is sent unless you send that email."}{" "}
-      We use the address only to send what you asked for, keep it only while you are subscribed, never sell or
-      share it, and delete it when you unsubscribe or ask us to.
-    </p>
+    {target && (
+      <section data-lists>
+        <h2>If you give us your email address</h2>
+        <p>
+          {target.kind === "form"
+            ? "The sign-up forms send your email address (and the area or list you chose) to our form provider."
+            : "The sign-up buttons open your own email app; nothing is sent unless you send that email."}{" "}
+          Each list is used only for what it says, word for word:
+        </p>
+        <ul>
+          {Object.values(SIGNUP_LISTS).map((l) => (
+            <li>
+              <strong>{l.name}.</strong> {l.purpose}
+            </li>
+          ))}
+        </ul>
+        <p>
+          We keep the address only while you are subscribed, never sell or share it, and delete it when you
+          unsubscribe or ask us to.
+        </p>
+      </section>
+    )}
 
     <h2>Your rights (POPIA)</h2>
     <p>
       Under the Protection of Personal Information Act you may ask what personal information we hold about
-      you, have it corrected or deleted, and object to its use. Ask by replying to any email from us or
-      through the sign-up contact on the <a href={url("agents/")}>agents page</a>. You may also complain to
-      the
+      you, have it corrected or deleted, and object to its use.{" "}
+      {party ? `Ask ${party.name} at ${party.contact}.` : ""} You may also complain to the
       <a href="https://inforegulator.org.za">Information Regulator</a>.
     </p>
 

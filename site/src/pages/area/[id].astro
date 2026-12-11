@@ -17,7 +17,9 @@ import SectionNav from "../../components/SectionNav.astro";
 import MonthBars from "../../components/charts/MonthBars.astro";
 import { schoolSummary } from "../../lib/extras";
 import Signup from "../../components/Signup.astro";
-import { getScorecard, provinceRateSeries, verdict } from "../../lib/scores";
+import { getScorecard, provinceRateSeries, regionOf, verdict } from "../../lib/scores";
+import { SIGNUP_LISTS } from "../../lib/signup";
+import { visitorText } from "../../lib/glance";
 import { districtLabel } from "../../lib/scale";
 import { areaTopics, RATIO_KEYS } from "../../lib/topics";
 import { areaFaq, faqJsonLd } from "../../lib/faq";
@@ -34,6 +36,7 @@ export function getStaticPaths() {
   return getIndex().map((row) => ({ params: { id: row.id } }));
 }
 
+const lcFirst = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 const { id } = Astro.params as { id: string };
 const s = getStation(id);
 const meta = getMeta();
@@ -157,12 +160,12 @@ const embedCode = embedSnippet(s.id, s.name, Astro.site);
 const areaCards = import.meta.env.PUBLIC_AREA_CARDS === "1";
 // What a shared link says beside the URL (WhatsApp shows only text and link).
 const shareText = rated
-  ? `${s.name}: violent crime ${card.violent?.word.toLowerCase() ?? "not rated"}, break-ins ${card.property?.word.toLowerCase() ?? "not rated"} (za-stats)`
+  ? `${s.name}: recorded violent crime ${lcFirst(card.violent?.word ?? "not rated")}; ${card.property?.note?.replace(/^Recorded: /, "") ?? "break-ins not rated"} (za-stats)`
   : `${s.name} area profile (za-stats)`;
 const verdictText = verdict(s, card);
 const faq = areaFaq(s, card, placesNear ? [] : placeNames, latest, meta.station_count, areaMeta);
 const description =
-  `Is ${s.name} safe? ${verdictText} ${placeNames.length && !placesNear ? `Covers ${placeNames.slice(0, 4).join(", ")}. ` : ""}Crime, amenities, people and local government, free.`.slice(
+  `${verdictText} ${placeNames.length && !placesNear ? `Covers ${placeNames.slice(0, 4).join(", ")}. ` : ""}Crime, amenities, people and local government, free.`.slice(
     0,
     300,
   );
@@ -203,7 +206,7 @@ const jsonLd = {
 ---
 
 <Base
-  title={`${s.name}: is it safe, and what is it like to live there?`}
+  title={`${s.name}: crime, schools and services, from public data`}
   description={description}
   jsonLd={jsonLd}
   ogImage={areaCards ? `area/${s.id}/og.jpg` : undefined}
@@ -283,14 +286,11 @@ const jsonLd = {
       Share
     </button>
   </div>
-  {card.visitorCaveat && (
-    <p class="caveat">
-      <strong>Visitors and commuters.</strong>{" "}
-      {st.nonres
-        ? `${s.name} is a ${st.nonres === "cbd" ? "business district" : st.nonres === "commercial" ? "busy commercial and shopping area" : st.nonres}: far more people work, shop or travel through it than live in it.`
-        : `${s.name} draws many visitors, workers and shoppers.`}{" "}
-      Crime is counted per resident, so the ratings read higher than the risk to people who live here
-      {st.nonres ? ", and the area is left out of rankings and the finder" : ""}.
+  {card.visitor && (
+    <p class="caveat" data-visitor>
+      <strong>Visitors and commuters.</strong> {visitorText(s.name, card.visitor)}
+      {st.nonres ? " The area is left out of rankings and the finder." : ""}{" "}
+      <a href={`${url("about/")}#visitors`}>The rule</a>
     </p>
   )}
   {card.mixed && (
@@ -526,7 +526,9 @@ const jsonLd = {
                         <td>
                           <a href={areaUrl(n.item.id)}>{n.item.name}</a>
                         </td>
-                        <td>{getScorecard(n.item.id).violent?.word ?? "Not rated"} violent crime</td>
+                        <td>
+                          Violent crime: {lcFirst(getScorecard(n.item.id).violent?.word ?? "Not rated")}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -787,12 +789,12 @@ const jsonLd = {
           topic="services"
           {...mapProps}
           compact
-          title="Protest days nearby, with clinics and hospitals"
-          button="Show protests and clinics on a map"
+          title="Clinics and hospitals nearby"
+          button="Show clinics and hospitals on a map"
         />
       )}
       <details class="more">
-        <summary>More on services: protests, water quality, clinics and the household survey</summary>
+        <summary>More on services: water quality, clinics and the household survey</summary>
         <div class="more-body profile-grid">
           <LivingExtras station={s} areaMeta={areaMeta} part="services" />
         </div>
@@ -921,8 +923,8 @@ const jsonLd = {
                 <li>
                   <a href={areaUrl(x.id)}>{x.row!.name}</a> <span class="small muted">{x.row!.province}</span>
                   <span class="small">
-                    Violent crime {x.c!.violent!.word.toLowerCase()}, burglary{" "}
-                    {x.c!.property!.word.toLowerCase()}
+                    Violent crime {lcFirst(x.c!.violent!.word)};{" "}
+                    {x.c!.property!.note?.replace(/^Recorded: /, "")}
                   </span>
                 </li>
               ))}
@@ -938,8 +940,8 @@ const jsonLd = {
                 <li>
                   <a href={areaUrl(x.id)}>{x.row!.name}</a>
                   <span class="small">
-                    Violent crime {x.c!.violent!.word.toLowerCase()}, burglary{" "}
-                    {x.c!.property!.word.toLowerCase()}
+                    Violent crime {lcFirst(x.c!.violent!.word)};{" "}
+                    {x.c!.property!.note?.replace(/^Recorded: /, "")}
                   </span>
                 </li>
               ))}
@@ -967,10 +969,10 @@ const jsonLd = {
 
   <Signup
     list="alerts"
-    area={{ id: s.id, name: s.name }}
-    title={`Get the next ${s.name} update`}
-    blurb="SAPS releases new crime figures every quarter. We'll email you what changed here, in plain language."
-    button="Email me updates"
+    area={{ id: s.id, name: s.name, region: regionOf(s).name }}
+    title={`Quarterly figures for ${regionOf(s).name}`}
+    blurb={SIGNUP_LISTS.alerts.forArea(s.name, regionOf(s).name)}
+    button="Email me each quarter"
   />
 
   {rated && (
@@ -978,8 +980,7 @@ const jsonLd = {
       <summary>Put this scorecard on your website</summary>
       <p class="small">
         Free with za-stats branding, for estate agents, community groups and news sites. It updates itself
-        when new figures come out. <a href={url("agents/")}>Agents' Pro plan</a> will put your own logo on it
-        instead.
+        when new figures come out.
       </p>
       <label for="embed-code" class="small muted">
         Copy this code
