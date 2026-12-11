@@ -6,13 +6,15 @@
  * never a dead end.
  */
 import { url } from "../lib/paths";
+import { SIGNUP_LISTS } from "../lib/signup";
 
 // TODO(owner): set PUBLIC_SIGNUP_URL (a form endpoint) or PUBLIC_SIGNUP_EMAIL (an inbox you read)
 // in the deploy workflow. Until then this placeholder is used; .invalid addresses never deliver.
 const PLACEHOLDER_SIGNUP_EMAIL = "waitlist@za-stats.invalid";
 interface Props {
   list: "alerts" | "agents";
-  area?: { id: string; name: string };
+  /** For area alerts: the area, and the metro or province whose quarterly figures the email covers. */
+  area?: { id: string; name: string; region: string };
   title: string;
   blurb: string;
   button: string;
@@ -21,11 +23,16 @@ const { list, area, title, blurb, button } = Astro.props;
 const endpoint = import.meta.env.PUBLIC_SIGNUP_URL as string | undefined;
 const email = (import.meta.env.PUBLIC_SIGNUP_EMAIL as string | undefined) || PLACEHOLDER_SIGNUP_EMAIL;
 const fid = `signup-${list}${area ? `-${area.id}` : ""}`;
-const subject = list === "agents" ? "za-stats Pro waitlist" : `za-stats updates: ${area?.name ?? "my areas"}`;
+// Exactly what will be sent, from lib/signup.ts (the privacy page lists the same purposes).
+const purpose = area ? SIGNUP_LISTS[list].forArea(area.name, area.region) : SIGNUP_LISTS[list].purpose;
+const subject =
+  list === "agents"
+    ? "za-stats: free agent pack"
+    : `za-stats quarterly figures: ${area?.region ?? "my area"}`;
 const body =
   list === "agents"
-    ? "Please add me to the za-stats Pro waitlist.\n\nName:\nAgency:\nAreas I sell in:\n"
-    : `Please email me when the figures for ${area?.name ?? "my areas"} change.\n`;
+    ? "Please email me once when the free agent pack opens.\n"
+    : `Please email me each quarter when new figures for ${area?.region ?? "my area"} come out, with ${area?.name ?? "my area"}'s line.\n`;
 const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 ---
 
@@ -49,12 +56,12 @@ const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${en
       />
       <input type="hidden" name="list" value={list} />
       {area && <input type="hidden" name="area" value={area.id} />}
+      {area && <input type="hidden" name="region" value={area.region} />}
       <button class="btn primary" type="submit">
         {button}
       </button>
       <p class="small muted">
-        One email when there's news. Unsubscribe any time. We never share your address.{" "}
-        <a href={url("privacy/")}>Privacy</a>
+        {purpose} Unsubscribe any time. We never share your address. <a href={url("privacy/")}>Privacy</a>
       </p>
     </form>
   ) : (
@@ -63,8 +70,7 @@ const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${en
         {button}
       </a>
       <span class="small muted">
-        Opens your email app with a short message to send. We use your address only for this.{" "}
-        <a href={url("privacy/")}>Privacy</a>
+        Opens your email app with a short message to send. {purpose} <a href={url("privacy/")}>Privacy</a>
       </span>
     </p>
   )}
