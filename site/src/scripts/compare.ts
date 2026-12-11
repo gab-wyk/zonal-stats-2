@@ -325,14 +325,14 @@ export async function initCompare(): Promise<void> {
     shownShortlistNote = true;
     out.replaceChildren(...(note ? [note] : []), ...(from ? [from] : []), wrap);
     // F3: start at the first year any of them has a figure, not over empty years.
-    const from = firstWithData(...cards.map((c) => c.series));
+    const start = firstWithData(...cards.map((c) => c.series));
     chart = lineChart(
       canvas,
-      cfg.years.slice(from),
+      cfg.years.slice(start),
       cards.map((c, i) => ({
         label: c.name,
         data: c.series
-          .slice(from)
+          .slice(start)
           .map((v) =>
             v === null || !c.population || c.status !== "ok" ? null : Math.round((v / c.population) * 1e5),
           ),

@@ -26,7 +26,7 @@ from typing import Any
 
 import pandas as pd
 
-from . import analysis, config, flags
+from . import analysis, config, flags, pilots
 from .saps import fiscal_year_of
 
 TREND_WINDOW = 5
@@ -720,7 +720,20 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         "sources": canonical["sources"],
     }
     add_neighbours(docs, profile["neighbours"])
+    # The suburb pilot (zastats/pilots.py): at most 50 suburb pages, by a fixed, published rule.
+    suburb_pilots = pilots.select(
+        canonical.get("places"),
+        canonical.get("schools"),
+        canonical.get("amenity_points"),
+        canonical["stations"],
+        canonical["aliases"],
+        rated={
+            sid: d["data_status"] == "ok" and bool((d.get("analysis") or {}).get("rated")) for sid, d in docs.items()
+        },
+        population={sid: (d.get("area") or {}).get("population") for sid, d in docs.items()},
+    )
     return {
+        "pilots": suburb_pilots,
         "meta": meta_doc,
         "index": index_rows,
         "stations": docs,
@@ -1188,6 +1201,7 @@ def write(result: dict[str, Any], out: Path = config.PUBLIC_DATA_DIR) -> None:
 
     dump(out / "meta.json", result["meta"])
     dump(out / "index.json", result["index"])
+    dump(out / "pilots.json", result.get("pilots") or [])
     if result.get("analysis"):
         dump(out / "analysis.json", result["analysis"])
     for sid, doc in result["stations"].items():

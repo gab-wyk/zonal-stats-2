@@ -147,8 +147,8 @@ describe.skipIf(!HAVE)("Sprint 2 data gates (F1-F6)", async () => {
     let fragile = 0;
     for (const [id, s] of stations) {
       const tr = s.analysis?.trends.find((x) => x.key === "total");
-      if (!tr || tr.q === undefined) continue;
-      const q = (tr as { q?: number | null }).q ?? tr.p;
+      if (!tr) continue;
+      const q = tr.q ?? tr.p;
       if (q === null || q === undefined) continue;
       expect(Boolean(tr.fragile), `${id} q=${q}`).toBe(Math.abs(q - 0.05) <= 0.01);
       if (tr.fragile) fragile++;
@@ -186,5 +186,60 @@ describe.skipIf(!HAVE)("Sprint 2 data gates (F1-F6)", async () => {
       expect(v, id).not.toMatch(/\d+ cases?( in \d{4}\/\d{2})?, against [\d,]+ per 100 000/);
       expect(v, id).not.toMatch(/recorded in [^.;]*; the national rate is/);
     }
+  });
+});
+
+describe("suburb pilot words (lib/pilots.ts) and search (lib/search.ts)", async () => {
+  const { pilotH1, pilotLead, pilotSchoolsLine, PILOT_BANNED } = await import("../src/lib/pilots");
+  const { suburbPageFor } = await import("../src/lib/search");
+  it("leads with the precinct, says the figures are the whole police area's, and never says safe", () => {
+    expect(pilotH1({ name: "Bryanston" }, "Randburg")).toBe("Bryanston: crime for the Randburg police area");
+    const lead = pilotLead({ name: "Bryanston" }, "Randburg");
+    expect(lead.split(". ")[0]).toMatch(/Randburg police area/);
+    expect(lead).toMatch(/for the whole Randburg police area, not for Bryanston alone/);
+    expect(PILOT_BANNED.test("Is Bryanston safe?")).toBe(true);
+    expect(PILOT_BANNED.test(pilotH1({ name: "Bryanston" }, "Randburg"))).toBe(false);
+  });
+  it("applies the schools gate to the suburb's own high schools", () => {
+    const p = (high: number, rated: number) =>
+      ({ name: "X", schools_near: { high, rated, km: 3 } }) as Parameters<typeof pilotSchoolsLine>[0];
+    expect(pilotSchoolsLine(p(9, 2))).toMatch(/not rated/);
+    expect(pilotSchoolsLine(p(4, 2))).toMatch(/not rated/);
+    expect(pilotSchoolsLine(p(5, 3))).not.toMatch(/not rated|national/);
+  });
+  it("A2: 'Bryanston' finds its suburb page exactly; a prefix only suggests it", () => {
+    const pages = [{ slug: "bryanston", name: "Bryanston", precinct: "Randburg" }];
+    expect(suburbPageFor(pages, "bryanston")).toEqual({ page: pages[0], exact: true });
+    expect(suburbPageFor(pages, " Bryanston ")?.exact).toBe(true);
+    expect(suburbPageFor(pages, "Brya")?.exact).toBe(false);
+    expect(suburbPageFor(pages, "Br")).toBeUndefined();
+  });
+});
+
+describe.skipIf(!HAVE)("suburb pilot gates over the built data", async () => {
+  const { getPilots, getIndex } = await import("../src/lib/data");
+  const { getScorecard } = await import("../src/lib/scores");
+  const { pilotH1, PILOT_BANNED } = await import("../src/lib/pilots");
+  const pilots = getPilots();
+  const name = (id: string) => getIndex().find((r) => r.id === id)!.name;
+  it("is at most 50 pages, at most one per precinct, each with suburb-specific facts", () => {
+    expect(pilots.length).toBeGreaterThan(0);
+    expect(pilots.length).toBeLessThanOrEqual(50);
+    expect(new Set(pilots.map((p) => p.station_id)).size).toBe(pilots.length);
+    for (const p of pilots) {
+      expect(PILOT_BANNED.test(pilotH1(p, name(p.station_id))), p.slug).toBe(false);
+      expect(p.schools.length, p.slug).toBeGreaterThan(0);
+      expect(p.amenities.length, p.slug).toBeGreaterThanOrEqual(3);
+      expect(p.stations.length, p.slug).toBeGreaterThan(0);
+      // The precinct's own schools tile keeps the Sprint 1 gate.
+      const c = getScorecard(p.station_id);
+      expect(c.status.status, p.slug).toBe("ok");
+    }
+    console.info(`suburb pilot: ${pilots.map((p) => `${p.name} (${name(p.station_id)})`).join(", ")}`);
+  });
+  it("A2: Bryanston has a page, for Randburg, naming Sandton too", () => {
+    const b = pilots.find((p) => p.slug === "bryanston")!;
+    expect(b.station_id).toBe("randburg");
+    expect(b.also).toContain("sandton");
   });
 });

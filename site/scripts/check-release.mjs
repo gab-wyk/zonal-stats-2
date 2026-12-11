@@ -205,6 +205,49 @@ for (const id of ["bramley", "sea-point", "sandton"]) {
     fail(`${id} report: a partial-year change column without its comparison window`);
 }
 
+// ---- Sprint 2: the suburb pilot ----------------------------------------------------------------------
+// At most 50 pages, at most one per precinct; H1 "[Suburb]: crime for the [Precinct] police area"; the first
+// sentence names the precinct and says the figures are the whole police area's; no "safe" in title or H1;
+// self-canonical (indexable), and in the sitemap.
+const pilotData = JSON.parse(read("data/pilots.json") ?? "[]");
+const suburbDir = join(root, "suburb");
+const suburbPages = existsSync(suburbDir) ? readdirSync(suburbDir) : [];
+if (suburbPages.length > 50) fail(`suburb pilot: ${suburbPages.length} pages (at most 50)`);
+if (suburbPages.length !== pilotData.length)
+  fail(`suburb pilot: ${suburbPages.length} pages built for ${pilotData.length} in pilots.json`);
+const perPrecinct = new Set();
+const sitemap = read("sitemap.xml") ?? "";
+for (const p of pilotData) {
+  if (perPrecinct.has(p.station_id)) fail(`suburb pilot: two pages in ${p.station_id}`);
+  perPrecinct.add(p.station_id);
+  const html = read(`suburb/${p.slug}/index.html`);
+  if (!html) {
+    fail(`suburb/${p.slug}: not built`);
+    continue;
+  }
+  const title = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1] ?? "";
+  const h1 = text(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "").trim();
+  const precinct = JSON.parse(read(`data/stations/${p.station_id}.json`) ?? "{}").name ?? "";
+  if (/\bsafe/i.test(title) || /\bsafe/i.test(h1)) fail(`suburb/${p.slug}: "safe" in the title or H1`);
+  if (h1 !== `${p.name}: crime for the ${precinct} police area`)
+    fail(`suburb/${p.slug}: H1 "${h1}" is not "${p.name}: crime for the ${precinct} police area"`);
+  const lead = text(/<p[^>]*data-pilot-lead[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1] ?? "").trim();
+  const first = lead.split(/(?<=\.) /)[0] ?? "";
+  if (!first.includes(`${precinct} police area`) || !/whole .* police area/.test(first))
+    fail(
+      `suburb/${p.slug}: the first sentence does not name ${precinct} and the whole police area: ${first}`,
+    );
+  if (
+    !/<link rel="canonical" href="[^"]*\/suburb\/[^"]+\/"/.test(html) ||
+    /name="robots" content="noindex"/.test(html)
+  )
+    fail(`suburb/${p.slug}: not self-canonical and indexable`);
+  if (!sitemap.includes(`/suburb/${p.slug}/`)) fail(`suburb/${p.slug}: missing from the sitemap`);
+  // Something specific to the suburb, or no page (the Red Team's doorway objection).
+  if (!/data-pilot-schools/.test(html) || (html.match(/<dt>/g) ?? []).length < 3)
+    fail(`suburb/${p.slug}: no suburb-specific schools and places`);
+}
+
 const privacy = read("privacy/index.html") ?? "";
 const envTarget = Boolean(process.env.PUBLIC_SIGNUP_URL?.trim() || process.env.PUBLIC_SIGNUP_EMAIL?.trim());
 const named = /data-responsible-party(?!-)/.test(privacy);
@@ -224,5 +267,5 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(
-  `check-release: ${pages} pages (${areas} areas, ${clinicNotes} clinic notes) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
+  `check-release: ${pages} pages (${areas} areas, ${clinicNotes} clinic notes, ${pilotData.length} suburb pages) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
 );

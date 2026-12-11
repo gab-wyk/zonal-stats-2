@@ -436,6 +436,8 @@ export interface TrendFigures {
   from: string;
   to: string;
   label: TrendLabel | null;
+  /** Benjamini-Hochberg adjusted p-value across all areas and crimes; the label uses it. */
+  q?: number | null;
   /** The adjusted p-value sits within 0.01 of the 0.05 cut-off: one more year could flip the label (F4). */
   fragile?: boolean;
   national: number | null;

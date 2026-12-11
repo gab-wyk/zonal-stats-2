@@ -23,7 +23,8 @@ import { carNoteText, visitorText } from "../../lib/glance";
 import { districtLabel } from "../../lib/scale";
 import { areaTopics, RATIO_KEYS } from "../../lib/topics";
 import { areaFaq, faqJsonLd } from "../../lib/faq";
-import { categoryLabel, getIndex, getMeta, getStation } from "../../lib/data";
+import { categoryLabel, getIndex, getMeta, getPilots, getStation } from "../../lib/data";
+import { pilotPath } from "../../lib/pilots";
 import { firstWithData, monthLabel, monthRange, num, ordinal, pct, slug, titleCase } from "../../lib/format";
 import { nearest } from "../../lib/geo";
 import { AMENITY_COLORS } from "../../lib/amenities";
@@ -99,6 +100,8 @@ const placesNear = ownPlaces.length === 0 && s.places.length > 0;
 const placeNames = (placesNear ? s.places : ownPlaces)
   .map((p) => p.name)
   .filter((n) => n.toLowerCase() !== s.name.toLowerCase());
+// The suburb pilot: pages for suburbs in this area, or whose name straddles into it (lib/pilots.ts).
+const suburbPages = getPilots().filter((p) => p.station_id === s.id || p.also.includes(s.id));
 const listed = (xs: string[]) =>
   xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 
@@ -226,6 +229,17 @@ const jsonLd = {
             : listed(placeNames)
         }`}
         {s.aliases.length > 0 && <>. Formerly {s.aliases.map(titleCase).join(", ")}</>}
+      </p>
+    )}
+    {suburbPages.length > 0 && (
+      <p class="small area-suburbs" data-suburb-links>
+        Suburb {suburbPages.length === 1 ? "page" : "pages"}:{" "}
+        {suburbPages.map((p, i) => (
+          <>
+            {i > 0 && ", "}
+            <a href={url(pilotPath(p.slug))}>{p.name}</a>
+          </>
+        ))}
       </p>
     )}
     <p class="area-verdict">{verdictText}</p>
