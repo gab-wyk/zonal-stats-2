@@ -25,6 +25,7 @@ import { areaTopics, RATIO_KEYS } from "../../lib/topics";
 import { areaFaq, faqJsonLd } from "../../lib/faq";
 import { categoryLabel, getIndex, getMeta, getPilots, getStation } from "../../lib/data";
 import { pilotPath } from "../../lib/pilots";
+import { whatsappHref } from "../../lib/agent";
 import { firstWithData, monthLabel, monthRange, num, ordinal, pct, slug, titleCase } from "../../lib/format";
 import { nearest } from "../../lib/geo";
 import { AMENITY_COLORS } from "../../lib/amenities";
@@ -299,6 +300,15 @@ const jsonLd = {
     <button type="button" class="btn" data-share data-text={shareText} hidden>
       Share
     </button>
+    <a
+      class="btn"
+      href={whatsappHref(`${s.name}: crime, schools and services`, new URL(areaUrl(s.id), Astro.site).href)}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-whatsapp
+    >
+      WhatsApp
+    </a>
   </div>
   {card.visitor && (
     <p class="caveat" data-visitor>

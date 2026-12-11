@@ -227,7 +227,10 @@ for (const p of pilotData) {
   }
   const title = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1] ?? "";
   const h1 = text(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "").trim();
-  const precinct = JSON.parse(read(`data/stations/${p.station_id}.json`) ?? "{}").name ?? "";
+  // The precinct as its own area page names it (display names: "Johannesburg Central", not "JHB Central").
+  const precinct = text(
+    /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(read(`area/${p.station_id}/index.html`) ?? "")?.[1] ?? "",
+  ).trim();
   if (/\bsafe/i.test(title) || /\bsafe/i.test(h1)) fail(`suburb/${p.slug}: "safe" in the title or H1`);
   if (h1 !== `${p.name}: crime for the ${precinct} police area`)
     fail(`suburb/${p.slug}: H1 "${h1}" is not "${p.name}: crime for the ${precinct} police area"`);
@@ -244,9 +247,53 @@ for (const p of pilotData) {
     fail(`suburb/${p.slug}: not self-canonical and indexable`);
   if (!sitemap.includes(`/suburb/${p.slug}/`)) fail(`suburb/${p.slug}: missing from the sitemap`);
   // Something specific to the suburb, or no page (the Red Team's doorway objection).
-  if (!/data-pilot-schools/.test(html) || (html.match(/<dt>/g) ?? []).length < 3)
+  if (!/data-pilot-schools/.test(html) || (html.match(/<dt[\s>]/g) ?? []).length < 3)
     fail(`suburb/${p.slug}: no suburb-specific schools and places`);
 }
+
+// ---- Sprint 2: the agent pack -------------------------------------------------------------------------
+// Branding only while every truth gate passes (lib/branding.ts publishes branding.json); the agent's fields
+// can never be submitted (no name, in no form); every WhatsApp link is wa.me with only a page address.
+const brandingState = JSON.parse(read("branding.json") ?? "null");
+if (!brandingState && agents) fail("branding.json: missing (lib/branding.ts did not run)");
+let brandedPages = 0;
+let whatsapp = 0;
+function checkAgent(rel, html) {
+  if (/data-agent-panel/.test(html)) {
+    brandedPages++;
+    if (!brandingState?.on || brandingState.gates.some((g) => !g.ok))
+      fail(`${rel}: carries the agent panel while a truth gate fails (${brandingState?.reason})`);
+    for (const m of html.matchAll(/<input[^>]*data-agent-field[^>]*>/g))
+      if (/\sname=/.test(m[0])) fail(`${rel}: an agent field has a name, so a form could submit it`);
+    for (const f of html.matchAll(/<form[\s\S]*?<\/form>/g))
+      if (/data-agent-field/.test(f[0])) fail(`${rel}: an agent field sits inside a <form>`);
+    if (!/data-agent-line/.test(html)) fail(`${rel}: the agent panel without the locked line`);
+    for (const m of html.matchAll(/<p class="rp-agent-line"[\s\S]*?<\/p>/g))
+      if (!/Issued /.test(text(m[0])))
+        fail(`${rel}: the agent line lacks the za-stats address and issue date`);
+  }
+  for (const m of html.matchAll(/href="(https:\/\/wa\.me\/[^"]*)"/g)) {
+    whatsapp++;
+    const href = m[1].replace(/&amp;/g, "&");
+    if (!/^https:\/\/wa\.me\/(\?text=[^&]*)?$/.test(href))
+      fail(`${rel}: WhatsApp link carries more than a text: ${href}`);
+  }
+}
+for (const rel of [
+  "pack/index.html",
+  "agents/index.html",
+  "area/douglasdale/report/index.html",
+  "area/douglasdale/index.html",
+])
+  checkAgent(rel, read(rel) ?? "");
+if (existsSync(areaDir))
+  for (const id of readdirSync(areaDir)) {
+    const r = read(`area/${id}/report/index.html`);
+    if (r) checkAgent(`area/${id}/report`, r);
+  }
+if (/R249|per month|\/month|Pro plan/i.test(text(agents))) fail("agents: pricing is still shown");
+if (agents && !/Free in beta: what would you pay for\?/.test(text(agents)))
+  fail('agents: no "Free in beta: what would you pay for?"');
 
 const privacy = read("privacy/index.html") ?? "";
 const envTarget = Boolean(process.env.PUBLIC_SIGNUP_URL?.trim() || process.env.PUBLIC_SIGNUP_EMAIL?.trim());
@@ -267,5 +314,5 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(
-  `check-release: ${pages} pages (${areas} areas, ${clinicNotes} clinic notes, ${pilotData.length} suburb pages) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
+  `check-release: ${pages} pages (${areas} areas, ${clinicNotes} clinic notes, ${pilotData.length} suburb pages, branding ${brandingState?.on ? `on in ${brandedPages} pages` : "off"}, ${whatsapp} WhatsApp links) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
 );

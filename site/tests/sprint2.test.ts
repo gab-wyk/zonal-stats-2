@@ -243,3 +243,65 @@ describe.skipIf(!HAVE)("suburb pilot gates over the built data", async () => {
     expect(b.also).toContain("sandton");
   });
 });
+
+describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
+  const { agentLine, cleanAgent, whatsappHref, NOT_ENDORSED } = await import("../src/lib/agent");
+  it("writes the locked line, with the non-endorsement sentence, from cleaned fields", () => {
+    const a = cleanAgent({ name: "  Pieter  Botha ", agency: "Example Realty", phone: "082 555 0101<script>" });
+    expect(a).toEqual({ name: "Pieter Botha", agency: "Example Realty", phone: "082 555 0101" });
+    expect(agentLine(a!)).toBe(
+      "Prepared by Pieter Botha, Example Realty (082 555 0101) using za-stats. za-stats does not verify or endorse this agent.",
+    );
+    expect(NOT_ENDORSED).toBe("za-stats does not verify or endorse this agent.");
+  });
+  it("needs a name, limits lengths, and strips control and direction-override characters", () => {
+    expect(cleanAgent({ agency: "X" })).toBeNull();
+    expect(cleanAgent(null)).toBeNull();
+    expect(cleanAgent({ name: "x".repeat(200) })!.name.length).toBe(60);
+    // A right-to-left override could reorder the locked sentence on paper.
+    expect(cleanAgent({ name: "Eve‮ tnega" })!.name).toBe("Eve tnega");
+  });
+  it("shares on WhatsApp with only the page address and a fixed text", () => {
+    const h = whatsappHref("Douglasdale: crime, schools and services", "https://example.org/area/douglasdale/");
+    expect(h).toBe(
+      "https://wa.me/?text=Douglasdale%3A%20crime%2C%20schools%20and%20services%3A%20https%3A%2F%2Fexample.org%2Farea%2Fdouglasdale%2F",
+    );
+  });
+});
+
+describe("4R: branding switches off when a truth gate regresses (lib/branding.ts)", async () => {
+  const { decide } = await import("../src/lib/branding");
+  const pass = { name: "a", ok: true, detail: [] };
+  const fail = { name: "schools gate", ok: false, detail: ["sandton"] };
+  it("is on only when every gate passes and nobody switched it off", () => {
+    expect(decide([pass, pass]).on).toBe(true);
+    expect(decide([pass, fail]).on).toBe(false);
+    expect(decide([pass, fail]).reason).toMatch(/schools gate/);
+    expect(decide([pass], { PUBLIC_AGENT_BRANDING: "off" }).on).toBe(false);
+    expect(decide([]).on).toBe(false);
+  });
+});
+
+describe.skipIf(!HAVE)("4R: today's truth gates, over the built data", async () => {
+  const { brandingGates, branding } = await import("../src/lib/branding");
+  it("all pass, so branding is on", () => {
+    const gates = brandingGates();
+    for (const g of gates) expect(g.detail, g.name).toEqual([]);
+    expect(gates.length).toBeGreaterThanOrEqual(8);
+    expect(branding().on).toBe(true);
+  });
+  it("can fail: a regressed schools tile on Sandton turns branding off", async () => {
+    const { getScorecards } = await import("../src/lib/scores");
+    const { decide } = await import("../src/lib/branding");
+    const c = getScorecards().get("sandton")!;
+    const before = c.schools;
+    c.schools = { pct: 70, word: "Above average", tone: "good", detail: "" };
+    try {
+      const gates = brandingGates();
+      expect(gates.find((g) => g.name.startsWith("schools gate"))!.ok).toBe(false);
+      expect(decide(gates).on).toBe(false);
+    } finally {
+      c.schools = before;
+    }
+  });
+});

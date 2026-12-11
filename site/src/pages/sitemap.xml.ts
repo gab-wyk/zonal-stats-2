@@ -11,7 +11,8 @@ const STATIC = new Set(["about/", "agents/", "privacy/", "licences/"]);
 /** Every top-level page in src/pages, so a new page is never left out of the sitemap. */
 const PAGES = Object.keys(import.meta.glob("./*.astro"))
   .map((k) => k.replace(/^\.\//, "").replace(/\.astro$/, ""))
-  .filter((n) => n !== "404")
+  // 404, and the area pack (a print tool, noindex).
+  .filter((n) => n !== "404" && n !== "pack")
   .map((n) => (n === "index" ? "" : `${n}/`));
 
 export const GET: APIRoute = ({ site }) => {
