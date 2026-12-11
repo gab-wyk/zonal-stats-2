@@ -247,7 +247,11 @@ describe.skipIf(!HAVE)("suburb pilot gates over the built data", async () => {
 describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
   const { agentLine, cleanAgent, whatsappHref, NOT_ENDORSED } = await import("../src/lib/agent");
   it("writes the locked line, with the non-endorsement sentence, from cleaned fields", () => {
-    const a = cleanAgent({ name: "  Pieter  Botha ", agency: "Example Realty", phone: "082 555 0101<script>" });
+    const a = cleanAgent({
+      name: "  Pieter  Botha ",
+      agency: "Example Realty",
+      phone: "082 555 0101<script>",
+    });
     expect(a).toEqual({ name: "Pieter Botha", agency: "Example Realty", phone: "082 555 0101" });
     expect(agentLine(a!)).toBe(
       "Prepared by Pieter Botha, Example Realty (082 555 0101) using za-stats. za-stats does not verify or endorse this agent.",
@@ -262,7 +266,10 @@ describe("4R agent pack: the agent's details (lib/agent.ts)", async () => {
     expect(cleanAgent({ name: "Eve‮ tnega" })!.name).toBe("Eve tnega");
   });
   it("shares on WhatsApp with only the page address and a fixed text", () => {
-    const h = whatsappHref("Douglasdale: crime, schools and services", "https://example.org/area/douglasdale/");
+    const h = whatsappHref(
+      "Douglasdale: crime, schools and services",
+      "https://example.org/area/douglasdale/",
+    );
     expect(h).toBe(
       "https://wa.me/?text=Douglasdale%3A%20crime%2C%20schools%20and%20services%3A%20https%3A%2F%2Fexample.org%2Farea%2Fdouglasdale%2F",
     );
