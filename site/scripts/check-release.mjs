@@ -42,6 +42,14 @@ if (existsSync(workflows)) {
     const y = readFileSync(join(workflows, f), "utf8");
     if (/ZASTATS_NONCOMMERCIAL\s*:\s*["']?(1|true|yes)["']?/i.test(y))
       fail(`${f}: sets ZASTATS_NONCOMMERCIAL to on (Ookla speed tests are non-commercial only)`);
+    // Every deploy path runs the truth gates (Red Team Sprint 2, B1): a workflow that publishes the site
+    // runs the site tests (tests/gates.test.ts) before it builds, on push and on a manual run alike.
+    if (/upload-pages-artifact/.test(y)) {
+      const tests = y.search(/run:\s*(npm ci && )?npm test\b/);
+      const build = y.search(/run:\s*(npm ci && )?npm run build\b/);
+      if (tests < 0 || build < 0 || tests > build)
+        fail(`${f}: deploys the site without running the truth gates (npm test) before the build`);
+    }
   }
 }
 
@@ -70,6 +78,8 @@ function check(p, html) {
   if (/\bfrom ;|\b(up|down) 0%/.test(body)) fail(`${p}: a broken change sentence ("from ;" or "down 0%")`);
   if (/\.invalid\b/.test(html)) invalid++;
   if (/data-signup=/.test(html)) signups++;
+  // Mis-decoded Afrikaans school names ("PrimﾊRe Skool"; Red Team Sprint 2, minor 3).
+  if (/[\uff61-\uff9f]/.test(body)) fail(`${p}: mojibake (half-width katakana) in the text`);
 }
 if (!existsSync(root)) {
   console.error(`check-release: no built site at ${root}`);
@@ -240,6 +250,14 @@ for (const p of pilotData) {
     fail(
       `suburb/${p.slug}: the first sentence does not name ${precinct} and the whole police area: ${first}`,
     );
+  // Every police area the suburb spans is named, the page's own first (Red Team Sprint 2, minor 1).
+  for (const sp of (p.spans ?? []).slice(1)) {
+    const other = text(
+      /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(read(`area/${sp.id}/index.html`) ?? "")?.[1] ?? "",
+    ).trim();
+    if (!lead.includes(`${other} (${Math.round(sp.share * 100)}%)`))
+      fail(`suburb/${p.slug}: spans ${other} but the lead does not name it with its share`);
+  }
   if (
     !/<link rel="canonical" href="[^"]*\/suburb\/[^"]+\/"/.test(html) ||
     /name="robots" content="noindex"/.test(html)
@@ -268,9 +286,13 @@ function checkAgent(rel, html) {
     for (const f of html.matchAll(/<form[\s\S]*?<\/form>/g))
       if (/data-agent-field/.test(f[0])) fail(`${rel}: an agent field sits inside a <form>`);
     if (!/data-agent-line/.test(html)) fail(`${rel}: the agent panel without the locked line`);
-    for (const m of html.matchAll(/<p class="rp-agent-line"[\s\S]*?<\/p>/g))
+    for (const m of html.matchAll(/<p class="rp-agent-line"[\s\S]*?<\/p>/g)) {
       if (!/Issued /.test(text(m[0])))
         fail(`${rel}: the agent line lacks the za-stats address and issue date`);
+      // The agent's words sit under the "unverified" label; za-stats' sentence is on its own row (S2).
+      if (!/Agent(&#39;|'|’)s details \(unverified\):/.test(m[0]) || !/class="rp-agent-za"/.test(m[0]))
+        fail(`${rel}: the agent's details are not set apart as unverified`);
+    }
   }
   for (const m of html.matchAll(/href="(https:\/\/wa\.me\/[^"]*)"/g)) {
     whatsapp++;
