@@ -436,6 +436,8 @@ export interface TrendFigures {
   from: string;
   to: string;
   label: TrendLabel | null;
+  /** The adjusted p-value sits within 0.01 of the 0.05 cut-off: one more year could flip the label (F4). */
+  fragile?: boolean;
   national: number | null;
   /** The trend starts after a boundary change (a precinct opened, was carved out, or a neighbour opened). */
   since_change?: { year: string; kind: string; with: string[] };

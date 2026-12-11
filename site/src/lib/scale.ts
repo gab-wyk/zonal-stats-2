@@ -205,6 +205,33 @@ export function visitorReason(f: VisitorFacts): VisitorReason | null {
   return null;
 }
 
+/**
+ * F2 (Sprint 1 judge): the theft-from-cars note, for town centres that miss the visitor caveat. Where theft
+ * from cars is recorded at 5x the SA rate per resident or more (10+ cases) and is the area's highest ratio of
+ * the seven rated crimes, but the visitor caveat does not apply (usually because murder, rape or assault is
+ * too high for the 4x contrast: Point, Durban: theft from cars 9.9x, murder 2.5x), one note says that cars
+ * parked by people who do not live there are counted too. It is about theft from cars only: it never touches
+ * the ratings, never names another crime as overstated, and says the other crimes are not discounted.
+ * Pure; unit-tested; published on the about page.
+ */
+export interface CarNote {
+  ratio: number;
+  /** The highest of murder, rape and serious assault against the SA rate. */
+  resident: number;
+}
+export function carNote(f: VisitorFacts): CarNote | null {
+  if (visitorReason(f)) return null;
+  const car = f.ratios.find((r) => r.key === "theft-from-motor-vehicle");
+  if (!car || car.ratio < VISITOR_RATIO || (car.count !== null && car.count < MIN_CASES_FOR_RATIO))
+    return null;
+  if (f.ratios.some((r) => r.key !== car.key && r.ratio > car.ratio)) return null;
+  const resident = Math.max(
+    0,
+    ...f.ratios.filter((r) => (RESIDENT_CRIMES as readonly string[]).includes(r.key)).map((r) => r.ratio),
+  );
+  return { ratio: car.ratio, resident };
+}
+
 // ---- schools ----------------------------------------------------------------------------------
 
 export interface SchoolCounts {

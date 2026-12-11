@@ -2,7 +2,7 @@
  * Compare page: the area page's ratings side by side, then residents and crime per resident.
  * State lives in the URL (?ids=a,b,c). DOM built with textContent only.
  */
-import { num, pct } from "../lib/format";
+import { firstWithData, num, pct } from "../lib/format";
 import type { AreaCard } from "../lib/glance";
 import { areaUrl, url } from "../lib/paths";
 import { matchedPlace, searchAreas } from "../lib/search";
@@ -251,6 +251,8 @@ export async function initCompare(): Promise<void> {
           ? el("span", "small", c.caveatText ?? "Many visitors or commuters: per-resident crime reads high")
           : "–",
       );
+    if (cards.some((c) => c.carNote))
+      addRow("Theft from cars", (c) => (c.carNote ? el("span", "small", c.carNote) : "–"));
     section(`Crime per 100 000 residents, ${cfg.latest} (smoothed where numbers are small)`);
     for (const [i, r0] of (cards[0]?.rates ?? []).entries()) {
       addRow(
@@ -322,14 +324,18 @@ export async function initCompare(): Promise<void> {
       fromShortlist && !shownShortlistNote ? el("p", "small muted", "Comparing your shortlist.") : null;
     shownShortlistNote = true;
     out.replaceChildren(...(note ? [note] : []), ...(from ? [from] : []), wrap);
+    // F3: start at the first year any of them has a figure, not over empty years.
+    const from = firstWithData(...cards.map((c) => c.series));
     chart = lineChart(
       canvas,
-      cfg.years,
+      cfg.years.slice(from),
       cards.map((c, i) => ({
         label: c.name,
-        data: c.series.map((v) =>
-          v === null || !c.population || c.status !== "ok" ? null : Math.round((v / c.population) * 1e5),
-        ),
+        data: c.series
+          .slice(from)
+          .map((v) =>
+            v === null || !c.population || c.status !== "ok" ? null : Math.round((v / c.population) * 1e5),
+          ),
         colorVar: SERIES[i] as string,
       })),
     );

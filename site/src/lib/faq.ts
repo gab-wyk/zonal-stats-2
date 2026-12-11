@@ -65,7 +65,7 @@ export function areaFaq(
     const health = get("health");
     const transport = get("transport");
     life.push(
-      `Everyday places are ${c.convenience.word.toLowerCase()} for South Africa: OpenStreetMap shows ${num((food?.in_area ?? 0) + (food?.near ?? 0))} food shops, ${num((health?.in_area ?? 0) + (health?.near ?? 0))} health facilities (clinics, hospitals, doctors) and ${num((transport?.in_area ?? 0) + (transport?.near ?? 0))} transport stops in and around it.`,
+      `Everyday places are ${c.convenience.word.toLowerCase()} for South Africa: OpenStreetMap shows ${num(food?.in_area ?? 0)} food shops, ${num(health?.in_area ?? 0)} health facilities (clinics, hospitals, doctors) and ${num(transport?.in_area ?? 0)} transport stops inside it.`,
     );
   }
   if (life.length) out.push({ q: `What is it like to live in ${s.name}?`, a: life.join(" ") });

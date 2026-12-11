@@ -98,6 +98,8 @@ function tiles(html) {
 }
 const areaDir = join(root, "area");
 let areas = 0;
+let clinicNotes = 0;
+const metaYears = JSON.parse(read("data/meta.json") ?? "{}").years ?? [];
 if (existsSync(areaDir)) {
   for (const id of readdirSync(areaDir)) {
     const page = read(`area/${id}/index.html`);
@@ -117,6 +119,24 @@ if (existsSync(areaDir)) {
         if (b && Number(b[1].replace(/ /g, "").replace(",", ".")) >= 1)
           fail(`area/${id} ${where}: break-ins "${t.word}" beside home burglary at or above the SA rate`);
       }
+    }
+    // Sprint 2, F1: "Clinics and hospitals 0" never stands alone beside a clinic mapped nearby.
+    const st = JSON.parse(read(`data/stations/${id}.json`) ?? "null");
+    const health = st?.amenities?.counts?.find((c) => c.key === "health");
+    const near = st?.living?.clinics?.nearest_km;
+    if (report && health && health.in_area === 0 && st.living.clinics.nearest && near !== null && near <= 5) {
+      clinicNotes++;
+      if (!/data-clinic-outside/.test(report))
+        fail(
+          `area/${id}/report: "Clinics and hospitals 0" beside a clinic mapped ${near} km away, unexplained`,
+        );
+    }
+    // F3: the trend chart's caption starts at the first year it draws, never over empty years.
+    const cap = /Serious crime (?:per 100 000 residents|cases) a year, (\d{4}\/\d{2}) to/.exec(text(page));
+    if (cap && st?.series) {
+      const first = metaYears[st.series.findIndex((v) => v !== null)];
+      if (first && cap[1] !== first)
+        fail(`area/${id}: trend caption starts ${cap[1]}, the first figure is ${first}`);
     }
     // The visitor caveat travels with the area: the embed carries it wherever the page does.
     if (/data-visitor/.test(page) && !/data-visitor/.test(embed))
@@ -175,6 +195,10 @@ if (/fell about [\d,]+% a year from 2016\/17|Improving: fell/.test(hd))
 const bramley = text(read("area/bramley/report/index.html") ?? "");
 if (/Clinics, shops and transport stops are close at hand/.test(bramley))
   fail('bramley report: "clinics close at hand" beside no mapped clinics');
+// F1, the judge's case: Bramley's report reconciles "Clinics and hospitals 0" with Masakhane Clinic 0,8 km.
+const bramleyReport = read("area/bramley/report/index.html");
+if (bramleyReport && !/data-clinic-outside/.test(bramleyReport))
+  fail("bramley report: no line reconciling 0 mapped clinics with the nearest clinic (F1)");
 for (const id of ["bramley", "sea-point", "sandton"]) {
   const r = read(`area/${id}/report/index.html`);
   if (r && (/, change<\/th>/.test(r) || !/<th class="r">[^<]*\d{4} vs [^<]*\d{4}\s*<\/th>/.test(r)))
@@ -200,5 +224,5 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(
-  `check-release: ${pages} pages (${areas} areas) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
+  `check-release: ${pages} pages (${areas} areas, ${clinicNotes} clinic notes) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
 );
