@@ -78,6 +78,74 @@ if (!existsSync(root)) {
 walk(root);
 if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder that reaches no one)`);
 
+// ---- area pages: words a reader sees agree with the numbers beside them ---------------------------------
+const ratiosIn = (t) =>
+  [...t.matchAll(/([\d ]+(?:,\d)?)×/g)].map((m) => Number(m[1].replace(/ /g, "").replace(",", ".")));
+const BELOW = /^(Well below|Below) the SA rate$/;
+/** Each rating tile on a page (area page `rating`, embed `score`): its label, word and note text. */
+function tiles(html) {
+  const out = [];
+  for (const m of html.matchAll(/<li class="(?:rating|score)\b[^"]*"[^>]*>([\s\S]*?)<\/li>/g)) {
+    const word = text(
+      /class="(?:rating|score)-word"[^>]*>([\s\S]*?)<\/(?:span|div)>/.exec(m[1])?.[1] ?? "",
+    ).trim();
+    const label = text(
+      /class="(?:rating|score)-label"[^>]*>([\s\S]*?)<\/(?:span|div)>/.exec(m[1])?.[1] ?? "",
+    ).trim();
+    out.push({ label, word, body: text(m[1]) });
+  }
+  return out;
+}
+const areaDir = join(root, "area");
+let areas = 0;
+if (existsSync(areaDir)) {
+  for (const id of readdirSync(areaDir)) {
+    const page = read(`area/${id}/index.html`);
+    if (!page) continue;
+    areas++;
+    const embed = read(`area/${id}/embed/index.html`) ?? "";
+    const report = read(`area/${id}/report/index.html`) ?? "";
+    for (const [where, html] of [
+      ["page", page],
+      ["embed", embed],
+    ]) {
+      for (const t of tiles(html)) {
+        if (!BELOW.test(t.word)) continue;
+        if (ratiosIn(t.body).some((r) => r >= 1.25))
+          fail(`area/${id} ${where}: "${t.word}" beside a ratio of 1,25× or more: ${t.body.slice(0, 160)}`);
+        const b = /home burglary ([\d ]+(?:,\d)?)×/.exec(t.body);
+        if (b && Number(b[1].replace(/ /g, "").replace(",", ".")) >= 1)
+          fail(`area/${id} ${where}: break-ins "${t.word}" beside home burglary at or above the SA rate`);
+      }
+    }
+    // The visitor caveat travels with the area: the embed carries it wherever the page does.
+    if (/data-visitor/.test(page) && !/data-visitor/.test(embed))
+      fail(`area/${id}/embed: the page carries the visitor caveat but the embed does not`);
+    if (embed && /score-word/.test(embed) && /Nationally:/.test(page) && !/Nationally:/.test(text(embed)))
+      fail(`area/${id}/embed: no "Nationally:" line beside the crime ratings`);
+    // The schools gate: a withheld schools rating is never undercut by a pass-rate comparison.
+    const all = text(page) + text(report);
+    if (
+      /high schools have public matric \(NSC\) results/.test(all) &&
+      /(above|below|about the same as) the national \d+%/.test(all)
+    )
+      fail(`area/${id}: schools are not rated, yet a sentence compares the pass rate with the national one`);
+  }
+}
+// Red Team round 1, B1: dense townships were told their murder or carjacking rate was inflated by visitors.
+for (const id of ["philippi-east", "philippi", "new-brighton", "kwazakele", "lingelethu-west"]) {
+  for (const rel of [
+    `area/${id}/index.html`,
+    `area/${id}/report/index.html`,
+    `area/${id}/embed/index.html`,
+    `area/${id}/card.json`,
+  ]) {
+    const raw = read(rel);
+    if (raw && /risk to residents|visitors, workers and shoppers/.test(raw))
+      fail(`${rel}: carries the visitor caveat`);
+  }
+}
+
 // ---- particular pages --------------------------------------------------------------------------------
 const home = read("index.html") ?? "";
 if (/zmap-explore/.test(home))
@@ -132,5 +200,5 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(
-  `check-release: ${pages} pages pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
+  `check-release: ${pages} pages (${areas} areas) pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
 );
