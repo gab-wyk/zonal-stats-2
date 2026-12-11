@@ -1,7 +1,7 @@
 """Day-to-day living conditions for each area's page.
 
 Turns the optional canonical tables from the ``internet``, ``air``,
-``climate``, ``flood``, ``protests``, ``commute`` and ``clinics`` steps into
+``climate``, ``flood``, ``commute`` and ``clinics`` steps into
 one small ``living`` block per area. Each part is left out when its table is
 missing, so the site builds before a step has run.
 
@@ -19,12 +19,6 @@ from typing import Any
 import pandas as pd
 
 NONCOMMERCIAL_ENV = "ZASTATS_NONCOMMERCIAL"
-
-
-def protests_near_km() -> float:
-    from .protests import NEAR_KM
-
-    return NEAR_KM
 
 
 def noncommercial_allowed() -> bool:
@@ -140,31 +134,6 @@ def by_area(canonical: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[
             "license": "CC BY 4.0",
         }
 
-    prot = canonical.get("protests")
-    if prot is not None and len(prot):
-        pct = share_below(prot.set_index("station_id")["days"])
-        for sid, r in _rows(prot).items():
-            places = _str(r.get("places"))
-            put(
-                sid,
-                "protests",
-                {
-                    "days": _int(r.get("days")) or 0,
-                    "days_prev": _int(r.get("days_prev")),
-                    "violent": _int(r.get("violent")) or 0,
-                    "service": _int(r.get("service")) or 0,
-                    "places": places.split("|") if places else [],
-                    "pct": _int(pct.get(sid)),
-                },
-            )
-        meta["protests"] = {
-            "from": str(prot["from"].iloc[0]),
-            "to": str(prot["to"].iloc[0]),
-            "near_km": protests_near_km(),
-            "median": _num(prot["days"].median(), 0),
-            "source": "The GDELT Project (event database)",
-        }
-
     com = canonical.get("commute")
     if com is not None and len(com):
         for sid, r in _rows(com).items():
@@ -175,15 +144,20 @@ def by_area(canonical: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[
 
     cli = canonical.get("clinics")
     if cli is not None and len(cli):
+        from .clinics import is_test_site
+
         for sid, r in _rows(cli).items():
+            # A COVID-19 testing site or laboratory is not a clinic anyone can walk into: never named as one.
+            name = _str(r.get("nearest_name"))
+            test_site = bool(name) and is_test_site(name)
             put(
                 sid,
                 "clinics",
                 {
                     "count": _int(r.get("clinics_in_area")) or 0,
                     "near": _int(r.get("clinics_near")) or 0,
-                    "nearest": _str(r.get("nearest_name")),
-                    "nearest_km": _num(r.get("nearest_km")),
+                    "nearest": None if test_site else name,
+                    "nearest_km": None if test_site else _num(r.get("nearest_km")),
                 },
             )
         meta["clinics"] = {"near_km": 5, "source": "OpenStreetMap", "license": "ODbL 1.0"}

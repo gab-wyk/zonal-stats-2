@@ -9,6 +9,7 @@ before a step has run.
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 import pandas as pd
@@ -147,6 +148,22 @@ def _coord(v: Any) -> float | None:
 BEACH_COAST_SLACK_KM = 5
 
 
+NOT_HOSPITAL = re.compile(
+    r"\b(clinic|clinics|medical cent(re|er)|health( care)? cent(re|er)|helath cent(re|er)|community health|chc|"
+    r"therapy|assessment|shop\w*|pharmacy|surgery|practice|day hospital)\b",
+    re.IGNORECASE,
+)
+IS_HOSPITAL = re.compile(r"hospital|mediclinic|netcare|life healthcare|hospice", re.IGNORECASE)
+
+
+def is_hospital_name(name: str) -> bool:
+    """True unless the name says it is a clinic, health centre or similar (blank names stay: tagged hospitals)."""
+    n = name.strip()
+    if not n or IS_HOSPITAL.search(n) and not re.search(r"day hospital", n, re.IGNORECASE):
+        return True
+    return not NOT_HOSPITAL.search(n)
+
+
 def access_by_area(access: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
     if access is None or access.empty:
         return {}, None
@@ -163,6 +180,10 @@ def access_by_area(access: pd.DataFrame | None) -> tuple[dict[str, Any], dict[st
             if k == "beach" and coast is not None and km < coast - BEACH_COAST_SLACK_KM:
                 continue
             name = r.get(f"{k}_name")
+            # OpenStreetMap tags some clinics and day-care centres as hospitals: "hospital" is said only of
+            # a hospital, so a clinic-named one is dropped rather than shown as the nearest hospital.
+            if k == "hospital" and isinstance(name, str) and not is_hospital_name(name):
+                continue
             items.append({"key": k, "label": label, "km": km, "name": name if isinstance(name, str) else ""})
         out[str(r["station_id"])] = items
     meta = {

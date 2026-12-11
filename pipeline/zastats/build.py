@@ -113,7 +113,6 @@ def load_area_data(src: Path) -> dict[str, Any]:
         "air": csv("air.csv"),
         "climate": csv("climate.csv"),
         "flood": csv("flood.csv"),
-        "protests": csv("protests.csv"),
         "commute": csv("commute.csv"),
         "clinics": csv("clinics.csv"),
         "water_quality": csv("water_quality.csv"),
@@ -253,6 +252,27 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     wide = table.pivot_table(index=["station_id", "category"], columns="year", values="count", aggfunc="sum")
     wide = wide.reindex(columns=years)
     ids = stations.index.tolist()
+    # What every page shows (``shown``, ``months_shown``, ``total_shown``):
+    # - The headline total leaves out commercial crime: fraud dockets arrive in batches at a few stations
+    #   (Mmametlake: 358 in the annual 2024/25 file, 32 in the quarterly ones) and say nothing about the street.
+    # - One basis per year: when the newest year exists only as quarterly sums, the year before is shown on the
+    #   same quarterly basis, so a year's figure, its change and the peak agree.
+    # The statistics (trend tests, 12-month momentum, rates per resident, flags) keep SAPS's published 17-crime
+    # total on the annual basis, as the methodology says, so they are unchanged and reproducible from the counts.
+    head_table, head_cov = fiscal_years(headline_counts(counts[counts["category"].isin([config.TOTAL, COMMERCIAL])]))
+    head_wide = head_table.pivot_table(index=["station_id", "category"], columns="year", values="count", aggfunc="sum")
+    head_wide = head_wide.reindex(columns=years)
+    shown = swap_total(wide, head_wide)
+    head_prev = head_cov["compare_prev"]
+    compare_shown = swap_total(cov["compare_prev"], head_prev) if cov["compare_prev"] is not None else None
+    shown = shown_basis(shown, compare_shown, prev, cov["basis"])
+    months_shown = pd.concat(
+        [
+            months[months["category"] != config.TOTAL],
+            head_cov["months"][head_cov["months"]["category"] == config.TOTAL],
+        ],
+        ignore_index=True,
+    )
 
     def latest_series(cat: str, year: str | None = latest) -> pd.Series:
         if year is None:
@@ -266,15 +286,16 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     compare_prev = cov["compare_prev"]
 
     def prev_like(cat: str) -> pd.Series:
-        """Previous-year values on the same basis as the latest year."""
-        if compare_prev is None:
-            return latest_series(cat, prev)
+        """Previous-year values on the same basis as the latest year (the headline total for ``total``)."""
+        if compare_shown is None:
+            return shown[prev].xs(cat, level="category").reindex(ids) if prev else latest_series(cat, prev)
         try:
-            return compare_prev.xs(cat, level="category").reindex(ids).astype("float64")
+            return compare_shown.xs(cat, level="category").reindex(ids).astype("float64")
         except KeyError:
             return latest_series(cat, prev)
 
     total = latest_series(config.TOTAL)
+    total_shown = shown[latest].xs(config.TOTAL, level="category").reindex(ids)
     # Shown: every station with a full latest year, plus new stations that
     # only have recent months (listed, but not scored or ranked).
     recent = set(months.loc[months["period"] >= sorted(months["period"].unique())[-3], "station_id"])
@@ -284,17 +305,17 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     part_now = part_prev = None
     if partial:
         y = partial["year"]
-        tot = months[months["category"] == config.TOTAL]
+        tot = months_shown[months_shown["category"] == config.TOTAL]
         cover = tot[tot["year"] == y].groupby("period")["station_id"].nunique()
         mm = sorted(cover[cover >= 0.98 * tot.groupby("period")["station_id"].nunique().max()].index)
         prev_mm = [f"{int(m[:4]) - 1:04d}{m[4:]}" for m in mm]
         # Like for like per station: only stations that report every one of these months in both years
         # are compared, so a month a few stations have and others lack never creates a fake change.
-        has = months[months["category"] == config.TOTAL].groupby("station_id")["period"].agg(set)
+        has = tot.groupby("station_id")["period"].agg(set)
         both = {sid for sid, ps in has.items() if set(mm) <= ps and set(prev_mm) <= ps}
-        sel = months[months["period"].isin(mm)]
+        sel = months_shown[months_shown["period"].isin(mm)]
         part_now = sel.groupby(["station_id", "category"])["count"].sum()
-        selp = months[months["period"].isin(prev_mm) & months["station_id"].isin(both)]
+        selp = months_shown[months_shown["period"].isin(prev_mm) & months_shown["station_id"].isin(both)]
         part_prev = selp.groupby(["station_id", "category"])["count"].sum() if len(selp) else None
         partial = {
             **partial,
@@ -310,13 +331,13 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     composite = composite.where(total.notna())
 
     prov_of = stations["province"]
-    nat_rank = desc_rank(total)
-    prov_rank = total.groupby(prov_of).rank(method="min", ascending=False).astype("Int64")
-    prov_size = total.notna().groupby(prov_of).sum()
+    nat_rank = desc_rank(total_shown)
+    prov_rank = total_shown.groupby(prov_of).rank(method="min", ascending=False).astype("Int64")
+    prov_size = total_shown.notna().groupby(prov_of).sum()
 
     bench: dict[str, dict[str, Any]] = {}
     for cat in config.CATEGORY_KEYS:
-        s = latest_series(cat)
+        s = total_shown if cat == config.TOTAL else latest_series(cat)
         bench[cat] = {
             "s": s,
             "nat_avg": s.mean(),
@@ -342,11 +363,11 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     nat_rate = float(total[in_pop].sum() / pop[has_pop].sum() * 100_000) if len(has_pop) else None
 
     # ---- national / provincial series ---------------------------------------
-    tot_wide = wide.xs(config.TOTAL, level="category").reindex(ids)
+    tot_wide = shown.xs(config.TOTAL, level="category").reindex(ids)
     national = {
-        "total": [_int(tot_wide[y].sum()) for y in years],
+        "total": [_int(tot_wide[y].sum(min_count=1)) for y in years],
         "avg_per_station": [_num(tot_wide[y].mean()) for y in years],
-        "murder": [_int(v) for v in wide.xs("murder", level="category").reindex(ids)[years].sum().tolist()],
+        "murder": [_int(v) for v in shown.xs("murder", level="category").reindex(ids)[years].sum().tolist()],
     }
     provinces = {
         p: [_num(v) for v in grp.mean().tolist()] for p, grp in tot_wide.groupby(prov_of.reindex(tot_wide.index))
@@ -355,7 +376,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     # ---- monthly totals for the last two years -------------------------------
     month_periods = sorted(months["period"].unique())[-MONTHS_SHOWN:]
     monthly_total = (
-        months[(months["category"] == config.TOTAL) & months["period"].isin(month_periods)]
+        months_shown[(months_shown["category"] == config.TOTAL) & months_shown["period"].isin(month_periods)]
         .pivot_table(index="station_id", columns="period", values="count", aggfunc="sum")
         .reindex(columns=month_periods)
     )
@@ -420,6 +441,9 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     near_for_splits = {sid: profile["neighbours"].get(sid) or nearest_points(sid, coords, k=6) for sid in ids}
     boundaries = analysis.boundary_changes(total_series, years, near_for_splits)
     apply_curated_openings(boundaries, total_series, years)
+    # Every neighbour of a station that opened inside the trend window lost territory to it: its trend
+    # restarts after the opening, and it stays out of the rise/fall lists until then.
+    new_stations = opening_neighbours(boundaries, total_series, years, profile["neighbours"], analysis.TREND_YEARS)
     # Areas whose boundaries changed in the last two years: their recent changes compare different areas.
     recently_split = {sid for sid, b in boundaries.items() if b["start"] >= len(years) - 2}
     adjust = latest_basis_factors(wide, years, compare_prev, cov["basis"])
@@ -487,7 +511,9 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         meta = stations.loc[sid]
         sc = _int(score.get(sid))
         tier = config.tier_for(sc) if sc is not None else None
-        t_series = [_int(wide.at[(sid, config.TOTAL), y]) if (sid, config.TOTAL) in wide.index else None for y in years]
+        t_series = [
+            _int(shown.at[(sid, config.TOTAL), y]) if (sid, config.TOTAL) in shown.index else None for y in years
+        ]
         pairs = [(y, v) for y, v in zip(years, t_series, strict=True) if v is not None]
         peak = max(pairs, key=lambda p: p[1]) if pairs else None
 
@@ -496,7 +522,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             key = str(c["key"])
             b = bench[key]
             now = _int(b["s"].get(sid))
-            series = [_int(wide.at[(sid, key), y]) if (sid, key) in wide.index else None for y in years]
+            series = [_int(shown.at[(sid, key), y]) if (sid, key) in shown.index else None for y in years]
             if now is None and all(v is None for v in series):
                 continue
             nat_avg = b["nat_avg"]
@@ -578,14 +604,14 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             "composite": _num(composite.get(sid)),
             "score_rate": per_analysis.get(sid, {}).get("score_rate"),
             "analysis": per_analysis.get(sid),
-            "total": _int(total[sid]),
+            "total": _int(total_shown[sid]),
             "total_prev": _int(bench[config.TOTAL]["prev"].get(sid)),
-            "yoy": _change(total[sid], bench[config.TOTAL]["prev"].get(sid)),
-            "change_window": _change(total[sid], wide.at[(sid, config.TOTAL), window[0]])
-            if (sid, config.TOTAL) in wide.index
+            "yoy": _change(total_shown[sid], bench[config.TOTAL]["prev"].get(sid)),
+            "change_window": _change(total_shown[sid], shown.at[(sid, config.TOTAL), window[0]])
+            if (sid, config.TOTAL) in shown.index
             else None,
             "nat_rank": _int(nat_rank.get(sid)),
-            "nat_total": int(total.notna().sum()),
+            "nat_total": int(total_shown.notna().sum()),
             "prov_rank": _int(prov_rank.get(sid)),
             "prov_total": int(prov_size.get(meta["province"], 0)),
             "peak": {"year": peak[0], "total": peak[1]} if peak else None,
@@ -675,6 +701,11 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             "population, so their crime is counted but not rated, and their parent precincts keep the 2022 "
             "population."
         ),
+        # Stations that opened inside the trend window; their neighbours' trends restart after the opening.
+        "openings": {
+            "stations": new_stations,
+            "neighbours": sorted({nb for sid in new_stations for nb in profile["neighbours"].get(sid, [])}),
+        },
         "trend_basis": {
             "latest_adjusted": adjust is not None,
             "note": (
@@ -731,6 +762,84 @@ def nearest_points(sid: str, coords: dict[str, tuple[float | None, float | None]
 
 
 LATEST_BASIS_PRIOR = 10.0  # pseudo-counts pulling a station's annual/quarterly ratio to the national one
+
+
+COMMERCIAL = "commercial-crime"
+
+
+def headline_counts(counts: pd.DataFrame) -> pd.DataFrame:
+    """The counts with the headline total net of commercial crime.
+
+    For every station and period that has a commercial-crime figure, ``total`` becomes total minus
+    commercial crime. Annual periods with no commercial figure at all (SAPS split it out from 2015/16) lose
+    their total, so no series mixes the two definitions. Monthly periods always carry it.
+    """
+    key = ["station_id", "period_type", "period"]
+    tot = counts[counts["category"] == config.TOTAL]
+    com = counts[counts["category"] == COMMERCIAL].set_index(key)["count"]
+    com = com[~com.index.duplicated(keep="last")]
+    has_period = set(zip(com.index.get_level_values(1), com.index.get_level_values(2), strict=True))
+    idx = pd.MultiIndex.from_frame(tot[key])
+    sub = com.reindex(idx)
+    keep = [(pt, p) in has_period for pt, p in zip(tot["period_type"], tot["period"], strict=True)]
+    new = tot.assign(count=(tot["count"].to_numpy() - sub.fillna(0).to_numpy()).astype("int64"))[keep]
+    return pd.concat([counts[counts["category"] != config.TOTAL], new], ignore_index=True)
+
+
+def swap_total(table: Any, head: Any) -> Any:
+    """``table`` (indexed by station and category) with its ``total`` rows taken from ``head``."""
+    if head is None:
+        return table
+    keep = table[table.index.get_level_values("category") != config.TOTAL]
+    tot = head[head.index.get_level_values("category") == config.TOTAL]
+    return pd.concat([keep, tot]).sort_index()
+
+
+def shown_basis(
+    wide: pd.DataFrame, compare_prev: pd.Series | None, prev: str | None, basis: dict[str, str]
+) -> pd.DataFrame:
+    """The year table every page shows: the year before a quarterly-only newest year on the quarterly basis.
+
+    A station without twelve quarterly months for that year shows no figure for it rather than the annual one.
+    """
+    if prev is None or compare_prev is None or basis.get("latest") != "quarterly":
+        return wide
+    out = wide.copy()
+    out[prev] = compare_prev.reindex(out.index).astype("float64")
+    return out
+
+
+def opening_neighbours(
+    boundaries: dict[str, dict[str, Any]],
+    totals: dict[str, list[float | None]],
+    years: list[str],
+    neighbours: dict[str, list[str]],
+    trend_years: int,
+) -> list[str]:
+    """Restart the trend of every neighbour of a station that opened inside the trend window.
+
+    A new station takes territory from the stations around it, and the counts cannot say how much, so each
+    neighbour is trended only from the first full year after the opening (``kind: "neighbour-opened"``),
+    unless a later boundary change already applies. Returns the stations that opened.
+    """
+    off = max(0, len(years) - trend_years)
+    new = []
+    for sid, s in totals.items():
+        o = analysis.opened(s)
+        if o is None or o < off:
+            continue
+        new.append(sid)
+        start = min(o + 1, len(years) - 1)
+        for nb in neighbours.get(sid, []):
+            cur = boundaries.get(nb)
+            if cur is None:
+                boundaries[nb] = {"start": start, "year": years[start], "kind": "neighbour-opened", "with": [sid]}
+            elif start >= cur["start"]:
+                if start > cur["start"]:
+                    cur.update({"start": start, "year": years[start], "kind": "neighbour-opened", "with": []})
+                if sid not in cur["with"]:
+                    cur["with"].append(sid)
+    return sorted(new)
 
 
 def latest_basis_factors(
@@ -1031,12 +1140,10 @@ def _topic_props(doc: dict[str, Any]) -> dict[str, Any]:
     living = doc.get("living") or {}
     air = living.get("air") or {}
     flood = living.get("flood") or {}
-    prot = living.get("protests")
     muni = doc.get("municipality") or {}
     return {
         "pm25": air["pm25"] if air.get("pm25") is not None else -1,
         "flood": flood["share"] if flood.get("share") is not None else -1,
-        "protests": prot["days"] if prot and prot.get("days") is not None else -1,
         "party": _party(doc),
         "muni": muni.get("code") or "",
     }

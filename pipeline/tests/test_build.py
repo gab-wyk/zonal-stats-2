@@ -98,7 +98,7 @@ def test_topic_props_for_area_maps() -> None:
     from zastats.build import _topic_props
 
     doc = {
-        "living": {"air": {"pm25": 9.7}, "flood": {"share": 0.3}, "protests": {"days": 4}},
+        "living": {"air": {"pm25": 9.7}, "flood": {"share": 0.3}},
         "municipality": {"code": "CPT"},
         "electoral": {
             "results": [
@@ -108,8 +108,8 @@ def test_topic_props_for_area_maps() -> None:
             ]
         },
     }
-    assert _topic_props(doc) == {"pm25": 9.7, "flood": 0.3, "protests": 4, "party": "da", "muni": "CPT"}
-    assert _topic_props({}) == {"pm25": -1, "flood": -1, "protests": -1, "party": "none", "muni": ""}
+    assert _topic_props(doc) == {"pm25": 9.7, "flood": 0.3, "party": "da", "muni": "CPT"}
+    assert _topic_props({}) == {"pm25": -1, "flood": -1, "party": "none", "muni": ""}
 
 
 def test_flags_status_nonresidential_and_neighbour():
