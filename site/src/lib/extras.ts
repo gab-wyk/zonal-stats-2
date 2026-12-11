@@ -1,5 +1,5 @@
 /** Plain-language lines for schools, distances and council finances. */
-import { MIN_RATED_SCHOOLS } from "./scale";
+import { MIN_RATED_SCHOOLS, schoolsGate } from "./scale";
 import type { AccessItem, AreaMeta, MuniFinance, SchoolsFigures } from "./types";
 
 type SchoolsMeta = NonNullable<AreaMeta["schools"]>;
@@ -7,14 +7,27 @@ type FinanceMeta = NonNullable<AreaMeta["finance"]>;
 
 const n = (v: number) => v.toLocaleString("en-ZA");
 
+/** May the area's combined matric pass rate be set against the national one? Only past the schools gate. */
+export function schoolsComparable(s: SchoolsFigures): boolean {
+  const high = (s.secondary ?? 0) + (s.combined ?? 0);
+  return high === 0 || schoolsGate({ high, rated: s.matric?.schools ?? 0 });
+}
+
 export function schoolSummary(name: string, s: SchoolsFigures, meta: SchoolsMeta | null | undefined): string {
   const parts = [`${name} has ${n(s.count)} ${s.count === 1 ? "school" : "schools"}`];
   if (s.independent) parts[0] += `, ${n(s.independent)} of them independent`;
   parts[0] += ".";
   const m = s.matric;
+  const high = (s.secondary ?? 0) + (s.combined ?? 0);
   if (m && m.pct !== null && m.schools < MIN_RATED_SCHOOLS) {
     parts.push(
       `Only ${m.schools === 1 ? "one school" : `${n(m.schools)} schools`} here wrote matric (${n(m.wrote ?? 0)} candidates, ${Math.round(m.pct)}% passed): too few to rate the area's schools. Look at each school's own results below.`,
+    );
+  } else if (m && m.pct !== null && high > 0 && !schoolsGate({ high, rated: m.schools })) {
+    // The schools gate (lib/scale.ts): the few public schools with results are not the area's schools,
+    // so their pass rate is never set against the national one.
+    parts.push(
+      `Only ${n(m.schools)} of its ${n(high)} high schools have public matric (NSC) results; independent schools mostly write the IEB, which publishes no school-level results. The area's pass rate is not compared with the national one: look at each school's own results below.`,
     );
   } else if (m && m.pct !== null && meta?.national_pass) {
     const diff = m.pct - meta.national_pass;
