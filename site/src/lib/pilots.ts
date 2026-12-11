@@ -17,8 +17,13 @@ export interface Pilot {
   slug: string;
   name: string;
   station_id: string;
-  /** Other precincts the suburb's name is mapped in, within 5 km: it straddles their boundary. */
+  /** Other precincts the suburb spans: its name mapped in them within 5 km, or a share in `spans`. */
   also: string[];
+  /**
+   * Every precinct holding 5% or more of the box spanned by the suburb's own mapped points and its named places,
+   * largest first, with its share (pipeline/zastats/pilots.py precinct_shares). The page's precinct is first.
+   */
+  spans?: { id: string; share: number }[];
   lat: number;
   lon: number;
   /** Distinct schools and places nearby carrying the suburb's name (the "well known" test). */
@@ -50,6 +55,20 @@ const km = (x: number) => (x < 1 ? "under 1 km" : `${num(x, 1)} km`);
 /** The first sentence: names the precinct, and says the figures are for the whole police area. */
 export function pilotLead(p: Pick<Pilot, "name">, precinct: string): string {
   return `${p.name} is in the ${precinct} police area, and the crime figures on this page are for the whole ${precinct} police area, not for ${p.name} alone.`;
+}
+
+/**
+ * Every police area the suburb spans, by share: "Mapped places carrying the name Bryanston spread over ground
+ * that is mostly in the Randburg police area (81%), with parts in Sandton (11%) and Douglasdale (8%) ...".
+ * Null when it lies in one.
+ */
+export function pilotSpans(p: Pick<Pilot, "name" | "spans">, nameOf: (id: string) => string): string | null {
+  const sp = p.spans ?? [];
+  if (sp.length < 2) return null;
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  const rest = sp.slice(1).map((x) => `${nameOf(x.id)} (${pct(x.share)})`);
+  const list = rest.length > 1 ? `${rest.slice(0, -1).join(", ")} and ${rest.at(-1)}` : rest[0];
+  return `${p.name} spans more than one police area: the ground its mapped places cover is ${sp[0]!.share >= 0.5 ? "mostly" : "largely"} in the ${nameOf(sp[0]!.id)} police area (${pct(sp[0]!.share)}), with parts in ${list}. Crime in those parts is counted by those stations.`;
 }
 
 /** Where the suburb sits: from the precinct's police station, and which stations are nearest to it. */

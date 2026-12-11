@@ -12,7 +12,7 @@ import { getIndex, getMeta, getPilots, getStation } from "../../lib/data";
 import { num } from "../../lib/format";
 import { carNoteText, visitorText } from "../../lib/glance";
 import { areaUrl, url } from "../../lib/paths";
-import { pilotH1, pilotLead, pilotSchoolsLine, pilotWhere, type Pilot } from "../../lib/pilots";
+import { pilotH1, pilotLead, pilotSchoolsLine, pilotSpans, pilotWhere, type Pilot } from "../../lib/pilots";
 import { districtLabel } from "../../lib/scale";
 import { getScorecard } from "../../lib/scores";
 
@@ -31,6 +31,7 @@ const lead = pilotLead(p, s.name);
 const km = (x: number) => (x < 1 ? "under 1 km" : `${num(x, 1)} km`);
 const nscYear = meta.area?.schools?.nsc_year ?? "";
 const total = getPilots().length;
+const spans = pilotSpans(p, nameOf);
 const description = `${lead} With ${p.name}'s nearest high schools, clinic, shops and police stations.`;
 ---
 
@@ -41,8 +42,19 @@ const description = `${lead} With ${p.name}'s nearest high schools, clinic, shop
     </nav>
     <h1>{h1}</h1>
     <p class="area-verdict" data-pilot-lead>
-      {lead}{" "}
-      {p.also.length > 0 && (
+      {lead} {spans && <span data-pilot-spans>{spans}</span>}
+      {spans && (
+        <span class="small">
+          {" "}
+          {p.spans!.slice(1).map((x, i) => (
+            <>
+              {i > 0 && " · "}
+              <a href={areaUrl(x.id)}>{nameOf(x.id)}</a>
+            </>
+          ))}
+        </span>
+      )}
+      {!spans && p.also.length > 0 && (
         <>
           OpenStreetMap also maps {p.name} in the{" "}
           {p.also.map((id, i) => (
@@ -140,8 +152,8 @@ const description = `${lead} With ${p.name}'s nearest high schools, clinic, shop
     <h2 id="h-why">Why {p.name} has a page</h2>
     <p>
       This is one of {total} suburb pages in a pilot, chosen by a fixed rule, not by hand: among other things,
-      at least four schools or places near its centre carry its name (
-      {p.named_examples.slice(0, 3).join("; ")}). The rule is on the{" "}
+      at least four distinct schools or places near its centre carry its name, the same school listed twice
+      counting once ({p.named_examples.slice(0, 3).join("; ")}). The rule is on the{" "}
       <a href={`${url("about/")}#suburb-pilot`}>sources and methods page</a>. SAPS publishes crime for police
       areas only, so no figure on this page is for {p.name} alone.
     </p>

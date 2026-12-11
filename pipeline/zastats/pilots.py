@@ -24,13 +24,19 @@ The rule, in order (each step is a function below and is unit-tested):
    within ``STRADDLE_KM`` in another precinct is the same suburb straddling a boundary: one page, both named.
 5. **Well known.** At least ``MIN_NAMED`` distinct schools (Department of Basic Education list) and mapped
    amenities (OpenStreetMap) within ``NAMED_KM`` of the suburb's point carry its name ("Bryanston High School",
-   "Bryanston Shopping Centre"; bus stops, named after streets, do not count; one school spelt two ways counts
-   once): a name in everyday local use. It is counted on each point of a straddling
-   suburb; the point with more names decides its precinct.
+   "Bryanston Shopping Centre"; bus stops, named after streets, do not count): a name in everyday local use.
+   Places are counted, not rows (``distinct_places``): the same school in the DBE list and in OpenStreetMap,
+   in English and Afrikaans ("Lephoi P/S", "Lephoi Primary School"; "Saxonsea Sekondêr", "Saxonsea Sekondêre
+   Skool"), or two mapped points of one hospital count once, and an entrance or gate is not a place. It is
+   counted on each point of a straddling suburb; the point with more names decides its precinct.
 6. **Rated precinct.** The precinct has SAPS figures and enough residents to be rated.
-7. **Specific content.** At least one high school within ``SCHOOL_KM`` and at least ``MIN_SPECIFIC`` of the
+7. **Clear placement.** The box spanned by the suburb's own mapped points and its named places is laid over
+   the official precinct outlines (``precinct_shares``). The page's precinct must hold the largest share of it,
+   and every precinct with ``SPAN_MIN`` or more is named on the page with its share (Bryanston: Randburg,
+   Sandton and Douglasdale).
+8. **Specific content.** At least one high school within ``SCHOOL_KM`` and at least ``MIN_SPECIFIC`` of the
    amenity kinds within ``AMENITY_KM`` of the suburb's point.
-8. **One per precinct**, the best known (most names), then the 50 best known overall (ties: the precinct with
+9. **One per precinct**, the best known (most names), then the 50 best known overall (ties: the precinct with
    more residents, then the name).
 """
 
@@ -38,6 +44,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from difflib import SequenceMatcher
 from typing import Any
 
@@ -108,17 +115,119 @@ def distinct_from_precincts(name: str, precinct_names: set[str]) -> bool:
     )
 
 
-def named_count(name: str, lat: float, lon: float, names: pd.DataFrame) -> tuple[int, list[str]]:
-    """Distinct names within NAMED_KM that carry `name` as a whole word, and a few of them."""
+# Step 5's counting. A name hit is one place, not one row: the DBE list and OpenStreetMap often hold the same
+# school twice ("Lephoi P/S" and "Lephoi Primary School"), in two languages ("Saxonsea Sekondêr" and "Saxonsea
+# Sekondêre Skool"), or as two mapped points of one institution ("Sunward Park Hospital" and "... Netcare").
+# Parts of a place (an entrance, a gate) are not places at all.
+NOT_A_PLACE = re.compile(r"\b(entrance|entry|exit|gate|gates|parking|car park|drop off)\b")
+SAME_M = 300  # a DBE school and an OpenStreetMap school this close, both carrying the name, are one school
+# Words that name the kind of school, in English, Afrikaans and DBE shorthand, each to one word.
+SCHOOL_WORDS = [
+    (re.compile(r"\bp\s*/\s*s\b"), " primary "),
+    (re.compile(r"\b[sh]\s*/\s*s\b"), " high "),
+    (re.compile(r"\b(laerskool|primere|primer|primary)\b"), " primary "),
+    (re.compile(r"\b(hoerskool|hoer|sekondere|sekonder|secondary|high)\b"), " high "),
+    (re.compile(r"\bmeth\b"), " methodist "),
+    (re.compile(r"\b(continuation of|section [a-z])\b"), " "),
+]
+FILLER = {"school", "skool", "the", "and", "en", "of"}
+
+
+def fold(name: str) -> str:
+    """Lower case, accents dropped (ê -> e, ë -> e), punctuation kept for the shorthand rules."""
+    d = unicodedata.normalize("NFKD", str(name).lower())
+    return "".join(c for c in d if not unicodedata.combining(c))
+
+
+def institution_key(name: str) -> str:
+    """One spelling for one place's name: 'Vaalpark Articon S/S' and 'Vaalpark Articon Secondary School' agree."""
+    t = fold(name)
+    for pat, rep in SCHOOL_WORDS:
+        t = pat.sub(rep, t)
+    words = [w for w in norm(t).split() if w not in FILLER]
+    return " ".join(sorted(words))
+
+
+def _same(a: set[str], b: set[str]) -> bool:
+    """One name's words inside the other's ('sunward park hospital' in '... hospital netcare'), beyond one word."""
+    small, big = (a, b) if len(a) <= len(b) else (b, a)
+    return len(small) >= 2 and small <= big
+
+
+def distinct_places(hits: pd.DataFrame) -> list[dict[str, Any]]:
+    """Group name hits (columns name, lat, lon, src 'dbe'|'osm', kind) into distinct places: each one's names
+    and the point of its first name.
+
+    Within one kind (schools; or an OpenStreetMap category), a hit is the same place as a group member when:
+    their institution_key is equal; or one key's words all appear in the other's (two words or more); or, for
+    schools, one is the DBE row and the other an OpenStreetMap school within SAME_M (the same school mapped
+    twice, in any language). The DBE list holds one row per school, so two DBE rows are merged only when their
+    names are the same (two campuses under one name are one name in use), never by likeness or distance.
+    Entrances, gates and car parks are parts of a place, not places, and are dropped.
+    """
+    if hits.empty:
+        return []
+    rows = hits[[not NOT_A_PLACE.search(fold(n)) for n in hits["name"]]]
+    rows = rows.assign(
+        key=rows["name"].map(institution_key),
+        plain=rows["name"].map(lambda n: norm(fold(n))),
+        dbe=rows["src"].eq("dbe"),
+    )
+    rows = rows.sort_values(["dbe", "name"], ascending=[False, True])
+    groups: list[dict[str, Any]] = []
+    for r in rows.itertuples():
+        words = set(r.key.split())
+        scored = []
+        for g in groups:
+            if g["kind"] != r.kind:
+                continue
+            d = float(km(r.lat, r.lon, np.array(g["lats"]), np.array(g["lons"])).min())
+            if r.dbe and g["dbe"]:
+                # Two DBE rows are one place only under the very same name (Raslouw Academy's two campuses):
+                # "Laerskool Rynfield" and "Rynfield Primary School" are two schools, Afrikaans and English medium.
+                if r.plain in g["plain"]:
+                    scored.append((0, d, len(scored), g))
+                continue
+            if r.key in g["keys"]:
+                scored.append((0, d, len(scored), g))
+            elif any(_same(words, set(k.split())) for k in g["keys"]):
+                scored.append((1, d, len(scored), g))
+            elif r.kind == "schools" and (r.dbe or g["dbe"]) and d * 1000 <= SAME_M:
+                scored.append((2, d, len(scored), g))
+        if scored:
+            best = min(scored, key=lambda x: x[:3])[3]
+        else:
+            best = {"kind": r.kind, "dbe": False, "keys": set(), "plain": set(), "lats": [], "lons": [], "names": []}
+            groups.append(best)
+        best["dbe"] = best["dbe"] or r.dbe
+        best["keys"].add(r.key)
+        best["plain"].add(r.plain)
+        best["lats"].append(r.lat)
+        best["lons"].append(r.lon)
+        best["names"].append(str(r.name))
+    return [{"names": g["names"], "dbe": g["dbe"], "lat": g["lats"][0], "lon": g["lons"][0]} for g in groups]
+
+
+def named_places(name: str, lat: float, lon: float, names: pd.DataFrame) -> list[dict[str, Any]]:
+    """The distinct places within NAMED_KM that carry `name` as a whole word.
+
+    `names` has columns name, lat, lon and, optionally, src ('dbe' or 'osm') and kind (the amenity category,
+    'schools' for DBE rows). Without them every row is its own kind and source.
+    """
     near = names[km(lat, lon, names["lat"].to_numpy(), names["lon"].to_numpy()) <= NAMED_KM]
-    pat = re.compile(r"\b" + re.escape(norm(name)) + r"\b")
-    # The same school in the DBE list and in OpenStreetMap, spelt twice, counts once.
-    seen: dict[str, str] = {}
-    for n in near["name"]:
-        if pat.search(norm(n)):
-            seen.setdefault(norm(n), str(n))
-    hits = sorted(seen.values())
-    return len(hits), hits[:5]
+    pat = re.compile(r"\b" + re.escape(norm(fold(name))) + r"\b")
+    hit = near[[bool(pat.search(norm(fold(n)))) for n in near["name"]]]
+    if "src" not in hit.columns:
+        hit = hit.assign(src="osm")
+    if "kind" not in hit.columns:
+        hit = hit.assign(kind=[f"k{i}" for i in range(len(hit))])
+    return distinct_places(hit)
+
+
+def named_count(name: str, lat: float, lon: float, names: pd.DataFrame) -> tuple[int, list[str]]:
+    """How many distinct places near the point carry the name, and the first five (one name each)."""
+    places = named_places(name, lat, lon, names)
+    return len(places), sorted(g["names"][0] for g in places)[:5]
 
 
 def candidates(places: pd.DataFrame, precinct_names: set[str]) -> pd.DataFrame:
@@ -198,6 +307,58 @@ def specifics(
     }
 
 
+SPAN_GRID = 21  # samples a side over the box the suburb's named places span
+SPAN_MIN = 0.05  # a precinct with this share of that box or more is named on the page
+
+
+def _rings(geom: dict[str, Any]) -> list[list[np.ndarray]]:
+    """Polygon or MultiPolygon -> list of polygons, each a list of rings (outer first) as (n, 2) lon/lat arrays."""
+    polys = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+    return [[np.asarray(r, dtype=float)[:, :2] for r in poly] for poly in polys]
+
+
+def _inside(ring: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Even-odd ray casting: which of the points (x lon, y lat) fall inside one ring."""
+    out = np.zeros(x.shape, dtype=bool)
+    xa, ya = ring[:, 0], ring[:, 1]
+    xb, yb = np.roll(xa, -1), np.roll(ya, -1)
+    for x1, y1, x2, y2 in zip(xa, ya, xb, yb, strict=True):
+        cross = (y1 > y) != (y2 > y)
+        if not cross.any():
+            continue
+        xi = x1 + (y - y1) * (x2 - x1) / ((y2 - y1) or 1e-12)
+        out ^= cross & (x < xi)
+    return out
+
+
+def precinct_shares(lats: list[float], lons: list[float], geo: dict[str, Any] | None) -> dict[str, float]:
+    """Share of the box around the given points (the suburb's own points and its named places) in each precinct.
+
+    The box is sampled on a SPAN_GRID x SPAN_GRID grid and each sample placed in a precinct's official outline.
+    Shares are of the samples that fall in any precinct, rounded to 2 places.
+    """
+    if not geo or not lats:
+        return {}
+    la0, la1, lo0, lo1 = min(lats), max(lats), min(lons), max(lons)
+    gy, gx = np.meshgrid(np.linspace(la0, la1, SPAN_GRID), np.linspace(lo0, lo1, SPAN_GRID), indexing="ij")
+    x, y = gx.ravel(), gy.ravel()
+    counts: dict[str, int] = {}
+    for f in geo["features"]:
+        hit = np.zeros(x.shape, dtype=bool)
+        for poly in _rings(f["geometry"]):
+            outer = poly[0]
+            if outer[:, 0].max() < lo0 or outer[:, 0].min() > lo1 or outer[:, 1].max() < la0 or outer[:, 1].min() > la1:
+                continue
+            inner = _inside(outer, x, y)
+            for hole in poly[1:]:
+                inner &= ~_inside(hole, x, y)
+            hit |= inner
+        if hit.any():
+            counts[str(f["properties"]["id"])] = int(hit.sum())
+    total = sum(counts.values())
+    return {k: round(v / total, 2) for k, v in sorted(counts.items(), key=lambda kv: -kv[1])} if total else {}
+
+
 def select(
     places: pd.DataFrame | None,
     schools: pd.DataFrame | None,
@@ -206,8 +367,14 @@ def select(
     aliases: pd.DataFrame,
     rated: dict[str, bool],
     population: dict[str, int | None],
+    geo: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """The pilot pages, best known first. Empty when the area tables are missing."""
+    """The pilot pages, best known first. Empty when the area tables are missing.
+
+    With the precinct outlines (`geo`), each page also gets `spans`: every precinct holding SPAN_MIN or more of
+    the box around the suburb's own mapped points (each point of its name, and "Bryanston West" and the like)
+    and its named places, largest first. Each of them is named on the page.
+    """
     if places is None or schools is None or amenities is None or places.empty:
         return []
     st = stations.reset_index() if "id" not in stations.columns else stations
@@ -215,18 +382,24 @@ def select(
     precinct_names = {norm(n) for n in st["name"]} | {norm(a.replace("-", " ")) for a in aliases["alias"]}
     cands = candidates(places, precinct_names)
     # Bus and taxi stops are named after streets ("Rivonia Road"), not suburbs: they are no evidence of a name.
-    named_places = amenities[amenities["category"] != "transport"]
+    named_amen = amenities[amenities["category"] != "transport"]
     names = pd.concat(
-        [schools[["name", "lat", "lon"]], named_places[["name", "lat", "lon"]]], ignore_index=True
-    ).dropna()
+        [
+            schools[["name", "lat", "lon"]].assign(src="dbe", kind="schools"),
+            named_amen[["name", "lat", "lon", "category"]].rename(columns={"category": "kind"}).assign(src="osm"),
+        ],
+        ignore_index=True,
+    ).dropna(subset=["name", "lat", "lon"])
     sch = schools.dropna(subset=["lat", "lon"])
     am = amenities.dropna(subset=["lat", "lon"])
+    every_place = places[places["lat"].notna()].assign(key=places["name"].map(norm))
     rows = []
     for r in cands.itertuples():
         if not rated.get(r.station_id):
             continue
-        k, examples = named_count(r.name, r.lat, r.lon, names)
-        rows.append({"row": r, "named": k, "examples": examples})
+        found = named_places(r.name, r.lat, r.lon, names)
+        examples = sorted(g["names"][0] for g in found)[:5]
+        rows.append({"row": r, "named": len(found), "examples": examples, "places": found})
     # A straddling suburb: the point with more names decides its precinct (step 5); ties go to more residents.
     by_key: dict[str, dict[str, Any]] = {}
     for x in rows:
@@ -243,17 +416,37 @@ def select(
         if not spec["schools"] or len(spec["amenities"]) < MIN_SPECIFIC:
             continue
         home = st[st["id"] == r.station_id].iloc[0]
+        pat = re.compile(r"\b" + re.escape(r.key) + r"\b")
+        own = every_place[[bool(pat.search(k)) for k in every_place["key"]]]
+        own = own[km(r.lat, r.lon, own["lat"].to_numpy(), own["lon"].to_numpy()) <= STRADDLE_KM]
+        lats = [*own["lat"], *(g["lat"] for g in x["places"])]
+        lons = [*own["lon"], *(g["lon"] for g in x["places"])]
+        spans = [
+            {"id": k, "share": v}
+            for k, v in precinct_shares(lats, lons, geo).items()
+            if v >= SPAN_MIN and rated.get(k) is not None
+        ]
+        # Placement must be clear: the page's precinct holds the largest share, or there is no page (Mayfair's
+        # point is in Johannesburg Central, but most of the ground its named places span is Brixton's).
+        if spans and spans[0]["id"] != str(r.station_id):
+            continue
+        also = sorted({*r.also, *(sp["id"] for sp in spans)} - {str(r.station_id)})
         d = float(km(float(home.lat), float(home.lon), np.array([r.lat]), np.array([r.lon]))[0])
         out.append(
             {
                 "slug": slug(r.name),
                 "name": str(r.name),
                 "station_id": str(r.station_id),
-                "also": [s for s in r.also if rated.get(s) is not None],
+                "also": [s for s in also if rated.get(s) is not None],
+                "spans": spans,
                 "lat": round(float(r.lat), 5),
                 "lon": round(float(r.lon), 5),
                 "named": x["named"],
                 "named_examples": x["examples"],
+                # Every distinct place counted, each as its listings: an auditor can check the count by hand.
+                "named_places": sorted(g["names"] for g in x["places"]),
+                # Which of them hold a DBE row: two DBE schools are two schools, however alike their names.
+                "named_dbe": [g["dbe"] for g in sorted(x["places"], key=lambda g: g["names"])],
                 "position": {
                     "km": round(d, 1),
                     "bearing": bearing(float(home.lat), float(home.lon), float(r.lat), float(r.lon)),
