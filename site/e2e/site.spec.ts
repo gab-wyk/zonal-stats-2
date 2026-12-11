@@ -211,12 +211,15 @@ test("the report fits a phone screen without cutting off its right side", async 
   expect(Number(width[0])).toBeGreaterThan(0.9);
 });
 
-test("every sign-up box offers a way to sign up", async ({ page }) => {
-  await page.goto("./agents/");
-  const box = page.locator(".signup");
-  await expect(box.locator('form, a[href^="mailto:"]').first()).toBeVisible();
-  await expect(box.getByText("Coming soon")).toHaveCount(0);
-  await expect(box.getByRole("link", { name: "Privacy" })).toBeVisible();
+test("no sign-up box and no placeholder address until a sign-up target is set", async ({ page }) => {
+  // CI builds with no PUBLIC_SIGNUP_URL / _EMAIL: the site collects nothing (lib/signup.ts).
+  for (const path of ["./agents/", "./area/sea-point/"]) {
+    await page.goto(path);
+    await expect(page.locator(".signup")).toHaveCount(0);
+    await expect(page.locator('a[href^="mailto:"][href*=".invalid"]')).toHaveCount(0);
+  }
+  await page.goto("./privacy/");
+  await expect(page.locator("[data-no-collection]")).toBeVisible();
 });
 
 test("pages carry share cards and the right index rules", async ({ page }) => {

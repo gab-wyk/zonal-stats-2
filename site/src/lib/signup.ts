@@ -4,9 +4,6 @@
  * form can never promise something the privacy page does not say. Pure; unit-tested.
  */
 
-/** Shown, and caught by scripts/check-release.mjs, when the owner has not named the responsible party yet. */
-export const RESPONSIBLE_PARTY_MISSING = "Responsible party not yet named";
-
 export interface ResponsibleParty {
   /** The person or organisation responsible for the information (POPIA's "responsible party"). */
   name: string;
@@ -23,15 +20,31 @@ export function responsibleParty(env: Env): ResponsibleParty | null {
   return name && contact ? { name, contact } : null;
 }
 
+/** Where sign-ups go: a form endpoint (PUBLIC_SIGNUP_URL) or an inbox (PUBLIC_SIGNUP_EMAIL); null when neither is set. */
+export type SignupTarget = { kind: "form"; url: string } | { kind: "email"; address: string };
+
 /**
- * The party for a build. A release build (ZASTATS_RELEASE=1, set only by the deploy workflow) without one
- * fails: no page that collects an email address may go live without naming who is responsible for it.
+ * The sign-up target for a build. With neither variable set the site collects no personal information at
+ * all: no sign-up box is rendered anywhere, and no placeholder address is ever printed.
+ */
+export function signupTarget(env: Env): SignupTarget | null {
+  const url = env.PUBLIC_SIGNUP_URL?.trim();
+  if (url) return { kind: "form", url };
+  const address = env.PUBLIC_SIGNUP_EMAIL?.trim();
+  if (address && !/\.invalid$/i.test(address)) return { kind: "email", address };
+  return null;
+}
+
+/**
+ * The party for a build. A build that collects email addresses (a sign-up target is set) fails without a
+ * named responsible party: POPIA s18 needs the name and address at collection. A build that collects
+ * nothing needs no party and never fails here, so truth fixes can ship before the owner names one.
  */
 export function requireResponsibleParty(env: Env): ResponsibleParty | null {
   const p = responsibleParty(env);
-  if (!p && env.ZASTATS_RELEASE === "1")
+  if (!p && signupTarget(env))
     throw new Error(
-      "ZASTATS_RELEASE=1 but PUBLIC_RESPONSIBLE_PARTY or PUBLIC_RESPONSIBLE_CONTACT is not set: the privacy page must name the responsible party (POPIA s18) before a release.",
+      "A sign-up target (PUBLIC_SIGNUP_URL or PUBLIC_SIGNUP_EMAIL) is set but PUBLIC_RESPONSIBLE_PARTY or PUBLIC_RESPONSIBLE_CONTACT is not: the privacy page must name the responsible party (POPIA s18) before any address is collected.",
     );
   return p;
 }

@@ -10,20 +10,18 @@
 //   - Mmametlake shows no "Peak 1 379"; Honeydew no fall measured from before Cosmo City opened;
 //     Bramley's report no "clinics close at hand"; every partial-year change names both windows;
 //   - no "from ;" and no "up 0%" / "down 0%" sentence on any page.
-// Enforced only when ZASTATS_RELEASE=1 (set by deploy.yml, the path that publishes the site), and
-// reported as warnings otherwise, because they need values only the owner can supply:
-//   - no ".invalid" address anywhere in the built site (the placeholder sign-up inbox);
-//   - the privacy page names the responsible party (PUBLIC_RESPONSIBLE_PARTY and _CONTACT).
+//   - no ".invalid" address anywhere in the built site (there is no placeholder inbox any more);
+//   - collection only with a named party: if any page carries a sign-up box (data-signup), or the
+//     environment sets PUBLIC_SIGNUP_URL / PUBLIC_SIGNUP_EMAIL, the privacy page must name the
+//     responsible party (PUBLIC_RESPONSIBLE_PARTY and _CONTACT) and list each list's purpose.
+//     With no sign-up target the site collects nothing, so it releases without an owner.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.argv[2] ?? "dist";
-const release = process.env.ZASTATS_RELEASE === "1";
 const workflows = join(process.cwd(), "..", ".github", "workflows");
 const fails = [];
-const warns = [];
 const fail = (m) => fails.push(m);
-const ownerOnly = (m) => (release ? fails : warns).push(m);
 
 const read = (rel) => {
   const p = join(root, rel);
@@ -50,6 +48,7 @@ if (existsSync(workflows)) {
 // ---- every page ------------------------------------------------------------------------------------
 let pages = 0;
 let invalid = 0;
+let signups = 0;
 function walk(dir) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
@@ -70,14 +69,14 @@ function check(p, html) {
   if (/R249|Pro waitlist|Pro plan|coming soon/i.test(body)) fail(`${p}: R249 / Pro / "coming soon" wording`);
   if (/\bfrom ;|\b(up|down) 0%/.test(body)) fail(`${p}: a broken change sentence ("from ;" or "down 0%")`);
   if (/\.invalid\b/.test(html)) invalid++;
+  if (/data-signup=/.test(html)) signups++;
 }
 if (!existsSync(root)) {
   console.error(`check-release: no built site at ${root}`);
   process.exit(1);
 }
 walk(root);
-if (invalid)
-  ownerOnly(`${invalid} pages carry a ".invalid" address (set PUBLIC_SIGNUP_URL or PUBLIC_SIGNUP_EMAIL)`);
+if (invalid) fail(`${invalid} pages carry a ".invalid" address (a placeholder that reaches no one)`);
 
 // ---- particular pages --------------------------------------------------------------------------------
 const home = read("index.html") ?? "";
@@ -115,12 +114,17 @@ for (const id of ["bramley", "sea-point", "sandton"]) {
 }
 
 const privacy = read("privacy/index.html") ?? "";
-if (!/data-responsible-party(?!-missing)/.test(privacy))
-  ownerOnly(
-    "privacy/index.html: no responsible party named (set PUBLIC_RESPONSIBLE_PARTY and PUBLIC_RESPONSIBLE_CONTACT)",
+const envTarget = Boolean(process.env.PUBLIC_SIGNUP_URL?.trim() || process.env.PUBLIC_SIGNUP_EMAIL?.trim());
+const named = /data-responsible-party(?!-)/.test(privacy);
+if ((signups || envTarget) && !named)
+  fail(
+    `sign-up is on (${signups} pages with a sign-up box${envTarget ? ", a target in the environment" : ""}) but the privacy page names no responsible party (set PUBLIC_RESPONSIBLE_PARTY and PUBLIC_RESPONSIBLE_CONTACT)`,
   );
+if (signups && !/data-lists/.test(privacy))
+  fail("privacy/index.html: sign-up is on but the lists' purposes are missing");
+if (!signups && /data-lists/.test(privacy))
+  fail("privacy/index.html: lists email purposes but no page collects email");
 
-for (const w of warns) console.warn(`check-release: WARN (enforced when ZASTATS_RELEASE=1): ${w}`);
 if (fails.length) {
   console.error(
     `check-release: ${fails.length} failures in ${pages} pages:\n${fails.slice(0, 40).join("\n")}`,
@@ -128,5 +132,5 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(
-  `check-release: ${pages} pages pass${release ? " (release mode)" : ""}; ${warns.length} owner warnings`,
+  `check-release: ${pages} pages pass; sign-up ${signups ? `on (${signups} pages), responsible party named` : "off: no page collects email"}`,
 );

@@ -1,16 +1,13 @@
 ---
 /**
- * Email sign-up (area alerts, agent waitlist). Posts a plain HTML form to the endpoint in
- * PUBLIC_SIGNUP_URL (any form service: Formspree, Buttondown, MailerLite...). With no endpoint
- * configured, it offers an email link instead (PUBLIC_SIGNUP_EMAIL), so the call to action is
- * never a dead end.
+ * Email sign-up (area alerts, agent pack). Posts a plain HTML form to PUBLIC_SIGNUP_URL (any form
+ * service), or offers an email link to PUBLIC_SIGNUP_EMAIL. With neither set, it renders nothing: the
+ * site collects no email address until the owner sets a target and names the responsible party
+ * (lib/signup.ts; the build fails if a target is set without a party).
  */
 import { url } from "../lib/paths";
-import { SIGNUP_LISTS } from "../lib/signup";
+import { requireResponsibleParty, signupTarget, SIGNUP_LISTS } from "../lib/signup";
 
-// TODO(owner): set PUBLIC_SIGNUP_URL (a form endpoint) or PUBLIC_SIGNUP_EMAIL (an inbox you read)
-// in the deploy workflow. Until then this placeholder is used; .invalid addresses never deliver.
-const PLACEHOLDER_SIGNUP_EMAIL = "waitlist@za-stats.invalid";
 interface Props {
   list: "alerts" | "agents";
   /** For area alerts: the area, and the metro or province whose quarterly figures the email covers. */
@@ -20,8 +17,9 @@ interface Props {
   button: string;
 }
 const { list, area, title, blurb, button } = Astro.props;
-const endpoint = import.meta.env.PUBLIC_SIGNUP_URL as string | undefined;
-const email = (import.meta.env.PUBLIC_SIGNUP_EMAIL as string | undefined) || PLACEHOLDER_SIGNUP_EMAIL;
+const env = { ...process.env, ...import.meta.env };
+const target = signupTarget(env);
+if (target) requireResponsibleParty(env);
 const fid = `signup-${list}${area ? `-${area.id}` : ""}`;
 // Exactly what will be sent, from lib/signup.ts (the privacy page lists the same purposes).
 const purpose = area ? SIGNUP_LISTS[list].forArea(area.name, area.region) : SIGNUP_LISTS[list].purpose;
@@ -33,45 +31,50 @@ const body =
   list === "agents"
     ? "Please email me once when the free agent pack opens.\n"
     : `Please email me each quarter when new figures for ${area?.region ?? "my area"} come out, with ${area?.name ?? "my area"}'s line.\n`;
-const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+const mailto =
+  target?.kind === "email"
+    ? `mailto:${target.address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    : "";
 ---
 
-<section class="signup" aria-labelledby={`${fid}-h`}>
-  <div>
-    <h2 id={`${fid}-h`}>{title}</h2>
-    <p>{blurb}</p>
-  </div>
-  {endpoint ? (
-    <form method="post" action={endpoint} class="signup-form">
-      <label for={`${fid}-email`} class="visually-hidden">
-        Email address
-      </label>
-      <input
-        id={`${fid}-email`}
-        name="email"
-        type="email"
-        required
-        autocomplete="email"
-        placeholder="you@example.co.za"
-      />
-      <input type="hidden" name="list" value={list} />
-      {area && <input type="hidden" name="area" value={area.id} />}
-      {area && <input type="hidden" name="region" value={area.region} />}
-      <button class="btn primary" type="submit">
-        {button}
-      </button>
-      <p class="small muted">
-        {purpose} Unsubscribe any time. We never share your address. <a href={url("privacy/")}>Privacy</a>
+{target && (
+  <section class="signup" data-signup={list} aria-labelledby={`${fid}-h`}>
+    <div>
+      <h2 id={`${fid}-h`}>{title}</h2>
+      <p>{blurb}</p>
+    </div>
+    {target.kind === "form" ? (
+      <form method="post" action={target.url} class="signup-form">
+        <label for={`${fid}-email`} class="visually-hidden">
+          Email address
+        </label>
+        <input
+          id={`${fid}-email`}
+          name="email"
+          type="email"
+          required
+          autocomplete="email"
+          placeholder="you@example.co.za"
+        />
+        <input type="hidden" name="list" value={list} />
+        {area && <input type="hidden" name="area" value={area.id} />}
+        {area && <input type="hidden" name="region" value={area.region} />}
+        <button class="btn primary" type="submit">
+          {button}
+        </button>
+        <p class="small muted">
+          {purpose} Unsubscribe any time. We never share your address. <a href={url("privacy/")}>Privacy</a>
+        </p>
+      </form>
+    ) : (
+      <p class="signup-form signup-mail">
+        <a class="btn primary" href={mailto}>
+          {button}
+        </a>
+        <span class="small muted">
+          Opens your email app with a short message to send. {purpose} <a href={url("privacy/")}>Privacy</a>
+        </span>
       </p>
-    </form>
-  ) : (
-    <p class="signup-form signup-mail">
-      <a class="btn primary" href={mailto}>
-        {button}
-      </a>
-      <span class="small muted">
-        Opens your email app with a short message to send. {purpose} <a href={url("privacy/")}>Privacy</a>
-      </span>
-    </p>
-  )}
-</section>
+    )}
+  </section>
+)}

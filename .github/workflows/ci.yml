@@ -78,8 +78,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node scripts/check-html.mjs dist
-      # Sprint 1 release gates. Owner-only items (a named privacy responsible party, no ".invalid" sign-up
-      # address) are warnings here and failures in deploy.yml, which sets ZASTATS_RELEASE=1.
+      # Sprint 1 release gates, the same as deploy.yml: no ".invalid" address, and no sign-up box without a
+      # named responsible party. PR builds set no sign-up target, so they collect nothing.
       - run: node scripts/check-release.mjs dist
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

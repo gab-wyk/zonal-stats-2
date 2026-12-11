@@ -62,9 +62,9 @@ jobs:
       - run: npm ci && npm run build
         working-directory: site
         env:
-          # A release build: the privacy page fails the build unless the responsible party is named
-          # (src/lib/signup.ts), and scripts/check-release.mjs enforces the owner-only gates.
-          ZASTATS_RELEASE: "1"
+          # Sign-up boxes appear only when PUBLIC_SIGNUP_URL or PUBLIC_SIGNUP_EMAIL is set, and then the build
+          # fails unless the responsible party is named too (src/lib/signup.ts). With neither set the site
+          # collects nothing and deploys without an owner.
           PUBLIC_RESPONSIBLE_PARTY: ${{ vars.PUBLIC_RESPONSIBLE_PARTY }}
           PUBLIC_RESPONSIBLE_CONTACT: ${{ vars.PUBLIC_RESPONSIBLE_CONTACT }}
           # Works for both <owner>.github.io/<repo>/ and a custom domain.
@@ -72,13 +72,15 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           # Waitlist form endpoint: a repository variable (Settings > Secrets and variables > Actions > Variables).
           PUBLIC_SIGNUP_URL: ${{ vars.PUBLIC_SIGNUP_URL }}
+          PUBLIC_SIGNUP_EMAIL: ${{ vars.PUBLIC_SIGNUP_EMAIL }}
           # Area pages point og:image at area/<id>/og.jpg, made by the next step.
           PUBLIC_AREA_CARDS: "1"
-      - name: Release gates (fails on ".invalid", an unnamed responsible party, or any Sprint 1 regression)
+      - name: Release gates (fails on ".invalid", sign-up without a named responsible party, or any Sprint 1 regression)
         run: node scripts/check-release.mjs dist
         working-directory: site
         env:
-          ZASTATS_RELEASE: "1"
+          PUBLIC_SIGNUP_URL: ${{ vars.PUBLIC_SIGNUP_URL }}
+          PUBLIC_SIGNUP_EMAIL: ${{ vars.PUBLIC_SIGNUP_EMAIL }}
       - name: Share pictures (one per area)
         run: npx playwright install --with-deps chromium && node scripts/og-cards.mjs
         working-directory: site

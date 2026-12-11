@@ -4,9 +4,11 @@ import Signup from "../components/Signup.astro";
 import { getMeta } from "../lib/data";
 import { num } from "../lib/format";
 import { areaUrl, url } from "../lib/paths";
-import { SIGNUP_LISTS } from "../lib/signup";
+import { signupTarget, SIGNUP_LISTS } from "../lib/signup";
 
 const meta = getMeta();
+// No sign-up box, and no button pointing at one, until the owner sets a sign-up target (lib/signup.ts).
+const collecting = Boolean(signupTarget({ ...process.env, ...import.meta.env }));
 const description =
   "za-stats for estate agents and property professionals: two-page area reports, an area widget for your listings and side-by-side comparisons, free in beta.";
 ---
@@ -24,9 +26,11 @@ const description =
         <a class="btn primary" href={`${areaUrl("sea-point")}report/`}>
           See a sample report
         </a>{" "}
-        <a class="btn" href="#waitlist">
-          Hear when the free agent pack opens
-        </a>
+        {collecting && (
+          <a class="btn" href="#waitlist">
+            Hear when the free agent pack opens
+          </a>
+        )}
       </p>
     </div>
   </section>
@@ -84,12 +88,14 @@ const description =
     </li>
   </ul>
 
-  <div id="waitlist">
-    <Signup
-      list="agents"
-      title="The free agent pack"
-      blurb={SIGNUP_LISTS.agents.purpose}
-      button="Email me when it opens"
-    />
-  </div>
+  {collecting && (
+    <div id="waitlist">
+      <Signup
+        list="agents"
+        title="The free agent pack"
+        blurb={SIGNUP_LISTS.agents.purpose}
+        button="Email me when it opens"
+      />
+    </div>
+  )}
 </Base>
