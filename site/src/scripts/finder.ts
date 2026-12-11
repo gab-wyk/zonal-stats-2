@@ -1,7 +1,9 @@
 /** The area finder page. State lives in the URL; DOM is built with textContent only. */
 import { FACTORS, PRESETS, rank, type Factor, type FinderRow, type Weights } from "../lib/finder";
 import { areaUrl } from "../lib/paths";
-import { amenityWord, crimeWord, districtLabel, schoolWord } from "../lib/scale";
+import { amenityWord, bandWord, districtLabel, ratioText, schoolWord } from "../lib/scale";
+
+const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 import { loadRows } from "./rows";
 import { initSaveButtons, saveButton } from "./saved";
 
@@ -48,7 +50,10 @@ export async function initFinder(): Promise<void> {
 
   const readUrl = () => {
     const q = new URLSearchParams(location.search);
-    const preset = PRESETS.find((p) => p.key === q.get("for"));
+    // Only a preset the page offers (a preset whose blurb failed its build-time check is not offered).
+    const preset = PRESETS.find(
+      (p) => p.key === q.get("for") && presetButtons.some((b) => b.dataset.preset === p.key),
+    );
     let want = q.get("in");
     // No place in the link: the place chosen last time, if any.
     if (!want)
@@ -93,13 +98,7 @@ export async function initFinder(): Promise<void> {
     const w = weights();
     const r = region.value;
     const pool = rows.filter((x) =>
-      r === ""
-        ? false
-        : r === "all"
-          ? true
-          : r.startsWith("metro:")
-            ? x.district === r.slice(6)
-            : x.province === r.slice(5),
+      r === "" ? false : r.startsWith("metro:") ? x.district === r.slice(6) : x.province === r.slice(5),
     );
     const presetKey = presetButtons.find((b) => b.getAttribute("aria-pressed") === "true")?.dataset.preset;
     const preset = PRESETS.find((p) => p.key === presetKey);
@@ -148,12 +147,12 @@ export async function initFinder(): Promise<void> {
           el(
             "span",
             undefined,
-            `Violent crime: ${x.violent === null ? "no figure" : crimeWord(x.violent).toLowerCase()}`,
+            `Recorded violent crime: ${x.vband === null || x.vband === undefined ? "no figure" : lc(bandWord(x.vband))}`,
           ),
           el(
             "span",
             undefined,
-            `Recorded break-ins: ${x.property === null ? "no figure" : crimeWord(x.property).toLowerCase()}`,
+            `Home burglary: ${x.burglary === null || x.burglary === undefined ? "no figure" : `${ratioText(x.burglary)} the SA rate`}`,
           ),
           el(
             "span",

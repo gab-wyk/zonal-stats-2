@@ -41,6 +41,8 @@ export interface Meta {
     previous_last_month: string;
   } | null;
   basis: { latest: "annual" | "quarterly"; yoy: "annual" | "quarterly" };
+  /** Stations that opened inside the trend window, and their neighbours, whose trends restart (pipeline). */
+  openings?: { stations: string[]; neighbours: string[] };
   months: string[];
   station_count: number;
   national: {
@@ -114,7 +116,6 @@ export interface LivingMeta {
   };
   climate?: { period: string; source: string; license: string };
   flood?: { return_period: number; source: string; license: string };
-  protests?: { from: string; to: string; near_km: number; median: number | null; source: string };
   commute?: { source: string; license: string };
   clinics?: { near_km: number; source: string; license: string };
 }
@@ -132,14 +133,6 @@ export interface Living {
   air?: { pm25: number; pm25_base: number | null; pct: number | null };
   climate?: { summer_high: number; winter_low: number | null; rain_mm: number | null };
   flood?: { share: number; km2: number | null };
-  protests?: {
-    days: number;
-    days_prev: number | null;
-    violent: number;
-    service: number;
-    places: string[];
-    pct: number | null;
-  };
   commute?: { hub: string | null; min: number; km: number | null };
   clinics?: {
     count: number;
@@ -400,8 +393,6 @@ export interface AreaProps {
   pm25?: number;
   /** Share of land in a 1-in-100-year river flood zone, %; -1 for none. */
   flood?: number;
-  /** Protest days within 5 km in the last 12 months; -1 for none. */
-  protests?: number;
   /** Party that won the ward in the latest local vote (short key, "other" or "none"). */
   party?: string;
   /** Municipality code. */
@@ -446,6 +437,15 @@ export interface TrendFigures {
   to: string;
   label: TrendLabel | null;
   national: number | null;
+  /** The trend starts after a boundary change (a precinct opened, was carved out, or a neighbour opened). */
+  since_change?: { year: string; kind: string; with: string[] };
+}
+
+export interface BoundaryChange {
+  start: number;
+  year: string;
+  kind: "opened" | "carved" | "closed" | "merged" | "neighbour-opened";
+  with: string[];
 }
 
 export interface PeerArea {
@@ -478,6 +478,8 @@ export interface StationAnalysis {
   mix: { key: string; count: number; share: number | null; lq: number | null }[];
   score_rate: number | null;
   findings: { kind: string; text: string }[];
+  /** Where the area's trend restarts after a boundary change (pipeline analysis.boundary_changes). */
+  boundary_change?: BoundaryChange | null;
 }
 
 export interface ModelSummary {

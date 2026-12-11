@@ -2,8 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   betterShare,
   crimeShare,
-  crimeTone,
-  crimeWord,
+  bandLevel,
+  bandTone,
+  bandWord,
+  propertyNote,
+  quintileTone,
+  quintileWord,
+  ratioText,
+  schoolsGate,
+  violentNote,
+  visitorReason,
+  xsaBand,
   displayName,
   districtLabel,
   fifth,
@@ -14,8 +23,14 @@ import {
 
 describe("the one rating scale", () => {
   it("names crime fifths and their tones", () => {
-    expect([5, 25, 50, 70, 95].map(crimeWord)).toEqual(["Very low", "Low", "Average", "High", "Very high"]);
-    expect([5, 45, 95].map(crimeTone)).toEqual(["good", "fair", "poor"]);
+    expect([5, 25, 50, 70, 95].map(quintileWord)).toEqual([
+      "Very low",
+      "Low",
+      "Average",
+      "High",
+      "Very high",
+    ]);
+    expect([5, 45, 95].map(quintileTone)).toEqual(["good", "fair", "poor"]);
     expect([0, 19, 20, 99, 100].map(fifth)).toEqual([0, 0, 1, 4, 4]);
     expect(schoolWord(85)).toBe("Very good");
   });
@@ -69,5 +84,72 @@ describe("display names", () => {
     expect(districtLabel("Johannesburg District")).toBe("City of Johannesburg");
     expect(districtLabel("Kwazulu-Natal: ports of entry: Air")).toBe("Airports, KwaZulu-Natal");
     expect(districtLabel("Ugu District")).toBe("Ugu District");
+  });
+});
+
+describe("crime against the SA rate (2R)", () => {
+  it("bands the x-SA reading at 0.5, 0.8, 1.25 and 2", () => {
+    expect([0.3, 0.5, 0.79, 0.8, 1.24, 1.25, 1.99, 2, 18].map((x) => xsaBand(x))).toEqual([
+      0, 1, 1, 2, 2, 3, 3, 4, 4,
+    ]);
+    expect(bandWord(0)).toBe("Well below the SA rate");
+    expect(bandWord(2)).toBe("About the SA rate");
+    expect([0, 1, 2, 3, 4].map(bandTone)).toEqual(["good", "good", "fair", "poor", "poor"]);
+    expect([0, 2, 4].map(bandLevel)).toEqual([4, 2, 0]);
+  });
+  it("murder guard: never below 'About' when murder is above the SA rate", () => {
+    expect(xsaBand(0.3, true)).toBe(2);
+    expect(xsaBand(0.6, true)).toBe(2);
+    expect(xsaBand(1.6, true)).toBe(3);
+    expect(xsaBand(0.6, false)).toBe(1);
+  });
+  it("writes per-crime notes, the murder line always, never one composite number", () => {
+    const v = violentNote([
+      { key: "murder", label: "murder", ratio: 0.7, count: 25 },
+      { key: "carjacking", label: "carjacking", ratio: 8.3, count: 120 },
+      { key: "rape", label: "rape", ratio: 0.5, count: 30 },
+    ]);
+    expect(v).toBe("Recorded: murder 0,7×, carjacking 8,3× the SA rate");
+    // Sea Point (acceptance A1): one murder is a count, not a ratio.
+    expect(
+      violentNote([
+        { key: "murder", label: "murder", ratio: 0.37, count: 1 },
+        { key: "robbery-aggravating", label: "armed robbery", ratio: 0.9, count: 80 },
+      ]),
+    ).toBe("Recorded: murder 1 case, armed robbery 0,9× the SA rate");
+    expect(
+      propertyNote([
+        { key: "theft-from-motor-vehicle", label: "theft from cars", ratio: 35.2, count: 3000 },
+        { key: "burglary-residential", label: "home burglary", ratio: 1.9, count: 300 },
+      ]),
+    ).toBe("Recorded: home burglary 1,9×, theft from cars 35× the SA rate");
+    expect(ratioText(0.04)).toBe("0,0×");
+    expect(ratioText(18.56)).toBe("19×");
+  });
+});
+
+describe("the visitor rule (published on /about/#visitors)", () => {
+  const base = { nonres: null, ratios: [], lightPct: 10, densityPct: 90 };
+  it("fires for flagged non-residential areas first", () => {
+    expect(visitorReason({ ...base, nonres: "cbd" })).toEqual({ kind: "nonres", nonres: "cbd" });
+  });
+  it("fires for any rated crime at 5x the SA rate or more on 10+ cases", () => {
+    const car = { key: "theft-from-motor-vehicle", label: "theft from cars", ratio: 5, count: 40 };
+    expect(visitorReason({ ...base, ratios: [car] })).toEqual({ kind: "ratio", crime: car });
+    expect(visitorReason({ ...base, ratios: [{ ...car, ratio: 4.99 }] })).toBeNull();
+    expect(visitorReason({ ...base, ratios: [{ ...car, count: 9 }] })).toBeNull();
+  });
+  it("fires for bright, thinly lived-in areas", () => {
+    expect(visitorReason({ ...base, lightPct: 85, densityPct: 40 })).toEqual({ kind: "light" });
+    expect(visitorReason({ ...base, lightPct: 85, densityPct: 70 })).toBeNull();
+  });
+});
+
+describe("the schools gate", () => {
+  it("rates schools only when more than half of the high schools have NSC results", () => {
+    expect(schoolsGate({ high: 18, rated: 3 })).toBe(false); // Sandton
+    expect(schoolsGate({ high: 10, rated: 5 })).toBe(false); // exactly half: not rated
+    expect(schoolsGate({ high: 10, rated: 6 })).toBe(true);
+    expect(schoolsGate({ high: 0, rated: 0 })).toBe(false);
   });
 });

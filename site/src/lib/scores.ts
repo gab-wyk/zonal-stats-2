@@ -15,17 +15,25 @@ import { monthRange, num } from "./format";
 import {
   amenityTone,
   amenityWord,
+  bandTone,
+  bandWord,
   crimeShare,
-  crimeTone,
-  crimeWord,
   lightWord,
   MIN_RATED_SCHOOLS,
+  propertyNote,
   rankable,
+  schoolsGate,
   schoolTone,
   schoolWord,
   statusOf,
+  violentNote,
+  visitorReason,
+  xsaBand,
   type AreaStatus,
+  type Band,
+  type CrimeRatio,
   type Tone,
+  type VisitorReason,
 } from "./scale";
 import { verdict as writeVerdict, type VerdictFacts } from "./verdict";
 import { shortLabel } from "./labels";
@@ -41,6 +49,14 @@ export interface Reading {
   detail: string;
   /** The same reading within the area's own metro or province, e.g. "In Cape Town: lower than in 70% of its 92 areas". */
   local?: string;
+  /** Crime only: the band on the x-SA scale (lib/scale.ts), 0 well below ... 4 well above. */
+  band?: Band;
+  /** Crime only: each crime in the reading against the SA rate. */
+  ratios?: CrimeRatio[];
+  /** Crime only: the per-crime line, "Recorded: murder 0.7×, carjacking 8.3× the SA rate". */
+  note?: string;
+  /** Crime only: the national position, "Worse than 93% of areas". */
+  share?: string;
 }
 
 export interface Scorecard {
@@ -55,6 +71,8 @@ export interface Scorecard {
   schools: Reading | null;
   /** Many visitors, workers or shoppers: per-resident crime rates overstate residents' own risk. */
   visitorCaveat: boolean;
+  /** Why the visitor caveat shows (lib/scale.ts visitorReason), null when it doesn't. */
+  visitor: VisitorReason | null;
   /** One area holding a city centre and many suburbs: one figure for very different streets. */
   mixed: boolean;
 }
@@ -132,6 +150,30 @@ export function rateIndex(s: Station, weights: Record<string, number>): number |
   return total ? sum / total : null;
 }
 
+/** Each crime of a reading against the SA rate, from the smoothed (eb) rate the reading uses. */
+export function crimeRatios(s: Station, weights: Record<string, number>): CrimeRatio[] {
+  const out: CrimeRatio[] = [];
+  for (const key of Object.keys(weights)) {
+    const r = s.analysis?.rates.find((x) => x.key === key);
+    const v = r?.eb ?? r?.rate ?? null;
+    if (v === null || !r?.national) continue;
+    out.push({
+      key,
+      label: shortLabel(key, key).toLowerCase(),
+      ratio: v / r.national,
+      count: s.categories.find((x) => x.key === key)?.count ?? r.count ?? null,
+    });
+  }
+  return out;
+}
+
+/** Is the area's smoothed (eb) murder rate above the national rate? The murder guard (lib/scale.ts xsaBand). */
+export function murderAboveSA(s: Station): boolean {
+  const r = s.analysis?.rates.find((x) => x.key === "murder");
+  const v = r?.eb ?? r?.rate ?? null;
+  return v !== null && Boolean(r?.national) && v > r!.national!;
+}
+
 const statusCache = new Map<string, AreaStatus>();
 /** The area's data status with the contract defaults (lib/scale.ts). */
 export function areaStatus(s: Station): AreaStatus {
@@ -190,24 +232,46 @@ export function getScorecards(): Map<string, Scorecard> {
     const lights = s.lights?.percentile_5km ?? null;
     const rated = st.status === "ok";
 
-    const violent: Reading | null =
-      vp === undefined
-        ? null
-        : {
-            pct: vp,
-            word: crimeWord(vp),
-            tone: crimeTone(vp),
-            detail: `Murder, rape, armed robbery, serious assault and carjacking per resident, with murder weighted most: ${crimeShare(vp).toLowerCase()}.`,
-          };
-    const property: Reading | null =
-      pp === undefined
-        ? null
-        : {
-            pct: pp,
-            word: crimeWord(pp),
-            tone: crimeTone(pp),
-            detail: `Recorded home burglary and theft from cars per resident: ${crimeShare(pp).toLowerCase()}. Many break-ins go unreported where few homes are insured.`,
-          };
+    const vRatios = crimeRatios(s, VIOLENT_WEIGHTS);
+    const pRatios = crimeRatios(s, PROPERTY_WEIGHTS);
+    let violent: Reading | null = null;
+    if (vp !== undefined) {
+      const band = xsaBand(violentRaw.get(id)!, murderAboveSA(s));
+      const note = violentNote(vRatios);
+      violent = {
+        pct: vp,
+        band,
+        word: bandWord(band),
+        tone: bandTone(band),
+        ratios: vRatios,
+        note,
+        share: crimeShare(vp),
+        detail: `Recorded murder, rape, armed robbery, serious assault and carjacking per resident, against the SA rate (murder weighted most). ${note}. Nationally: ${crimeShare(vp).toLowerCase()}.`,
+      };
+    }
+    let property: Reading | null = null;
+    if (pp !== undefined) {
+      const band = xsaBand(propertyRaw.get(id)!);
+      const note = propertyNote(pRatios);
+      property = {
+        pct: pp,
+        band,
+        word: bandWord(band),
+        tone: bandTone(band),
+        ratios: pRatios,
+        note,
+        share: crimeShare(pp),
+        detail: `Recorded home burglary and theft from cars per resident, against the SA rate. ${note}. Nationally: ${crimeShare(pp).toLowerCase()}. Many break-ins go unreported where few homes are insured.`,
+      };
+    }
+    const visitor = rated
+      ? visitorReason({
+          nonres: st.nonres,
+          ratios: [...vRatios, ...pRatios],
+          lightPct: lights,
+          densityPct: s.area?.density_pct ?? null,
+        })
+      : null;
 
     cache.set(id, {
       status: st,
@@ -234,9 +298,8 @@ export function getScorecards(): Map<string, Scorecard> {
             },
       gov: rated || st.status === "no_data" ? govReading(s) : null,
       schools: rated || st.status === "no_data" ? schoolsReading(s) : null,
-      // Not light alone: in townships much of the light is high-mast street lighting, not visitors.
-      visitorCaveat:
-        rated && (st.nonres !== null || ((lights ?? 0) >= 80 && (s.area?.density_pct ?? 100) < 60)),
+      visitorCaveat: visitor !== null,
+      visitor,
       mixed: rated && isMixed(s),
     });
   }
@@ -244,10 +307,20 @@ export function getScorecards(): Map<string, Scorecard> {
   return cache;
 }
 
-/** Schools: rated only on at least three schools that wrote matric, from their national rank. */
+/** Secondary and combined schools, and how many of them have an NSC result (the schools gate, lib/scale.ts). */
+export function schoolCounts(s: Station): { high: number; rated: number } {
+  const sc = s.schools;
+  return { high: (sc?.secondary ?? 0) + (sc?.combined ?? 0), rated: sc?.matric?.schools ?? 0 };
+}
+
+/**
+ * Schools: rated only on at least three schools that wrote matric, and only when they are more than half
+ * of the area's high schools (lib/scale.ts schoolsGate), from their national rank.
+ */
 function schoolsReading(s: Station): Reading | null {
   const m = s.schools?.matric;
   if (!m || m.pct_rank === null || m.pct === null || m.schools < MIN_RATED_SCHOOLS) return null;
+  if (!schoolsGate(schoolCounts(s))) return null;
   return {
     pct: m.pct_rank,
     word: schoolWord(m.pct_rank),
@@ -342,6 +415,9 @@ export function finderRows(): FinderRow[] {
       ok: rankable(st, s.area?.population),
       violent: c.violent?.pct ?? null,
       property: c.property?.pct ?? null,
+      vband: c.violent?.band ?? null,
+      pband: c.property?.band ?? null,
+      burglary: c.property?.ratios?.find((x) => x.key === "burglary-residential")?.ratio ?? null,
       murder: st.status === "ok" ? (murder.get(s.id) ?? null) : null,
       trend: c.direction?.pct ?? null,
       amenities: c.convenience?.pct ?? null,
@@ -366,8 +442,8 @@ export function getScorecard(id: string): Scorecard {
       lively: null,
       gov: null,
       schools: null,
-      // Not light alone: in townships much of the light is high-mast street lighting, not visitors.
       visitorCaveat: false,
+      visitor: null,
       mixed: false,
     }
   );
@@ -397,6 +473,12 @@ export function provinceRateSeries(province: string): (number | null)[] {
 }
 
 /** "Oct 2025–Sep 2026", the window behind "the last 12 months" everywhere on the site. */
+/** "up 6%" / "down 3%", or "about level" when the change rounds to 0% (never "down 0%"). */
+export function changeWord(ch: number): string {
+  const pct = Math.abs(Math.round(ch * 100));
+  return pct === 0 ? "about level" : `${ch > 0 ? "up" : "down"} ${pct}%`;
+}
+
 export function recentWindow(): { now: string; before: string } | null {
   const m = getAnalysis().momentum;
   return m
@@ -404,18 +486,83 @@ export function recentWindow(): { now: string; before: string } | null {
     : null;
 }
 
-function directionReading(s: Station): Reading | null {
+/**
+ * When an area's trend restarts after a precinct opened next door (or it was carved out), what to say:
+ * "A new police station (Cosmo City) took over part of the area in 2022/23", or null.
+ */
+export function trendRestart(s: Station): { year: string; text: string } | null {
+  const b = s.analysis?.boundary_change;
+  if (!b || b.kind === "closed") return null;
+  const names = b.with.map((id) => getIndex().find((r) => r.id === id)?.name ?? id);
+  const who = names.length ? ` (${names.join(", ")})` : "";
+  const text =
+    b.kind === "opened"
+      ? `This police station opened recently, so it has figures only from ${b.year}`
+      : b.kind === "merged"
+        ? `A neighbouring station${who} closed and its area joined this one: figures compare only from ${b.year}`
+        : `A new police station${who} took over part of this area: figures compare only from ${b.year}`;
+  return { year: b.year, text };
+}
+
+/**
+ * The area's ten-year trend in serious crime, unless it runs across a boundary change (then the pipeline
+ * restarts it after the change, and a trend that does not start there is never shown).
+ */
+export function shownTrend(s: Station) {
   const t = s.analysis?.trends.find((x) => x.key === "total");
+  const b = s.analysis?.boundary_change;
+  if (!t) return undefined;
+  if (b && b.kind !== "closed" && t.from < b.year) return undefined;
+  return t;
+}
+
+function directionReading(s: Station): Reading | null {
+  const t = shownTrend(s);
+  const restart = t ? null : trendRestart(s);
   const m = s.analysis?.momentum;
-  if (!t?.label && !m) return null;
+  if (!t?.label && !m) {
+    return restart
+      ? {
+          pct: 50,
+          word: "Too soon to tell",
+          tone: "neutral",
+          detail: `${restart.text}: too few comparable years to test a trend.`,
+        }
+      : null;
+  }
+  if (!t) {
+    // No tested trend (too few comparable years): only the last 12 months, never "from ;".
+    const w0 = recentWindow();
+    const ch = m?.change;
+    const recent0 =
+      ch !== null && ch !== undefined
+        ? `${changeWord(ch)} in ${w0 ? `${w0.now} against ${w0.before}` : "the last 12 months against the 12 before"}`
+        : "";
+    const lead = restart
+      ? `${restart.text}: too few comparable years to test a trend.`
+      : "Too few years of figures to test a trend.";
+    if (m?.notable && ch)
+      return {
+        pct: ch > 0 ? 65 : 35,
+        word: ch > 0 ? "Rising lately" : "Easing lately",
+        tone: ch > 0 ? "poor" : "good",
+        detail: `${lead} Serious crime is ${recent0}, more than normal year-to-year noise.`,
+      };
+    return {
+      pct: 50,
+      word: "Too soon to tell",
+      tone: "neutral",
+      detail: `${lead}${recent0 ? ` Serious crime is ${recent0}, within normal ups and downs.` : ""}`,
+    };
+  }
   const slope = t?.slope_pct ?? null;
   const yr = slope !== null ? `${num(Math.abs(slope), 1)}% a year` : "";
   const w = recentWindow();
   const recent =
     m?.change !== null && m?.change !== undefined
-      ? `${m.change > 0 ? "up" : "down"} ${Math.abs(Math.round(m.change * 100))}% in ${w ? `${w.now} against ${w.before}` : "the last 12 months against the 12 before"}`
+      ? `${changeWord(m.change)} in ${w ? `${w.now} against ${w.before}` : "the last 12 months against the 12 before"}`
       : "";
-  const span = t ? `${t.from} to ${t.to}` : "";
+  const span = `${t.from} to ${t.to}${t.since_change ? ` (from ${t.since_change.year}, after a boundary change)` : ""}`;
   const recentBad = Boolean(m?.notable && (m.change ?? 0) > 0);
   const recentGood = Boolean(m?.notable && (m.change ?? 0) < 0);
   if (t?.label === "falling") {
@@ -500,7 +647,8 @@ export function hubInside(s: Station): boolean {
   );
 }
 
-const STANDOUT_KEYS = [...Object.keys(VIOLENT_WEIGHTS), ...Object.keys(PROPERTY_WEIGHTS)];
+// Home burglary and theft from cars are named in the safety sentence already: the standout is violent.
+const STANDOUT_KEYS = Object.keys(VIOLENT_WEIGHTS);
 
 /** The facts the verdict is written from (lib/verdict.ts). */
 export function verdictFacts(s: Station, c: Scorecard): VerdictFacts {
@@ -533,7 +681,7 @@ export function verdictFacts(s: Station, c: Scorecard): VerdictFacts {
         year: getMeta().latest_year,
       }
     : null;
-  const t = s.analysis?.trends.find((x) => x.key === "total");
+  const t = shownTrend(s);
   const trend =
     t && (t.label === "falling" || t.label === "rising") && t.slope_pct !== null
       ? {
@@ -569,6 +717,7 @@ export function verdictFacts(s: Station, c: Scorecard): VerdictFacts {
             .filter((x) => x.key !== "schools")
             .reduce((a, x) => a + x.in_area + x.near, 0),
           hospitalKm: s.access?.find((a) => a.key === "hospital")?.km ?? null,
+          kinds: amenityKinds(s),
         }
       : null,
     commute:
@@ -580,6 +729,21 @@ export function verdictFacts(s: Station, c: Scorecard): VerdictFacts {
         ? { muni: s.municipality.name, code: audit.code, year: audit.year }
         : null,
   };
+}
+
+const KIND_NAME: Record<string, string> = {
+  food: "food shops",
+  health: "health facilities",
+  pharmacies: "pharmacies",
+  transport: "transport stops",
+  parks: "parks",
+  libraries: "libraries",
+};
+/** The kinds of everyday place mapped in or near an area (never "clinics" when there are none). */
+export function amenityKinds(s: Station): string[] {
+  return (s.amenities?.counts ?? [])
+    .filter((c) => KIND_NAME[c.key] && c.in_area + c.near > 0)
+    .map((c) => KIND_NAME[c.key]!);
 }
 
 /** The verdict for an area: what someone deciding whether to live there should hear first. */

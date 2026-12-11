@@ -5,7 +5,18 @@
 import { getMeta } from "./data";
 import { num } from "./format";
 import type { Scorecard } from "./scores";
-import { crimeShare, fifth, MIN_RATED_RESIDENTS, MIN_RATED_SCHOOLS, type Tone } from "./scale";
+import {
+  bandLevel,
+  fifth,
+  MIN_RATED_RESIDENTS,
+  MIN_RATED_SCHOOLS,
+  NONRES_NOTE,
+  ratioText,
+  schoolsGate,
+  type Tone,
+  type VisitorReason,
+} from "./scale";
+import { schoolCounts } from "./scores";
 import type { Station } from "./types";
 
 export interface Tile {
@@ -13,9 +24,13 @@ export interface Tile {
   label: string;
   word: string;
   tone: Tone | "none";
-  /** 0-4: which fifth of areas, worst to best. Absent for categories and unrated tiles. */
+  /** 0-4: which fifth of areas (crime: which band against the SA rate), worst to best. Absent for categories and unrated tiles. */
   level?: number | undefined;
   note?: string | undefined;
+  /** Secondary lines under the note: for crime, the national percentile and the metro or province position. */
+  lines?: string[] | undefined;
+  /** What the meter says to a screen reader, when not "... fifth of areas". */
+  meter?: string | undefined;
 }
 
 /** What a meter says to a screen reader, the same words on every page. */
@@ -31,6 +46,23 @@ export const TILE_SECTION: Record<Tile["key"], string> = {
   gov: "h-council",
 };
 
+/** Why a schools tile is withheld: most high schools have no public matric result. */
+export const SCHOOLS_GATED_NOTE = (rated: number, high: number) =>
+  `Only ${rated} of ${high} high schools have public matric (NSC) results; independent schools mostly write the IEB, which publishes no school-level results`;
+
+/**
+ * The visitor caveat in words (lib/scale.ts visitorReason), the same on the area page, report, embed and
+ * compare.
+ */
+export function visitorText(name: string, v: VisitorReason): string {
+  const tail = "Crime is counted per resident, so the ratings read higher than the risk to residents.";
+  if (v.kind === "nonres")
+    return `${name} is ${NONRES_NOTE[v.nonres]}: far more people work, shop or travel through it than live in it. ${tail}`;
+  if (v.kind === "ratio")
+    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, a level residents alone rarely produce: visitors, workers and shoppers add to it. ${tail}`;
+  return `${name} is among the brightest fifth of areas at night but not densely lived in: it draws many visitors, workers and shoppers. ${tail}`;
+}
+
 export function glanceTiles(s: Station, card: Scorecard): Tile[] {
   const st = card.status.status;
   const unrated =
@@ -42,11 +74,23 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
   const crime = (key: "violent" | "property", label: string): Tile => {
     const r = card[key];
     return r
-      ? { key, label, word: r.word, tone: r.tone, level: 4 - fifth(r.pct), note: crimeShare(r.pct) }
+      ? {
+          key,
+          label,
+          word: r.word,
+          tone: r.tone,
+          level: bandLevel(r.band ?? 2),
+          note: r.note,
+          lines: [r.share ? `Nationally: ${r.share.toLowerCase()}` : "", r.local ?? ""].filter(Boolean),
+          meter: `${r.word}, recorded crime per resident`,
+        }
       : { key, label, word: unrated.word, tone: "none", note: unrated.note };
   };
   const m = s.schools?.matric ?? null;
   const unplaced = !s.schools && (getMeta().area?.schools?.unplaced_provinces ?? []).includes(s.province);
+  const counts = schoolCounts(s);
+  // Enough matric schools, but most high schools have no public result: withheld, never rated on the few.
+  const gated = Boolean(s.schools && counts.high > 0 && !schoolsGate(counts));
   const schools: Tile = card.schools
     ? {
         key: "schools",
@@ -62,13 +106,15 @@ export function glanceTiles(s: Station, card: Scorecard): Tile[] {
     : {
         key: "schools",
         label: "Schools",
-        word: s.schools ? "Too few to rate" : unplaced ? "Not mapped" : "No schools",
+        word: gated ? "Not rated" : s.schools ? "Too few to rate" : unplaced ? "Not mapped" : "No schools",
         tone: "none",
-        note: s.schools
-          ? `${m?.schools ?? 0} of ${num(s.schools.count)} schools wrote matric; a rating needs ${MIN_RATED_SCHOOLS}`
-          : unplaced
-            ? `The DBE list gives no locations for ${s.province} schools`
-            : undefined,
+        note: gated
+          ? SCHOOLS_GATED_NOTE(counts.rated, counts.high)
+          : s.schools
+            ? `${m?.schools ?? 0} of ${num(s.schools.count)} schools wrote matric; a rating needs ${MIN_RATED_SCHOOLS}`
+            : unplaced
+              ? `The DBE list gives no locations for ${s.province} schools`
+              : undefined,
       };
   const hospital = s.access?.find((a) => a.key === "hospital");
   const audit = s.municipality?.audit.at(-1);
@@ -105,6 +151,8 @@ export interface AreaCard {
   population: number | null;
   verdict: string;
   caveat: boolean;
+  /** The visitor caveat in words (visitorText), when it applies. */
+  caveatText: string | null;
   mixed: boolean;
   tiles: Tile[];
   trend: { word: string; tone: string; detail: string } | null;

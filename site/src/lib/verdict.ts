@@ -4,12 +4,14 @@
  * (with its numbers), then at most two of the area's strongest other facts. Pure; unit-tested.
  */
 import { num } from "./format";
-import { NONRES_NOTE, type Tone } from "./scale";
+import { MIN_CASES_FOR_RATIO, NONRES_NOTE, ratioText, type CrimeRatio, type Tone } from "./scale";
 import type { DataStatus, Nonresidential } from "./types";
 
 interface Word {
   word: string;
   tone: Tone;
+  /** Each crime in the reading against the SA rate (lib/scale.ts); the property sentence names each one. */
+  ratios?: CrimeRatio[] | undefined;
 }
 
 export interface VerdictFacts {
@@ -34,7 +36,7 @@ export interface VerdictFacts {
   /** E.g. "fell about 2,1% a year from 2016/17 to 2025/26" (only for a tested trend). */
   trend?: { text: string; strong: boolean } | null;
   schools?: { rank: number; pass: number; n: number; year: number | string } | null;
-  amenities?: { pct: number; total: number; hospitalKm: number | null } | null;
+  amenities?: { pct: number; total: number; hospitalKm: number | null; kinds?: string[] } | null;
   commute?: { hub: string; text: string; min: number } | null;
   council?: { muni: string; code: string; year: number } | null;
 }
@@ -43,27 +45,37 @@ const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const per = (v: number) => num(v, v < 10 ? 1 : 0);
 
+/** "1.9× the SA rate", or "3 cases" when too few for a rate. */
+function against(c: CrimeRatio): string {
+  return c.count !== null && c.count < MIN_CASES_FOR_RATIO
+    ? `${num(c.count)} ${c.count === 1 ? "case" : "cases"}`
+    : `${ratioText(c.ratio)} the SA rate`;
+}
+
+/**
+ * The safety sentence: violent crime in the x-SA word, then home burglary and theft from cars each on its
+ * own. Never one "break-ins" word: theft from cars can be 35× the SA rate where home burglary is half of it.
+ */
 function safetySentence(f: VerdictFacts): string {
   const v = f.violent;
-  const p = f.property;
   if (!v) return "";
-  const vw = lc(v.word);
-  if (!p) return `Violent crime in ${f.name} is ${vw} for South Africa, per resident.`;
-  const pw = lc(p.word);
-  if (v.tone === "good" && p.tone === "good")
-    return `${f.name} has ${vw} violent crime and ${pw} recorded break-ins for South Africa, per resident.`;
-  if (v.tone === "good")
-    return `Violent crime in ${f.name} is ${vw} for South Africa, but break-ins and theft from cars are ${pw === "average" ? "about average" : pw}.`;
-  if (v.tone === "poor" && p.tone === "good")
-    return `Violent crime in ${f.name} is ${vw} for South Africa, though recorded break-ins are ${pw}.`;
-  if (v.tone === "poor")
-    return `${f.name} has ${vw} violent crime and ${pw === "average" ? "about average" : pw} break-ins for South Africa, per resident.`;
-  return `Violent crime in ${f.name} is about average for South Africa, and break-ins are ${pw === "average" ? "about average too" : pw}.`;
+  const head = `Recorded violent crime in ${f.name} is ${lc(v.word)} per resident`;
+  const r = f.property?.ratios ?? [];
+  const b = r.find((x) => x.key === "burglary-residential");
+  const c = r.find((x) => x.key === "theft-from-motor-vehicle");
+  if (!b && !c) return `${head}.`;
+  const parts = [
+    b && `home burglary is ${against(b)}`,
+    c && `theft from cars ${b ? "" : "is "}${against(c)}`,
+  ].filter(Boolean);
+  return `${head}; ${parts.join(" and ")}.`;
 }
 
 function standoutSentence(f: VerdictFacts): string {
   const s = f.standout;
   if (!s || !s.national) return "";
+  // Already named, with its ratio, in the safety sentence.
+  if (f.property?.ratios?.length && /^(home burglary|theft from cars)$/.test(s.crime)) return "";
   const ratio = s.rate / s.national;
   const cases =
     s.count !== undefined
@@ -109,14 +121,18 @@ function extras(f: VerdictFacts): { text: string; strength: number }[] {
   }
   if (f.amenities) {
     const { pct, total, hospitalKm } = f.amenities;
-    if (pct >= 85)
+    // Only the kinds of place that are actually there: never "clinics" where none are mapped.
+    const kinds = f.amenities.kinds ?? ["shops", "transport stops", "parks"];
+    const what =
+      kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} and ${kinds.at(-1)}` : (kinds[0] ?? "places");
+    if (pct >= 85 && kinds.length)
       out.push({
-        text: `Everyday places are close at hand: ${num(total)} shops, clinics, transport stops and parks are mapped in and around ${f.name}.`,
+        text: `Everyday places are close at hand: ${num(total)} ${what} are mapped in and around ${f.name}.`,
         strength: pct - 55,
       });
     else if (pct < 15)
       out.push({
-        text: `Only ${num(total)} shops, clinics, transport stops and parks are mapped in and around ${f.name}${hospitalKm !== null && hospitalKm >= 15 ? `, and the nearest hospital is ${num(hospitalKm)} km away` : ""}.`,
+        text: `Only ${num(total)} everyday places (${what}) are mapped in and around ${f.name}${hospitalKm !== null && hospitalKm >= 15 ? `, and the nearest hospital is ${num(hospitalKm)} km away` : ""}.`,
         strength: 45 - pct,
       });
   }

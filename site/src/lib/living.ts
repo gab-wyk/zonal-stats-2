@@ -7,7 +7,6 @@ export type KeyNum = { value: string; label: string; dist?: DistKey; v?: number 
 
 const n0 = (v: number) => Math.round(v).toLocaleString("en-ZA");
 const n1 = (v: number) => v.toLocaleString("en-ZA", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-const plural = (k: number, one: string, many: string) => (k === 1 ? one : many);
 
 /** "the City of Cape Town" for a metro, "Western Cape" for a province. */
 export function residentsWhere(r: ResidentFigures): string {
@@ -21,24 +20,6 @@ export function residentsWhere(r: ResidentFigures): string {
 export function validCollection(f: { collection_rate: number | null } | null | undefined): number | null {
   const c = f?.collection_rate;
   return c === null || c === undefined || !Number.isFinite(c) || c < 30 || c > 120 ? null : c;
-}
-
-export function protestLine(name: string, l: Living | null | undefined, meta: AreaMeta | null): string {
-  const p = l?.protests;
-  const pm = meta?.living?.protests;
-  if (!p || !pm) return "";
-  if (p.days === 0) return `No protests near ${name} were reported in the news in the last 12 months.`;
-  const where = p.places.length ? ` (mostly ${p.places.slice(0, 2).join(" and ")})` : "";
-  const trend =
-    p.days_prev === null || p.days_prev === undefined
-      ? ""
-      : p.days > p.days_prev * 1.25 + 1
-        ? `, up from ${n0(p.days_prev)} the year before`
-        : p.days < p.days_prev * 0.8 - 1
-          ? `, down from ${n0(p.days_prev)} the year before`
-          : "";
-  const violent = p.violent ? ` Of those, ${n0(p.violent)} ${plural(p.violent, "was", "were")} violent.` : "";
-  return `The news reported protests on ${n0(p.days)} ${plural(p.days, "day", "days")} within ${pm.near_km} km${where} in the last 12 months${trend}.${violent}`;
 }
 
 export function blueWord(s: number): string {
@@ -58,10 +39,9 @@ export function waterLine(wq: WaterQuality | null | undefined): string {
   return `${wsaShort(wq.wsa)}, which runs the tap water, scored ${n0(wq.blue)}% on the government's Blue Drop audit (${blueWord(wq.blue)}).`;
 }
 
-export function serviceLede(s: Station, meta: AreaMeta | null): string {
+export function serviceLede(s: Station, _meta: AreaMeta | null): string {
   const r = s.municipality?.residents;
   const parts = [
-    protestLine(s.name, s.living, meta),
     waterLine(s.municipality?.water_quality),
     r?.water_cut_48h !== null && r?.water_cut_48h !== undefined
       ? `In ${residentsWhere(r)}, ${n0(r.water_cut_48h)} in 100 households had their water cut for two days or more in a year.`
@@ -72,14 +52,6 @@ export function serviceLede(s: Station, meta: AreaMeta | null): string {
 
 export function serviceNums(s: Station, meta: AreaMeta | null): KeyNum[] {
   const out: KeyNum[] = [];
-  const p = s.living?.protests;
-  if (p && meta?.living?.protests)
-    out.push({
-      value: n0(p.days),
-      label: "Protest days nearby, last 12 months",
-      dist: "protests",
-      v: p.days,
-    });
   const wq = s.municipality?.water_quality;
   if (wq?.blue !== null && wq?.blue !== undefined)
     out.push({

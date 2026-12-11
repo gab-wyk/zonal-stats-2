@@ -10,7 +10,7 @@ interface Props {
   level: number;
   tone?: string;
   /** Read out instead of the default "Second-best fifth of areas". */
-  label?: string;
+  label?: string | undefined;
 }
 const { level, tone = "fair" } = Astro.props;
 const at = Math.max(0, Math.min(4, Math.round(level)));

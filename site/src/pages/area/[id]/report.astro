@@ -10,13 +10,13 @@ import Logo from "../../../components/Logo.astro";
 import { categoryLabel, getIndex, getMeta, getStation } from "../../../lib/data";
 import { monthLabel, monthRange, num } from "../../../lib/format";
 import { shortLabel } from "../../../lib/labels";
-import { provinceRateSeries, verdict } from "../../../lib/scores";
-import { glanceTiles } from "../../../lib/glance";
+import { amenityKinds, provinceRateSeries, verdict } from "../../../lib/scores";
+import { glanceTiles, visitorText } from "../../../lib/glance";
 import { districtLabel } from "../../../lib/scale";
 import { schoolSummary } from "../../../lib/extras";
 import { areaTopics } from "../../../lib/topics";
 import { highlights, place, questions, reportMap, type PlacedFig } from "../../../lib/report";
-import { areaUrl, url } from "../../../lib/paths";
+import { areaUrl } from "../../../lib/paths";
 import "../../../styles/report.css";
 import "../../../styles/report-screen.css";
 
@@ -31,10 +31,27 @@ const t = areaTopics(s);
 const card = t.card;
 const latest = meta.latest_year;
 const partial = meta.partial;
+// "Apr–Sep 2026 vs 2025" when the months match; both windows in full otherwise.
+const partialNow = partial ? monthRange(partial.first_month, partial.last_month) : "";
+const partialPrev = partial ? monthRange(partial.previous_first_month, partial.previous_last_month) : "";
+const partialBefore =
+  partialPrev.replace(/\s*\d{4}$/, "") === partialNow.replace(/\s*\d{4}$/, "")
+    ? (partialPrev.match(/\d{4}$/)?.[0] ?? partialPrev)
+    : partialPrev;
 const pageUrl = new URL(areaUrl(id), Astro.site).href;
 const shortUrl = pageUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
 const issued = new Date(meta.generated_at).toLocaleDateString("en-ZA", { dateStyle: "long" });
 const verdictText = verdict(s, card);
+// Caveats sit beside the verdict, or under the map when there is one, where the sheet has room.
+const notes = [
+  // The verdict already says when an area is a business district; the note would repeat it.
+  card.visitor && !(card.visitor.kind === "nonres" && verdictText.includes("far more people work"))
+    ? visitorText(s.name, card.visitor)
+    : "",
+  card.mixed && !verdictText.includes("streets differ")
+    ? "One set of figures covers a town or city centre and many suburbs: streets differ more than these ratings show."
+    : "",
+].filter(Boolean);
 
 const ownPlaces = s.places
   .filter((p) => (p.how ?? "inside") === "inside")
@@ -72,12 +89,17 @@ const glance: PlacedFig[] = [
 const ratings = [
   ...glanceTiles(s, card).map((x) => ({
     ...x,
-    // The national reading first (the word, colour and meter are national too), then the city's.
-    detail: x.note ?? "",
+    // Crime: the per-crime line against the SA rate, then the national and city positions.
+    detail:
+      x.note && (x.key === "violent" || x.key === "property") && x.lines?.length
+        ? `${x.note}.`
+        : (x.note ?? ""),
     local:
-      x.key === "violent" || x.key === "property" || x.key === "convenience"
-        ? (card[x.key]?.local ?? "")
-        : "",
+      x.key === "violent" || x.key === "property"
+        ? (x.lines ?? []).join(". ")
+        : x.key === "convenience"
+          ? (card[x.key]?.local ?? "")
+          : "",
   })),
   card.direction
     ? {
@@ -148,7 +170,7 @@ const amenities = (meta.area?.amenities?.categories ?? [])
     return { label: c.label, inside: x?.in_area ?? 0, near: x?.near ?? 0 };
   })
   .filter(() => Boolean(s.amenities));
-const { good, watch } = highlights(card, allFigs, 3);
+const { good, watch } = highlights(card, allFigs, 3, amenityKinds(s));
 const asks = questions(watch);
 
 // ---- page two: crime per resident -------------------------------------------------------------
@@ -181,13 +203,15 @@ const crimeRows = [...CRIMES, "total"]
             };
     return {
       key,
-      label: key === "total" ? "All serious crime" : shortLabel(key, categoryLabel(key)),
+      label: key === "total" ? "Serious crime, excl. commercial" : shortLabel(key, categoryLabel(key)),
       count,
       recent,
-      rate: rated ? (r?.eb ?? r?.rate ?? null) : null,
-      national: r?.national ?? null,
+      // The headline total leaves out commercial crime; its rate per resident (on SAPS's full total) would not
+      // match the count beside it, so the total row shows counts only.
+      rate: rated && key !== "total" ? (r?.eb ?? r?.rate ?? null) : null,
+      national: key === "total" ? null : (r?.national ?? null),
       // r.pct: share of areas with a lower rate. Flip so the dot sits right when the area does better.
-      better: rated && r && r.pct !== null ? 100 - r.pct : null,
+      better: rated && key !== "total" && r && r.pct !== null ? 100 - r.pct : null,
     };
   })
   .filter((r) => r.count !== null && status !== "no_data");
@@ -229,8 +253,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
     <a href={areaUrl(id)}>← {s.name}</a>
     <span class="small muted">
       Prints on two A4 pages. To keep a PDF, choose “Save as PDF” in the print dialog. In WhatsApp or
-      Facebook, open this page in your browser first.{" "}
-      <a href={url("agents/")}>Agents: your name and logo on it (coming soon)</a>
+      Facebook, open this page in your browser first.
     </span>
     <button type="button" class="btn primary" id="print">
       Print / Save as PDF
@@ -243,11 +266,6 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
       <header class="rp-head">
         <div class="rp-brand">
           <Logo /> za-stats <span>Area report</span>
-        </div>
-        <div class="rp-agent" data-sample-agent hidden>
-          <b>Example Realty</b> <span>(sample branding)</span>
-          <br />
-          Agent: A. Sample · 000 000 0000 · agent@example.com
         </div>
         <div class="rp-issue">
           Issued {issued} · Crime data to {partial ? monthLabel(partial.last_month) : latest}
@@ -271,18 +289,7 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
       <div class="rp-intro">
         <div>
           <p class="rp-verdict">{verdictText}</p>
-          {card.visitorCaveat && (
-            <p class="rp-note">
-              Many visitors, workers or shoppers: crime per resident overstates the risk to the people who
-              live here.
-            </p>
-          )}
-          {card.mixed && (
-            <p class="rp-note">
-              One set of figures covers a town or city centre and many suburbs: streets differ more than these
-              ratings show.
-            </p>
-          )}
+          {!map && notes.map((n) => <p class="rp-note">{n}</p>)}
           <dl class="rp-glance">
             {glance.slice(0, 6).map((f) => (
               <div>
@@ -296,63 +303,68 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
           </dl>
         </div>
         {map && (
-          <figure class="rp-map">
-            <svg
-              viewBox={`0 0 ${map.w} ${map.h}`}
-              role="img"
-              aria-label={`Map of ${s.name} and the areas around it, shaded by violent crime`}
-            >
-              <defs>
-                <pattern
-                  id="rp-hatch"
-                  width="5"
-                  height="5"
-                  patternUnits="userSpaceOnUse"
-                  patternTransform="rotate(45)"
-                >
-                  <line x1="0" y1="0" x2="0" y2="5" class="hatch" />
-                </pattern>
-              </defs>
-              <rect width={map.w} height={map.h} class="sea" />
-              {map.shapes.map((sh) => (
-                <path d={sh.d} class:list={["shape", `tone-${sh.tone}`, { self: sh.self }]} />
-              ))}
-              {/* "More" is hatched as well as tinted, so it reads in a black-and-white print. */}
-              {map.shapes
-                .filter((sh) => sh.tone === "poor")
-                .map((sh) => (
-                  <path d={sh.d} class="shape-hatch" />
+          <div class="rp-side">
+            <figure class="rp-map">
+              <svg
+                viewBox={`0 0 ${map.w} ${map.h}`}
+                role="img"
+                aria-label={`Map of ${s.name} and the areas around it, shaded by violent crime`}
+              >
+                <defs>
+                  <pattern
+                    id="rp-hatch"
+                    width="5"
+                    height="5"
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(45)"
+                  >
+                    <line x1="0" y1="0" x2="0" y2="5" class="hatch" />
+                  </pattern>
+                </defs>
+                <rect width={map.w} height={map.h} class="sea" />
+                {map.shapes.map((sh) => (
+                  <path d={sh.d} class:list={["shape", `tone-${sh.tone}`, { self: sh.self }]} />
                 ))}
-              {map.shapes
-                .filter((sh) => sh.label)
-                .map((sh) => (
-                  <text x={sh.label!.x} y={sh.label!.y} class:list={["lbl", { self: sh.self }]}>
-                    {sh.label!.name}
+                {/* "More" is hatched as well as tinted, so it reads in a black-and-white print. */}
+                {map.shapes
+                  .filter((sh) => sh.tone === "poor")
+                  .map((sh) => (
+                    <path d={sh.d} class="shape-hatch" />
+                  ))}
+                {map.shapes
+                  .filter((sh) => sh.label)
+                  .map((sh) => (
+                    <text x={sh.label!.x} y={sh.label!.y} class:list={["lbl", { self: sh.self }]}>
+                      {sh.label!.name}
+                    </text>
+                  ))}
+                <g transform={`translate(10 ${map.h - 12})`} class="bar">
+                  <rect width={map.bar.px} height="3" />
+                  <text x={map.bar.px + 5} y="4">
+                    {num(map.bar.km)} km
                   </text>
-                ))}
-              <g transform={`translate(10 ${map.h - 12})`} class="bar">
-                <rect width={map.bar.px} height="3" />
-                <text x={map.bar.px + 5} y="4">
-                  {num(map.bar.km)} km
-                </text>
-              </g>
-            </svg>
-            <figcaption>
-              <span>
-                <i class="sw tone-good" />
-                Less violent crime
-              </span>
-              <span>
-                <i class="sw tone-fair" />
-                Average
-              </span>
-              <span>
-                <i class="sw tone-poor" />
-                More
-              </span>
-              <span class="muted">than most of South Africa, per resident</span>
-            </figcaption>
-          </figure>
+                </g>
+              </svg>
+              <figcaption>
+                <span>
+                  <i class="sw tone-good" />
+                  Below
+                </span>
+                <span>
+                  <i class="sw tone-fair" />
+                  About
+                </span>
+                <span>
+                  <i class="sw tone-poor" />
+                  Above
+                </span>
+                <span class="muted">the SA rate of recorded violent crime per resident</span>
+              </figcaption>
+            </figure>
+            {notes.map((n) => (
+              <p class="rp-note">{n}</p>
+            ))}
+          </div>
         )}
       </div>
 
@@ -360,8 +372,8 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
         <h2 id="h-ratings">
           Ratings{" "}
           <span>
-            Against all of South Africa's rated areas, as on the area page; crime is per resident. The city or
-            province figure follows.
+            As on the area page. Crime: recorded per resident against the SA rate, then national and local
+            position.
           </span>
         </h2>
         <ul>
@@ -465,7 +477,9 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                   <th>Crime</th>
                   <th class="r">Cases {latest}</th>
                   {partial && (
-                    <th class="r">{monthRange(partial.first_month, partial.last_month)}, change</th>
+                    <th class="r">
+                      {partialNow} vs {partialBefore}
+                    </th>
                   )}
                   <th class="r">Per 100 000 residents</th>
                   <th class="r">SA per 100 000</th>
@@ -539,8 +553,9 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
                   </span>
                 )}
                 <span class="muted">
-                  Serious crime {perRes ? "per 100 000 residents" : "cases"} a year, {yrs[0]} to {yrs.at(-1)}
-                  {perRes ? "; Census 2022 residents for every year" : ""}
+                  Serious crime excl. commercial, {perRes ? "per 100 000 residents" : "cases"} a year,{" "}
+                  {yrs[0]} to {yrs.at(-1)}
+                  {perRes ? "; Census 2022 residents" : ""}
                 </span>
               </figcaption>
             </figure>
@@ -552,12 +567,18 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
         </p>
         {alts.length > 0 && (
           <p class="rp-alts">
-            <b>Nearby or similar, with less crime:</b>{" "}
+            <b>Nearby or similar, with less crime (against the SA rate):</b>{" "}
             {alts.map((x, i) => (
               <span>
                 {x.row!.name}{" "}
                 <span class="muted">
-                  (violent {x.c!.violent!.word.toLowerCase()}, burglary {x.c!.property!.word.toLowerCase()})
+                  (violent {x.c!.violent!.word.replace(/ the SA rate$/, "").toLowerCase()};{" "}
+                  {x
+                    .c!.property!.note?.replace(/^Recorded: /, "")
+                    .replace("home burglary", "burglary")
+                    .replace("theft from cars", "car theft")
+                    .replace(/ the SA rate$/, "")}
+                  )
                 </span>
                 {i < alts.length - 1 ? "; " : ""}
               </span>
@@ -620,9 +641,8 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
           <b>Sources.</b> SAPS crime statistics per Census 2022 resident (Stats SA, own processing); ©
           OpenStreetMap contributors (ODbL); MindEarth SUPR-NTL night lights; Department of Basic Education;
           DWS Blue Drop; Auditor-General and Municipal Money (National Treasury); IEC; Department of Health;
-          GDELT (protests); SatPM2.5 (CC BY 4.0); JRC flood hazard maps (Copernicus); CHELSA climate; OSRM;
-          Speedtest® by Ookla® open data (CC BY-NC-SA 4.0, non-commercial). Area outlines: Stats SA police
-          districts. Full list and methods at {shortUrl}.
+          SatPM2.5 (CC BY 4.0); JRC flood hazard maps (Copernicus); CHELSA climate; OSRM. Area outlines: Stats
+          SA police districts. Full list and methods at {shortUrl}.
         </p>
         <p>
           Compared with South Africa's {num(meta.station_count)} police-precinct areas; figures describe the
@@ -642,7 +662,4 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 
   fitReport(document.querySelector<HTMLElement>(".rp"));
   document.getElementById("print")?.addEventListener("click", () => window.print());
-  // ?sample=agent shows how an agent's branding would sit on the report (a made-up agency).
-  if (new URLSearchParams(location.search).get("sample") === "agent")
-    for (const el of document.querySelectorAll<HTMLElement>("[data-sample-agent]")) el.hidden = false;
 </script>

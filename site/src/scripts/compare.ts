@@ -214,10 +214,11 @@ export async function initCompare(): Promise<void> {
       }
       tbody.append(tr);
     };
-    const rating = (word: string, tone: string, note?: string) => {
+    const rating = (word: string, tone: string, note?: string, lines: string[] = []) => {
       const span = el("span");
       span.append(el("b", `tone-${tone}`, word));
       if (note) span.append(el("div", "small muted", note));
+      for (const l of lines) span.append(el("div", "small muted", l));
       return span;
     };
 
@@ -238,7 +239,7 @@ export async function initCompare(): Promise<void> {
     for (const [i, t0] of (cards[0]?.tiles ?? []).entries()) {
       addRow(t0.label, (c) => {
         const t = c.tiles[i]!;
-        return rating(t.word, t.tone, t.note);
+        return rating(t.word, t.tone, t.note, t.lines ?? []);
       });
     }
     addRow("Crime trend", (c) =>
@@ -246,7 +247,9 @@ export async function initCompare(): Promise<void> {
     );
     if (cards.some((c) => c.caveat))
       addRow("Visitors", (c) =>
-        c.caveat ? el("span", "small", "Many visitors or commuters: per-resident crime reads high") : "–",
+        c.caveat
+          ? el("span", "small", c.caveatText ?? "Many visitors or commuters: per-resident crime reads high")
+          : "–",
       );
     section(`Crime per 100 000 residents, ${cfg.latest} (smoothed where numbers are small)`);
     for (const [i, r0] of (cards[0]?.rates ?? []).entries()) {

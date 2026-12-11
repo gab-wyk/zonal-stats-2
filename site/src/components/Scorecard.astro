@@ -22,14 +22,20 @@ const tiles = glanceTiles(station, card);
     <li class:list={["score", `tone-${x.tone}`]}>
       <div class="score-label">{x.label}</div>
       <div class="score-word">{x.word}</div>
-      {x.level !== undefined && <Meter level={x.level} tone={x.tone === "none" ? "neutral" : x.tone} />}
+      {x.level !== undefined && (
+        <Meter level={x.level} tone={x.tone === "none" ? "neutral" : x.tone} label={x.meter} />
+      )}
       {x.level !== undefined && i === tiles.findIndex((y) => y.level !== undefined) && (
         <div class="score-scale" aria-hidden="true">
           <span>Worse</span>
           <span>Better</span>
         </div>
       )}
-      {!compact && x.note && <p class="score-detail">{x.note}</p>}
+      {/* Crime always carries its per-crime line (murder first), even compact in the embed. */}
+      {(!compact || x.key === "violent" || x.key === "property") && x.note && (
+        <p class="score-detail">{x.note}</p>
+      )}
+      {!compact && (x.lines ?? []).map((l) => <p class="score-detail muted">{l}</p>)}
     </li>
   ))}
 </ul>

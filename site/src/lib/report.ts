@@ -57,16 +57,9 @@ export interface Point {
 }
 
 const RATING_TEXT: Partial<Record<keyof Scorecard, { label: string; good: string; poor: string }>> = {
-  violent: {
-    label: "Violent crime",
-    good: "Murder, rape, armed robbery and serious assault are less common per resident than in most areas.",
-    poor: "Murder, rape, armed robbery and serious assault are more common per resident than in most areas.",
-  },
-  property: {
-    label: "Break-ins and car crime",
-    good: "Recorded home burglary and theft from cars are low for South Africa (some go unreported).",
-    poor: "Home burglary and theft from cars are higher than in most areas.",
-  },
+  // Crime: the text is the reading's own per-crime line (lib/scale.ts violentNote, propertyNote).
+  violent: { label: "Violent crime", good: "", poor: "" },
+  property: { label: "Break-ins and car crime", good: "", poor: "" },
   direction: {
     label: "Crime trend",
     good: "Recorded crime is falling.",
@@ -77,11 +70,8 @@ const RATING_TEXT: Partial<Record<keyof Scorecard, { label: string; good: string
     good: "Matric results at the area's schools are better than in most areas.",
     poor: "Matric results at the area's schools are weaker than in most areas.",
   },
-  convenience: {
-    label: "Shops and services",
-    good: "Clinics, shops and transport stops are close at hand.",
-    poor: "Few clinics, shops or transport stops in and around the area.",
-  },
+  // Shops and services: the text names only the kinds of place that are there (see highlights).
+  convenience: { label: "Shops and services", good: "", poor: "" },
   gov: {
     label: "Council",
     good: "The municipality's books are in order.",
@@ -93,7 +83,32 @@ const RATING_TEXT: Partial<Record<keyof Scorecard, { label: string; good: string
  * Strengths and watch-outs: the scorecard readings and key figures furthest from the middle of
  * the national spread. At most `n` of each, strongest first.
  */
-export function highlights(card: Scorecard, figs: PlacedFig[], n = 4): { good: Point[]; watch: Point[] } {
+const lcFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const listed = (xs: string[]) =>
+  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
+
+/**
+ * The convenience line in words, from what is mapped: never "clinics close at hand" where none are.
+ * `kinds` are the kinds of place with at least one in or near the area (lib/scores.ts amenityKinds).
+ */
+export function convenienceText(tone: "good" | "poor", kinds: string[]): string {
+  if (tone === "good")
+    return kinds.length
+      ? `${listed(kinds.map((k, i) => (i ? k : k.charAt(0).toUpperCase() + k.slice(1))))} are mapped close by.`
+      : "";
+  const all = ["food shops", "health facilities", "transport stops"];
+  const few = all.filter((k) => !kinds.includes(k));
+  return few.length
+    ? `No ${listed(few)} mapped in or near the area, and few other everyday places.`
+    : "Few everyday places mapped in and around the area.";
+}
+
+export function highlights(
+  card: Scorecard,
+  figs: PlacedFig[],
+  n = 4,
+  kinds: string[] = [],
+): { good: Point[]; watch: Point[] } {
   const cands: (Point & { tone: "good" | "poor"; strength: number })[] = [];
   for (const [key, t] of Object.entries(RATING_TEXT)) {
     const r = card[key as "violent"];
@@ -103,10 +118,21 @@ export function highlights(card: Scorecard, figs: PlacedFig[], n = 4): { good: P
     const crime = key === "violent" || key === "property" || key === "direction";
     // Council and trend are categories: they count, but never outrank a far-from-middle percentile.
     const goodness = crime ? 100 - r.pct : r.pct;
+    const text =
+      key === "violent" || key === "property"
+        ? r.note
+          ? `${r.note}.`
+          : ""
+        : key === "convenience"
+          ? convenienceText(r.tone, kinds)
+          : r.tone === "good"
+            ? t.good
+            : t.poor;
+    if (!text) continue;
     cands.push({
       key,
-      head: `${t.label}: ${r.word.toLowerCase()}.`,
-      text: r.tone === "good" ? t.good : t.poor,
+      head: `${t.label}: ${lcFirst(r.word)}.`,
+      text,
       tone: r.tone,
       // Ratings outrank single figures at the same distance from the middle.
       strength: Math.abs(goodness - 50) + 8,
@@ -150,7 +176,6 @@ const QUESTIONS: Record<string, string> = {
   internet: "Check which fibre or LTE networks reach the exact address; speeds vary street by street.",
   hospital: "Note the nearest hospital and emergency service, and how long they take to reach.",
   clinic: "Find the nearest public clinic and its hours.",
-  protests: "Ask about service-delivery protests and road closures on routes you will use.",
   blue: "Ask neighbours how often the tap water is cut or not safe to drink; budget for a filter or tank if needed.",
   "water-cuts": "Ask neighbours how often the water goes off, and for how long; consider a tank.",
   flood: "Ask whether the home or street has flooded, and check the municipality's flood lines.",

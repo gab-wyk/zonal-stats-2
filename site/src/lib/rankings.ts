@@ -1,8 +1,9 @@
 /** Ranked lists of areas per metro and province, from the scorecard. Build-time only. */
 import { num, slug } from "./format";
 import { rankable } from "./scale";
-import { allStations, finderRows, getScorecards, type Scorecard } from "./scores";
-import { METROS, MIN_RESIDENTS, PRESETS, rank } from "./finder";
+import { allStations, finderRows, getScorecards, shownTrend, type Scorecard } from "./scores";
+import { METROS, MIN_RESIDENTS, rank } from "./finder";
+import { shownPresets } from "./presets";
 
 export { METROS, MIN_RESIDENTS };
 import type { Station } from "./types";
@@ -32,6 +33,8 @@ export function groups(): Group[] {
 }
 
 const lowerThan = (pct: number) => `Better than ${Math.max(1, Math.min(99, 100 - pct))}% of SA areas`;
+const xsa = (c: Scorecard, key: "violent" | "property") =>
+  `${c[key]!.word}; ${lowerThan(c[key]!.pct).toLowerCase()}`;
 
 export interface Ranked {
   s: Station;
@@ -71,30 +74,34 @@ export function rankLists(ids: string[], n = 10): RankList[] {
       .sort((a, b) => sort(a) - sort(b))
       .slice(0, n)
       .map((x) => ({ ...x, value: value(x) }));
-  const trend = (s: Station) => s.analysis?.trends.find((t) => t.key === "total");
+  // Areas whose boundaries changed, or next to a station that opened inside the trend window, are left out of
+  // the trend lists: a fall there can be territory handed to the new station.
+  const trend = (s: Station) => (s.analysis?.boundary_change ? undefined : shownTrend(s));
 
   const rowsById = new Map(finderRows().map((r) => [r.id, r]));
   const poolRows = pool.map((x) => rowsById.get(x.s.id)!).filter(Boolean);
-  const persona = PRESETS.filter((p) => p.key !== "safety").map((p) => ({
-    key: p.key,
-    title: `Best for ${p.label.toLowerCase()}`,
-    blurb: `${p.blurb} Ranked by the area finder's ${p.label.toLowerCase()} preset.`,
-    rows: rank(poolRows, p.weights, MIN_RESIDENTS, p.floors)
-      .slice(0, n)
-      .map((x) => ({ s: stations.get(x.r.id)!, c: cards.get(x.r.id)!, value: `${x.m}% match` })),
-  }));
+  const persona = shownPresets()
+    .filter((p) => p.key !== "safety")
+    .map((p) => ({
+      key: p.key,
+      title: `Best for ${p.label.toLowerCase()}`,
+      blurb: `${p.blurb} Ranked by the area finder's ${p.label.toLowerCase()} preset.`,
+      rows: rank(poolRows, p.weights, MIN_RESIDENTS, p.floors)
+        .slice(0, n)
+        .map((x) => ({ s: stations.get(x.r.id)!, c: cards.get(x.r.id)!, value: `${x.m}% match` })),
+    }));
 
   return [
     ...persona,
     {
       key: "violent",
-      title: "Lowest violent crime",
+      title: "Lowest recorded violent crime",
       blurb:
-        "Murder, rape, armed robbery, serious assault and carjacking per resident, murder weighted most.",
+        "Recorded murder, rape, armed robbery, serious assault and carjacking per resident, murder weighted most. Recorded crime is lowest where little is reported, often quiet rural places: read it with the area's own page.",
       rows: take(
         (x) => x.c.violent !== null,
         (x) => x.c.violent!.pct,
-        (x) => lowerThan(x.c.violent!.pct),
+        (x) => xsa(x.c, "violent"),
       ),
     },
     {
@@ -105,14 +112,14 @@ export function rankLists(ids: string[], n = 10): RankList[] {
       rows: take(
         (x) => x.c.property !== null,
         (x) => x.c.property!.pct,
-        (x) => lowerThan(x.c.property!.pct),
+        (x) => xsa(x.c, "property"),
       ),
     },
     {
       key: "improving",
       title: "Clearest fall in recorded crime",
       blurb: "Clearest ten-year fall in recorded serious crime (a tested trend, not one good year).",
-      note: "A fall can also come from a new police station taking over part of the area.",
+      note: "Areas next to a police station that opened in the last ten years are left out: a fall there can be territory handed to the new station.",
       rows: take(
         (x) => trend(x.s)?.label === "falling",
         (x) => trend(x.s)?.slope_pct ?? 0,

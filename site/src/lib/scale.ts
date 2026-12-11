@@ -3,6 +3,7 @@
  * Pure: shared by the build (scores, report, rankings, compare cards) and the browser (search,
  * finder, compare). Change a threshold here and every surface follows. Unit-tested.
  */
+import { num } from "./format";
 import type { DataStatus, Nonresidential, Station } from "./types";
 
 export type Tone = "good" | "fair" | "poor" | "neutral";
@@ -18,10 +19,146 @@ export const MIN_RATED_SCHOOLS = 3;
 export const fifth = (pct: number) => Math.min(4, Math.max(0, Math.floor(pct / 20)));
 const clamp = (x: number) => Math.max(1, Math.min(99, Math.round(x)));
 
-/** Crime percentile (share of areas with less crime: higher is worse) in words. */
-export const crimeWord = (p: number) =>
+/**
+ * The old crime words, from the national fifth an area falls in. No longer shown: they put 40% of areas
+ * in red by construction, whatever crime does. Kept only so tests can prove the ×SA words below never
+ * move an area from one side of the scale to the other.
+ */
+export const quintileWord = (p: number) =>
   p < 20 ? "Very low" : p < 40 ? "Low" : p < 60 ? "Average" : p < 80 ? "High" : "Very high";
-export const crimeTone = (p: number): Tone => (p < 40 ? "good" : p < 60 ? "fair" : "poor");
+export const quintileTone = (p: number): Tone => (p < 40 ? "good" : p < 60 ? "fair" : "poor");
+
+// ---- crime against the SA rate -----------------------------------------------------------------
+//
+// The crime words compare an area's recorded rate per resident with South Africa's, crime by crime.
+// The reading behind the word is the harm-weighted mean of (area rate / SA rate) over the crimes in it
+// (lib/scores.ts rateIndex): 1.0 is the SA rate. That mean is never shown as a number, because one crime
+// can dominate it (Sea Point: theft from cars 35x, home burglary 1.9x). Only per-crime ratios are shown.
+
+/** Band edges on the x-SA scale: under 0.5, 0.5-0.8, 0.8-1.25, 1.25-2, 2 and over. */
+export const XSA_EDGES = [0.5, 0.8, 1.25, 2] as const;
+export const XSA_WORDS = [
+  "Well below the SA rate",
+  "Below the SA rate",
+  "About the SA rate",
+  "Above the SA rate",
+  "Well above the SA rate",
+] as const;
+/** Band 0-4 (well below ... well above). 2 is "About the SA rate". */
+export type Band = 0 | 1 | 2 | 3 | 4;
+
+/**
+ * The band for a x-SA reading. The murder guard: when the area's smoothed (eb) murder rate is above the
+ * national rate, violent crime never reads below "About the SA rate", whatever the other crimes do.
+ */
+export function xsaBand(index: number, murderAboveSA = false): Band {
+  let b = XSA_EDGES.findIndex((e) => index < e);
+  if (b === -1) b = 4;
+  if (murderAboveSA && b < 2) b = 2;
+  return b as Band;
+}
+export const bandWord = (b: Band | number): string => XSA_WORDS[Math.max(0, Math.min(4, b))]!;
+export const bandTone = (b: Band | number): Tone => (b <= 1 ? "good" : b === 2 ? "fair" : "poor");
+/** Meter level, 0-4, further right is better: well below the SA rate fills all five. */
+export const bandLevel = (b: Band | number): number => 4 - Math.max(0, Math.min(4, b));
+
+/** "1,9×", "35×": one crime's rate per resident over the SA rate (decimal comma, like every number on the site). */
+export function ratioText(r: number): string {
+  return r >= 10 ? `${num(r)}×` : `${num(r, 1)}×`;
+}
+
+export interface CrimeRatio {
+  key: string;
+  /** "murder", "theft from cars": lower case, to sit in a sentence. */
+  label: string;
+  /** Smoothed rate per resident over the national rate. */
+  ratio: number;
+  /** Cases recorded in the latest year. */
+  count: number | null;
+}
+
+/** Below this many cases a crime's ratio is noise: the line gives the count instead. */
+export const MIN_CASES_FOR_RATIO = 10;
+
+const few = (c: CrimeRatio) => c.count !== null && c.count < MIN_CASES_FOR_RATIO;
+const one = (c: CrimeRatio) =>
+  few(c) ? `${c.label} ${c.count} ${c.count === 1 ? "case" : "cases"}` : `${c.label} ${ratioText(c.ratio)}`;
+/** "Recorded: a, b the SA rate"; "the SA rate" only follows a ratio. */
+function note(list: CrimeRatio[]): string {
+  if (!list.length) return "";
+  return `Recorded: ${list.map(one).join(", ")}${few(list.at(-1)!) ? "" : " the SA rate"}`;
+}
+
+/**
+ * The tile note for violent crime: the murder line always, then the crime that drives the reading most
+ * (the largest ratio among the others): "Recorded: murder 0.7×, carjacking 8.3× the SA rate".
+ */
+export function violentNote(ratios: CrimeRatio[]): string {
+  const murder = ratios.find((r) => r.key === "murder");
+  const driver = ratios
+    .filter((r) => r.key !== "murder" && (r.count === null || r.count >= MIN_CASES_FOR_RATIO))
+    .sort((a, b) => b.ratio - a.ratio)[0];
+  return note([murder, driver].filter((x): x is CrimeRatio => Boolean(x)));
+}
+
+/** The tile note for break-ins: each crime on its own, "Recorded: home burglary 1.9×, theft from cars 35× the SA rate". */
+export function propertyNote(ratios: CrimeRatio[]): string {
+  const order = ["burglary-residential", "theft-from-motor-vehicle"];
+  return note(order.map((k) => ratios.find((r) => r.key === k)).filter((x): x is CrimeRatio => Boolean(x)));
+}
+
+// ---- the visitor caveat -----------------------------------------------------------------------
+
+/** Any rated crime at this many times the SA rate per resident or more triggers the visitor caveat. */
+export const VISITOR_RATIO = 5;
+
+export interface VisitorFacts {
+  nonres: Nonresidential | null;
+  /** The seven rated crimes' ratios to the SA rate (violent and break-ins). */
+  ratios: CrimeRatio[];
+  /** Night light percentile within 5 km, 0-100. */
+  lightPct: number | null;
+  /** Residential density percentile, 0-100. */
+  densityPct: number | null;
+}
+
+export type VisitorReason =
+  { kind: "nonres"; nonres: Nonresidential } | { kind: "ratio"; crime: CrimeRatio } | { kind: "light" };
+
+/**
+ * The visitor caveat, mechanically. An area's crime per resident overstates residents' own risk when far
+ * more people pass through than live there. The caveat shows when any of these holds, checked in order:
+ * 1. the area is a business district, harbour, airport or busy commercial area (pipeline flags.py);
+ * 2. any one of the seven rated crimes is recorded at 5× the SA rate per resident or more (with at least
+ *    10 cases), which residents alone rarely produce;
+ * 3. it is in the brightest fifth of areas at night but below the 60th percentile for residential density.
+ * Published on the about page. Pure; unit-tested.
+ */
+export function visitorReason(f: VisitorFacts): VisitorReason | null {
+  if (f.nonres) return { kind: "nonres", nonres: f.nonres };
+  const top = f.ratios
+    .filter((r) => r.ratio >= VISITOR_RATIO && (r.count === null || r.count >= MIN_CASES_FOR_RATIO))
+    .sort((a, b) => b.ratio - a.ratio)[0];
+  if (top) return { kind: "ratio", crime: top };
+  if ((f.lightPct ?? 0) >= 80 && (f.densityPct ?? 100) < 60) return { kind: "light" };
+  return null;
+}
+
+// ---- schools ----------------------------------------------------------------------------------
+
+export interface SchoolCounts {
+  /** Secondary and combined schools: those that could write matric. */
+  high: number;
+  /** Of those, how many have a published NSC result. */
+  rated: number;
+}
+
+/**
+ * The schools gate: an area's schools are rated only when more than half of its high schools have a
+ * published NSC (DBE) result. Independent schools mostly write the IEB, which publishes no school-level
+ * results, so an area where most high schools are independent would be rated on a few public schools.
+ */
+export const schoolsGate = (c: SchoolCounts): boolean => c.high > 0 && c.rated * 2 > c.high;
 
 /**
  * Where a crime percentile sits, in the same words as every other reading: a bad result reads
