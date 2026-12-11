@@ -18,7 +18,7 @@ import { areaTopics } from "../../../lib/topics";
 import { healthOutside, highlights, place, questions, reportMap, type PlacedFig } from "../../../lib/report";
 import { areaUrl } from "../../../lib/paths";
 import AgentPanel from "../../../components/AgentPanel.astro";
-import { whatsappHref } from "../../../lib/agent";
+import { AGENT_LABEL, whatsappHref, ZA_LINE } from "../../../lib/agent";
 import { branding } from "../../../lib/branding";
 import "../../../styles/report.css";
 import "../../../styles/report-screen.css";
@@ -455,9 +455,11 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 
       {branded && (
         <p class="rp-agent-line" data-agent-line hidden>
-          <span data-agent-text />{" "}
-          <span class="muted">
-            {shortUrl} · Issued {issued}
+          <span class="rp-agent-box">
+            <span class="rp-agent-label">{AGENT_LABEL}:</span> <span class="rp-agent-who" data-agent-text />
+          </span>
+          <span class="rp-agent-za">
+            {ZA_LINE} {shortUrl} · Issued {issued}
           </span>
         </p>
       )}
@@ -670,9 +672,11 @@ const bands = (v: number | null) => (v === null ? null : v >= 60 ? "good" : v <=
 
       {branded && (
         <p class="rp-agent-line" data-agent-line hidden>
-          <span data-agent-text />{" "}
-          <span class="muted">
-            {shortUrl} · Issued {issued}
+          <span class="rp-agent-box">
+            <span class="rp-agent-label">{AGENT_LABEL}:</span> <span class="rp-agent-who" data-agent-text />
+          </span>
+          <span class="rp-agent-za">
+            {ZA_LINE} {shortUrl} · Issued {issued}
           </span>
         </p>
       )}

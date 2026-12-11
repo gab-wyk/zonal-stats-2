@@ -39,7 +39,7 @@ export function areaFaq(
     const bits: string[] = [];
     if (c.violent)
       bits.push(
-        `Recorded violent crime (murder, rape, serious assault, armed robbery and carjacking) per resident is ${c.violent.word.charAt(0).toLowerCase()}${c.violent.word.slice(1)}. ${c.violent.note}. Per resident, ${crimeShare(c.violent.pct, "the country's rated areas").toLowerCase()}.`,
+        `Recorded violent crime (murder, rape, serious assault, armed robbery and carjacking) per resident is ${c.violent.word.charAt(0).toLowerCase()}${c.violent.word.slice(1).replace(/, but (.+) ([\d\s,]+×)$/, ", but $1 is $2 the SA rate")}. ${c.violent.note}. Per resident, ${crimeShare(c.violent.pct, "the country's rated areas").toLowerCase()}.`,
       );
     if (c.property)
       bits.push(

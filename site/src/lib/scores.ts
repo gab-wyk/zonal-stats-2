@@ -16,8 +16,12 @@ import {
   amenityTone,
   amenityWord,
   bandTone,
+  aboutHeadline,
   bandWord,
   consistentBand,
+  headlineWord,
+  propertyShown,
+  violentShown,
   crimeShare,
   lightWord,
   MIN_RATED_SCHOOLS,
@@ -60,6 +64,10 @@ export interface Reading {
   note?: string;
   /** Crime only: the national position, "Worse than 93% of areas". */
   share?: string;
+  /** Crime only: the band's own word, "About the SA rate", before any headline figure. */
+  bandWord?: string;
+  /** Crime only: the figure an "About" reading leads with (lib/scale.ts aboutHeadline), in `word` too. */
+  headline?: CrimeRatio | null;
 }
 
 export interface Scorecard {
@@ -243,10 +251,13 @@ export function getScorecards(): Map<string, Scorecard> {
     if (vp !== undefined) {
       const band = consistentBand(xsaBand(violentRaw.get(id)!, murderAboveSA(s)), vRatios, "violent");
       const note = violentNote(vRatios);
+      const headline = aboutHeadline(band, violentShown(vRatios));
       violent = {
         pct: vp,
         band,
-        word: bandWord(band),
+        word: headlineWord(bandWord(band), headline),
+        bandWord: bandWord(band),
+        headline,
         tone: bandTone(band),
         ratios: vRatios,
         note,
@@ -258,10 +269,13 @@ export function getScorecards(): Map<string, Scorecard> {
     if (pp !== undefined) {
       const band = consistentBand(xsaBand(propertyRaw.get(id)!), pRatios, "property");
       const note = propertyNote(pRatios);
+      const headline = aboutHeadline(band, propertyShown(pRatios));
       property = {
         pct: pp,
         band,
-        word: bandWord(band),
+        word: headlineWord(bandWord(band), headline),
+        bandWord: bandWord(band),
+        headline,
         tone: bandTone(band),
         ratios: pRatios,
         note,

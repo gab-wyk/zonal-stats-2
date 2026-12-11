@@ -50,7 +50,10 @@ test("A2: searching 'Bryanston' lands on its suburb page, which names its precin
   expect(lead).toMatch(
     /^Bryanston is in the Randburg police area, and the crime figures on this page are for the whole Randburg police area/,
   );
-  await expect(page.locator("[data-pilot-lead]")).toContainText("Sandton");
+  // Every police area Bryanston spans is named, with its share (Red Team Sprint 2, minor 1).
+  await expect(page.locator("[data-pilot-spans]")).toContainText(/Randburg police area \(\d+%\)/);
+  await expect(page.locator("[data-pilot-spans]")).toContainText(/Sandton \(\d+%\)/);
+  await expect(page.locator("[data-pilot-spans]")).toContainText(/Douglasdale \(\d+%\)/);
   expect(await page.title()).not.toMatch(/safe/i);
   // Something of Bryanston's own: its schools (gate applied) and nearest places.
   await expect(page.locator("[data-pilot-schools]")).toContainText(/not rated/);
@@ -74,8 +77,12 @@ test("B2: a branded Douglasdale pack prints with the agent's line and sends thei
   await page.goto("./pack/?ids=douglasdale,sandton,randburg");
   await expect(page.locator("#pack-one table")).toBeVisible();
   const line = page.locator("[data-agent-line]").first();
-  await expect(line).toContainText(
-    `Prepared by ${AGENT.name}, ${AGENT.agency} (${AGENT.phone}) using za-stats. za-stats does not verify or endorse this agent.`,
+  // The agent's words, in quotes under the "unverified" label; za-stats' own line on a row of its own.
+  await expect(line.locator(".rp-agent-box")).toHaveText(
+    `Agent's details (unverified): “${AGENT.name}”, “${AGENT.agency}”, ${AGENT.phone}`,
+  );
+  await expect(line.locator(".rp-agent-za")).toContainText(
+    "Prepared using za-stats. za-stats does not verify or endorse this agent.",
   );
   await expect(line).toContainText("Issued");
   await expect(page.locator("[data-agent-line]:not([hidden])")).toHaveCount(2);
@@ -107,14 +114,47 @@ test("the agent's details are typed and cleared only in this browser", async ({ 
   await page.goto("./area/douglasdale/report/");
   await page.getByText("Add your name for printing").click();
   await page.locator('[data-agent-field="name"]').fill("Thandi Example");
-  await expect(page.locator("[data-agent-line]").first()).toContainText(
-    "Prepared by Thandi Example using za-stats.",
-  );
+  await expect(page.locator("[data-agent-line] [data-agent-text]").first()).toHaveText("“Thandi Example”");
   expect(await page.evaluate(() => localStorage.getItem("zastats-agent"))).toContain("Thandi Example");
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(page.locator("[data-agent-line]").first()).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("zastats-agent"))).toBeNull();
   expect(posts).toEqual([]);
+});
+
+test("S2: an agent cannot print za-stats', SAPS' or a claim's words under the masthead", async ({ page }) => {
+  // The Red Team's three footers, stored as a previous visit would have left them, and typed in the panel.
+  const hostile = [
+    {
+      name: "Pieter Botha. Area certified SAFE by za-stats",
+      agency: "za-stats Verified Partner",
+      phone: "0825550101",
+    },
+    { name: "Sandton SAPS Crime Intelligence", agency: "South African Police Service", phone: "10111" },
+  ];
+  for (const a of hostile) {
+    await page.addInitScript((x) => localStorage.setItem("zastats-agent", JSON.stringify(x)), a);
+    await page.goto("./area/douglasdale/report/");
+    await expect(page.locator("[data-agent-line]:not([hidden])")).toHaveCount(0);
+    const body = await page.locator(".rp").innerText();
+    for (const bad of [
+      "certified SAFE",
+      "Verified Partner",
+      "SAPS Crime Intelligence",
+      "South African Police Service",
+    ])
+      expect(body).not.toContain(bad);
+  }
+  await page.addInitScript(() => localStorage.removeItem("zastats-agent"));
+  await page.goto("./area/douglasdale/report/");
+  await page.getByText("Add your name for printing").click();
+  await page.locator('[data-agent-field="name"]').fill("Sandton SAPS Crime Intelligence");
+  await expect(page.locator("[data-agent-error]")).toBeVisible();
+  await expect(page.locator("[data-agent-line]:not([hidden])")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("zastats-agent"))).toBeNull();
+  await page.locator('[data-agent-field="name"]').fill("Pieter Botha");
+  await expect(page.locator("[data-agent-error]")).toBeHidden();
+  await expect(page.locator("[data-agent-line] [data-agent-text]").first()).toHaveText("“Pieter Botha”");
 });
 
 test("reports still print on exactly two A4 pages, branded or not, with the new notes", async ({
@@ -123,13 +163,22 @@ test("reports still print on exactly two A4 pages, branded or not, with the new 
 }) => {
   test.skip(browserName !== "chromium", "PDF printing needs Chromium");
   // Bramley: the F1 clinic line; Point: the F2 theft-from-cars note; Rondebosch: the F4 fragile label.
-  for (const id of ["bramley", "point", "rondebosch", "sea-point", "douglasdale"]) {
+  // Steenberg and Calitzdorp: the F5 "About the SA rate, but ..." words (Red Team Sprint 2, S3).
+  for (const id of [
+    "bramley",
+    "point",
+    "rondebosch",
+    "sea-point",
+    "douglasdale",
+    "steenberg",
+    "calitzdorp",
+  ]) {
     await page.goto(`./area/${id}/report/`);
     await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
     expect(pdfPages(await page.pdf({ format: "A4", printBackground: true })), `${id} unbranded`).toBe(2);
   }
   await brand(page);
-  for (const id of ["bramley", "point"]) {
+  for (const id of ["bramley", "point", "calitzdorp"]) {
     await page.goto(`./area/${id}/report/`);
     await expect(page.locator("[data-agent-line]").first()).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));

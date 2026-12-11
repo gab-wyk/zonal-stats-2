@@ -70,7 +70,7 @@ export function visitorText(name: string, v: VisitorReason): string {
  * free of the caveat's phrases ("risk to residents", "visitors, workers and shoppers"), which belong to the rule.
  */
 export function carNoteText(name: string, c: CarNote): string {
-  return `Theft from cars in ${name} is recorded at ${ratioText(c.ratio)} the SA rate per resident. Cars parked here by people who live elsewhere, to work or shop, are counted too, so this one figure can overstate what happens to residents' own cars. Nothing else is discounted: the highest of murder, rape and serious assault here is ${ratioText(c.resident)} the SA rate.`;
+  return `Theft from cars in ${name} is recorded at ${ratioText(c.ratio)} the SA rate per resident. It is counted where a car is broken into, not where its owner lives: if many cars parked here belong to people who come to work or shop, this one figure overstates what happens to residents' own cars. The figures do not show how many do. Nothing else is discounted: the highest of murder, rape and serious assault here is ${ratioText(c.resident)} the SA rate.`;
 }
 
 export function glanceTiles(s: Station, card: Scorecard): Tile[] {

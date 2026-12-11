@@ -12,6 +12,8 @@ interface Word {
   tone: Tone;
   /** Each crime in the reading against the SA rate (lib/scale.ts); the property sentence names each one. */
   ratios?: CrimeRatio[] | undefined;
+  /** The figure an "About the SA rate" word leads with (lib/scale.ts aboutHeadline); `word` already ends with it. */
+  headline?: CrimeRatio | null | undefined;
 }
 
 export interface VerdictFacts {
@@ -59,7 +61,10 @@ function against(c: CrimeRatio): string {
 function safetySentence(f: VerdictFacts): string {
   const v = f.violent;
   if (!v) return "";
-  const head = `Recorded violent crime in ${f.name} is ${lc(v.word)} per resident`;
+  // "about the SA rate per resident, but murder is 2,1× the SA rate": the figure the word may not hide.
+  const word = v.headline ? v.word.replace(/, but .*$/, "") : v.word;
+  const but = v.headline ? `, but ${v.headline.label} is ${ratioText(v.headline.ratio)} the SA rate` : "";
+  const head = `Recorded violent crime in ${f.name} is ${lc(word)} per resident${but}`;
   const r = f.property?.ratios ?? [];
   const b = r.find((x) => x.key === "burglary-residential");
   const c = r.find((x) => x.key === "theft-from-motor-vehicle");

@@ -78,21 +78,67 @@
   color: var(--soft);
   margin-left: 2mm;
 }
-/* Agent branding (Sprint 2): one locked line above the foot of each sheet, filled in by scripts/agent.ts. */
+/* Agent branding (Sprint 2): the agent's own words, boxed and labelled as unverified, then za-stats' fixed
+   line on its own row, above the foot of each sheet. Filled in by scripts/agent.ts. */
 .rp .rp-agent-line {
   margin-top: auto;
   font-size: 7.5pt;
   line-height: 1.35;
   color: var(--ink);
-  border-left: 2px solid var(--ink);
-  padding-left: 2mm;
 }
 .rp-agent-line[hidden] {
   display: none;
 }
+.rp-agent-box {
+  display: inline-block;
+  border: 1px dashed var(--soft);
+  padding: 0.3mm 1.6mm;
+}
+.rp-agent-label {
+  font-size: 6.5pt;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.rp-agent-who {
+  font-style: italic;
+}
+.rp-agent-za {
+  display: block;
+  margin-top: 0.6mm;
+  color: var(--soft);
+}
 .rp .rp-agent-line:not([hidden]) + .rp-foot {
   margin-top: 0;
 }
+.rp-foot {
+  margin-top: auto;
+  border-top: 1px solid var(--rule);
+  padding-top: 1.6mm;
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  font-size: 7.5pt;
+  color: var(--soft);
+}
+.rp-foot b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.rp-sources {
+  display: block;
+  font-size: 7pt;
+  line-height: 1.35;
+}
+.rp-sources p {
+  margin-bottom: 1mm;
+}
+.rp-foot-line {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5mm;
+}
+
 /* Title */
 .rp-title h1 {
   font-family: var(--serif);

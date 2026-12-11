@@ -5,6 +5,7 @@
  * With every truth gate passing (lib/branding.ts), the agent's name goes in a locked line on each sheet,
  * from this browser's local storage only (scripts/agent.ts). Noindex: it is a print tool, not content.
  */
+import { AGENT_LABEL, ZA_LINE } from "../lib/agent";
 import Base from "../layouts/Base.astro";
 import Logo from "../components/Logo.astro";
 import AgentPanel from "../components/AgentPanel.astro";
@@ -63,9 +64,11 @@ const config = { latest: meta.latest_year, site: new URL(url(""), Astro.site).hr
       </div>
       {branded && (
         <p class="rp-agent-line" data-agent-line hidden>
-          <span data-agent-text />{" "}
-          <span class="muted">
-            {home} · Issued {issued}
+          <span class="rp-agent-box">
+            <span class="rp-agent-label">{AGENT_LABEL}:</span> <span class="rp-agent-who" data-agent-text />
+          </span>
+          <span class="rp-agent-za">
+            {ZA_LINE} {home} · Issued {issued}
           </span>
         </p>
       )}
@@ -87,9 +90,11 @@ const config = { latest: meta.latest_year, site: new URL(url(""), Astro.site).hr
       <div id="pack-two" class="pack-body"></div>
       {branded && (
         <p class="rp-agent-line" data-agent-line hidden>
-          <span data-agent-text />{" "}
-          <span class="muted">
-            {home} · Issued {issued}
+          <span class="rp-agent-box">
+            <span class="rp-agent-label">{AGENT_LABEL}:</span> <span class="rp-agent-who" data-agent-text />
+          </span>
+          <span class="rp-agent-za">
+            {ZA_LINE} {home} · Issued {issued}
           </span>
         </p>
       )}
