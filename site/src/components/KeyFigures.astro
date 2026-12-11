@@ -46,7 +46,16 @@ const charts = items.map((it) => {
   const dp = m.dp ?? 0;
   const fmt = (x: number) => num(x, x !== 0 && Math.abs(x) < 10 ? dp : 0);
   const st = standing(it.dist, v);
-  const refs = (m.refs ?? []).filter((r) => r.at >= lo && r.at <= hi).map((r) => ({ ...r, at: pos(r.at) }));
+  // A reference outside the drawn range is kept as an arrow at the edge, never dropped.
+  const refs = (m.refs ?? []).map((r) => ({
+    ...r,
+    label: r.at < lo ? `◂ ${r.label}` : r.at > hi ? `${r.label} ▸` : r.label,
+    edge: r.at < lo ? "start" : r.at > hi ? "end" : "",
+    at: pos(r.at),
+  }));
+  // Few units (metros, provinces): one dot each instead of a histogram.
+  const few = sp.sorted.length < 30;
+  const dots = few ? sp.sorted.map((x) => ({ at: pos(x), me: x === v })) : [];
   return {
     it,
     chart: {
@@ -54,9 +63,11 @@ const charts = items.map((it) => {
       at: pos(v),
       med: pos(sp.q.p50),
       medLabel: fmt(sp.q.p50),
-      // Only the median is labelled: end-of-axis numbers read as noise.
-      lo: "",
-      hi: "",
+      // The axis ends: everything beyond them is piled into the end bars, so say so.
+      lo: lo < sp.min ? fmt(lo) : `≤ ${fmt(lo)}`,
+      hi: hi >= sp.max ? fmt(hi) : `≥ ${fmt(hi)}`,
+      few,
+      dots,
       of: m.of ?? "areas",
       unit: m.unit,
       mine: fmt(v),
@@ -80,20 +91,28 @@ const charts = items.map((it) => {
           role="img"
           aria-label={`${name}: ${chart.mine} ${chart.unit}. Median of ${num(chart.n)} ${chart.of}: ${chart.medLabel}.${chart.st ? ` ${chart.st.text}.` : ""}`}
         >
-          <div class="kf-plot">
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              {chart.bars.map((bar) => (
-                <rect
-                  x={bar.x + 0.35}
-                  y={100 - Math.max(bar.h, bar.on ? 6 : 0)}
-                  width={100 / BINS - 0.7}
-                  height={Math.max(bar.h, bar.on ? 6 : 0)}
-                  class:list={{ on: bar.on }}
-                />
-              ))}
-            </svg>
+          <div class:list={["kf-plot", { "kf-few": chart.few }]}>
+            {chart.few ? (
+              <div class="kf-dots" aria-hidden="true">
+                {chart.dots.map((d) => (
+                  <i class:list={{ me: d.me }} style={`left:${d.at}%`} />
+                ))}
+              </div>
+            ) : (
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                {chart.bars.map((bar) => (
+                  <rect
+                    x={bar.x + 0.35}
+                    y={100 - bar.h}
+                    width={100 / BINS - 0.7}
+                    height={bar.h}
+                    class:list={{ on: bar.on }}
+                  />
+                ))}
+              </svg>
+            )}
             {chart.refs.map((r) => (
-              <span class="kf-ref" style={`left:${r.at}%`}>
+              <span class:list={["kf-ref", r.edge]} style={`left:${r.at}%`}>
                 <i>{r.label}</i>
               </span>
             ))}
@@ -106,19 +125,14 @@ const charts = items.map((it) => {
           </div>
           <div class="kf-axis" aria-hidden="true">
             <span>{chart.lo}</span>
-            <span
-              class:list={["kf-axis-med", { start: chart.med < 14, end: chart.med > 86 }]}
-              style={`left:${chart.med}%`}
-            >
-              {chart.of === "areas" ? "Median area" : "Median"} {chart.medLabel}
-              {chart.unit?.startsWith("per") ? ` ${chart.unit}` : ""}
-            </span>
+            {chart.log && <span class="kf-log">log scale</span>}
             <span>{chart.hi}</span>
           </div>
           <figcaption>
             {chart.st && <span class:list={["kf-st", `tone-${chart.st.tone}`]}>{chart.st.text}</span>}
             <span class="kf-unit">
-              {chart.mine} {chart.unit}
+              {chart.mine} {chart.unit}. {chart.of === "areas" ? "Median area" : "Median"}{" "}
+              <span class="kf-med-key" aria-hidden="true"></span> {chart.medLabel}.
             </span>
           </figcaption>
         </figure>
@@ -178,6 +192,36 @@ const charts = items.map((it) => {
   .kf-plot rect.on {
     fill: var(--ink);
   }
+  .kf-dots {
+    position: absolute;
+    inset: 0;
+  }
+  .kf-dots i {
+    position: absolute;
+    bottom: 0.4rem;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-left: -0.275rem;
+    border-radius: 50%;
+    background: var(--rule);
+    border: 1px solid var(--axis);
+  }
+  .kf-dots i.me {
+    background: var(--ink);
+    border-color: var(--ink);
+    z-index: 1;
+  }
+  .kf-log {
+    font-style: italic;
+  }
+  .kf-med-key {
+    display: inline-block;
+    width: 0;
+    height: 0.8em;
+    border-left: 1px dashed var(--ink-2);
+    vertical-align: -0.1em;
+    margin: 0 0.15rem;
+  }
   .kf-med,
   .kf-ref,
   .kf-me {
@@ -187,19 +231,27 @@ const charts = items.map((it) => {
     width: 0;
   }
   .kf-med {
-    border-left: 1px dashed var(--axis);
+    border-left: 1px dashed var(--ink-2);
   }
   .kf-ref {
-    border-left: 1px solid var(--good);
+    border-left: 1px solid var(--ink-2);
+  }
+  .kf-ref.start,
+  .kf-ref.end {
+    border-left: 0;
   }
   .kf-ref i {
     position: absolute;
-    top: -0.85rem;
+    top: -0.95rem;
     left: 2px;
     font-style: normal;
-    font-size: 0.66rem;
-    color: var(--good);
+    font-size: 0.75rem;
+    color: var(--ink-2);
     white-space: nowrap;
+  }
+  .kf-ref.end i {
+    left: auto;
+    right: 0;
   }
   .kf-me::after {
     content: "";
@@ -217,7 +269,7 @@ const charts = items.map((it) => {
     border-top: 1px solid var(--ink);
     margin-top: 0;
     padding-top: 0.45rem;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     color: var(--soft);
     font-variant-numeric: lining-nums tabular-nums;
     min-height: 1.4rem;

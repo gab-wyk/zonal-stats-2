@@ -58,7 +58,7 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
 
 {a && (
   <section aria-labelledby="h-analysis" class="analysis" style="margin-top:1rem">
-    <h2 id="h-analysis">What the numbers say</h2>
+    <h3 id="h-analysis">What the numbers say</h3>
     <p class="small muted" style="margin-top:-.25rem">
       {s.name} tested against the {num(nat.n)} areas in the country with a resident count: per resident,
       against a model of what an area like it should record, against its closest peers, over ten years and
@@ -91,10 +91,10 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
       <div class="card">
         <h3>Crime per resident, {latest}</h3>
         <p class="small muted">
-          Per 100,000 of the {num(a.population)} residents, with the 95% range that chance alone allows. The
+          Per 100 000 of the {num(a.population)} residents, with the 95% range that chance alone allows. The
           bar is where the area ranks nationally after small-population noise is allowed for.
         </p>
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Crime per resident">
           <table class="compact">
             <thead>
               <tr>
@@ -189,7 +189,7 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
             </>
           )}
         </p>
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Compared with the most similar areas">
           <table class="compact">
             <thead>
               <tr>
@@ -233,7 +233,7 @@ const murderRow = a?.rates.find((r) => r.key === "murder");
           Typical change per year (Theil–Sen slope) and whether the direction is statistically clear
           (Mann–Kendall test, p below 0.05), next to the same figure for South Africa.
         </p>
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Ten-year trends">
           <table class="compact">
             <thead>
               <tr>

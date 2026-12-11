@@ -1,6 +1,6 @@
 ---
 /**
- * Serious crime a year in one area against its province as a whole, per 100,000 residents
+ * Serious crime a year in one area against its province as a whole, per 100 000 residents
  * (Census 2022 residents for every year), or as plain counts for areas too small to rate:
  * one axis, two lines named at their ends, a hover label per year.
  */
@@ -13,7 +13,7 @@ interface Props {
   series: (number | null)[];
   /** The province's figure in the same unit; empty to draw the area alone. */
   provinceAvg: (number | null)[];
-  /** "rate": per 100,000 residents; "count": cases. */
+  /** "rate": per 100 000 residents; "count": cases. */
   unit?: "rate" | "count";
 }
 const { name, province, years, series, provinceAvg, unit = "rate" } = Astro.props;
@@ -65,7 +65,7 @@ const shown = years
 <figure
   class="tl"
   role="img"
-  aria-label={`Serious crimes ${perRes ? "per 100,000 residents " : ""}a year in ${name}, ${years[0]} to ${years.at(-1)}${lastP >= 0 ? `, against ${province} as a whole` : ""}. The counts are in the table under "Every crime".`}
+  aria-label={`Serious crimes ${perRes ? "per 100 000 residents " : ""}a year in ${name}, ${years[0]} to ${years.at(-1)}${lastP >= 0 ? `, against ${province} as a whole` : ""}. The counts are in the table under "Every crime".`}
 >
   <figcaption class="chart-title">
     Serious crime {perRes ? "per 100 000 residents" : "cases"} a year, {years[0]} to {years.at(-1)}

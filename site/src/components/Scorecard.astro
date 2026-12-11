@@ -18,18 +18,12 @@ const tiles = glanceTiles(station, card);
 ---
 
 <ul class:list={["scorecard", { compact }]} aria-label="Ratings">
-  {tiles.map((x) => (
+  {tiles.map((x, i) => (
     <li class:list={["score", `tone-${x.tone}`]}>
       <div class="score-label">{x.label}</div>
       <div class="score-word">{x.word}</div>
-      {x.level !== undefined && (
-        <Meter
-          level={x.level}
-          tone={x.tone === "none" ? "neutral" : x.tone}
-          label={`Worse to better: fifth ${x.level + 1} of 5`}
-        />
-      )}
-      {x.level !== undefined && (
+      {x.level !== undefined && <Meter level={x.level} tone={x.tone === "none" ? "neutral" : x.tone} />}
+      {x.level !== undefined && i === tiles.findIndex((y) => y.level !== undefined) && (
         <div class="score-scale" aria-hidden="true">
           <span>Worse</span>
           <span>Better</span>

@@ -9,6 +9,7 @@ import { geocode } from "./geocode";
 import { loadAreas } from "./areamap";
 import { loadIndex } from "./stations";
 import { loadRows } from "./rows";
+import { initSaveButtons, saveButton } from "./saved";
 
 type Row = IndexRow & { population: number | null; reading: FinderRow | undefined };
 
@@ -75,7 +76,11 @@ function resultItem(row: Row, extra?: string): HTMLLIElement {
     el("div", "where", extra ?? `${districtLabel(row.district)}, ${row.province}`),
   );
   a.append(left, words(row));
-  li.append(a);
+  li.className = "result-row";
+  li.append(
+    a,
+    saveButton({ id: row.id, name: row.name, where: `${districtLabel(row.district)}, ${row.province}` }),
+  );
   return li;
 }
 
@@ -88,7 +93,16 @@ export function initSearch(): void {
   if (!form || !input || !list || !status) return;
 
   const say = (msg: string) => (status.textContent = msg);
-  const show = (items: HTMLLIElement[]) => list.replaceChildren(...items);
+  const show = (items: HTMLLIElement[]) => {
+    list.replaceChildren(...items);
+    initSaveButtons(list);
+  };
+  // Announce how many results there are, once typing pauses, not on every keystroke.
+  let sayTimer: number | undefined;
+  const sayLater = (msg: string) => {
+    window.clearTimeout(sayTimer);
+    sayTimer = window.setTimeout(() => say(msg), 400);
+  };
 
   const showNearest = async (lat: number, lon: number, label: string) => {
     const rows = await loadSearchRows();
@@ -130,13 +144,16 @@ export function initSearch(): void {
     const covered = u ? rows.filter((r) => inUmbrella(u, r)).length : 0;
     const group: HTMLLIElement[] = [];
     if (u && covered > 1) {
-      const li = el("li", "result-group small");
-      li.append(document.createTextNode(`${u.label} is covered by ${covered} areas, biggest first. `));
+      const li = el("li", "result-group");
+      li.append(el("b", undefined, `${u.label} is covered by ${covered} areas. `));
       if (u.rankings) {
-        const a = el("a", undefined, `See all ${u.label} areas ranked`);
+        const a = el("a", undefined, `See them ranked`);
         a.href = url(`rankings/${u.rankings}/`);
-        li.append(a);
+        li.append(a, document.createTextNode(" or "));
       }
+      const f = el("a", undefined, u.rankings ? "use the area finder" : "Use the area finder");
+      f.href = url("finder/");
+      li.append(f, document.createTextNode(". The biggest areas:"));
       group.push(li);
     }
     show([
@@ -146,7 +163,15 @@ export function initSearch(): void {
         return resultItem(r, place ? `Takes in ${place} · ${districtLabel(r.district)}` : undefined);
       }),
     ]);
-    say(hits.length ? "" : "No area, town or suburb by that name. Press Search to look up the address.");
+    if (hits.length) {
+      say("");
+      sayLater(
+        `${hits.length} ${hits.length === 1 ? "area" : "areas"} found. Press the down arrow to choose, or Enter for the first.`,
+      );
+    } else {
+      window.clearTimeout(sayTimer);
+      say("No area, town or suburb by that name. Press Search to look up the address.");
+    }
   });
 
   // Arrow keys move from the box into the suggestions and between them; Escape goes back.
@@ -186,10 +211,19 @@ export function initSearch(): void {
       say("The list of areas didn't load. Check your connection and reload the page.");
       return;
     }
-    const exact = searchAreas(rows, q, 1)[0];
+    const first = searchAreas(rows, q, 1)[0];
     const named = (n: string) => n.toLowerCase() === q.toLowerCase();
-    if (exact && (named(exact.name) || (exact.places ?? []).some(named))) {
-      window.location.assign(areaUrl(exact.id));
+    const exact = first && (named(first.name) || (first.places ?? []).some(named));
+    // A city name: its ranking, not the city-centre precinct that happens to share the name.
+    const u = umbrellaFor(q);
+    if (u?.rankings && !(first && named(first.name))) {
+      window.location.assign(url(`rankings/${u.rankings}/`));
+      return;
+    }
+    // Anything that doesn't look like a street address goes to the first suggestion on screen.
+    const addressLike = /\d|,/.test(q);
+    if (first && (exact || !addressLike)) {
+      window.location.assign(areaUrl(first.id));
       return;
     }
     if (!navigator.onLine) {
@@ -209,7 +243,9 @@ export function initSearch(): void {
     } catch (err) {
       console.warn("Address lookup failed", err);
       say(
-        "The address lookup (OpenStreetMap) isn't answering, so we couldn't place that address. Type the suburb or town name instead: those are searched on this page and always work.",
+        first
+          ? `We couldn't look up that address right now. The closest name match is ${first.name}: it is in the list below.`
+          : "We couldn't look up that address right now (OpenStreetMap isn't answering). Try the suburb or town name.",
       );
     }
   });

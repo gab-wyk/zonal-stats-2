@@ -37,18 +37,15 @@
   font-size: 0.9rem;
 }
 
-/* Floating panels share one look: a paper card with a soft shadow. */
+/* Floating panels share one look: paper with an ink hairline, square, no shadow. */
 .zmap-panel,
 .zmap-card,
 .zmap-tip {
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
   color: var(--ink);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 8px 24px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(6px);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* The key, top left. */
@@ -83,7 +80,7 @@
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23778' stroke-width='1.6'/%3E%3C/svg%3E")
     no-repeat right 0.7rem center;
   border: 1px solid var(--axis);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 0.4rem 2rem 0.4rem 0.6rem;
   appearance: none;
   cursor: pointer;
@@ -112,7 +109,7 @@
   height: 12px;
 }
 .zl-bar span {
-  border-radius: 2px;
+  border-radius: 0;
   position: relative;
   transition: transform 0.12s ease;
 }
@@ -138,7 +135,7 @@
 }
 .zl-light {
   height: 12px;
-  border-radius: 3px;
+  border-radius: 0;
 }
 .zl-lticks {
   position: relative;
@@ -180,7 +177,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  border-radius: 4px;
+  border-radius: 0;
 }
 .zl-cats li.on {
   font-weight: 700;
@@ -190,7 +187,7 @@
   display: inline-block;
   width: 14px;
   height: 14px;
-  border-radius: 3px;
+  border-radius: 0;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 .zl-dot {
@@ -320,7 +317,7 @@
   height: 32px;
   margin: -6px -8px 0 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink-2);
   font-size: 1.4rem;
@@ -367,7 +364,7 @@
   display: block;
   text-align: center;
   padding: 0.6rem 0.8rem;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
@@ -379,10 +376,9 @@
 
 /* MapLibre controls, restyled to match. */
 .zmap .maplibregl-ctrl-group {
-  border-radius: 10px;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.1),
-    0 4px 14px rgba(0, 0, 0, 0.12);
+  border-radius: 0;
+  box-shadow: none;
+  border: 1px solid var(--ink);
   background: var(--surface);
 }
 .zmap .maplibregl-ctrl-group button {
@@ -464,9 +460,8 @@
   z-index: 2;
   white-space: nowrap;
   background: var(--surface, #fff);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.12),
-    0 4px 12px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--ink);
+  box-shadow: none;
 }
 /* Wide screens: the key covers the left of the profile map, so centre the button in what shows. */
 @media (min-width: 641px) {
@@ -485,8 +480,18 @@
 }
 /* Phones: the layer keys describe a map that is not there yet; they appear when it is asked for. */
 @media (max-width: 640px) {
-  .zmap-profile:not(.is-live) .zmap-pins .zl-cats,
-  .zmap-profile:not(.is-live) .zmap-pins .zmap-note {
+  .zmap-profile:not(.is-live) .zmap-panel {
     display: none;
   }
+}
+/* A map that is loading says so inside its frame. */
+.zmap-canvas[aria-busy="true"]::after,
+.tmap-canvas[aria-busy="true"]::after {
+  content: "Loading the map…";
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  background: var(--page);
+  border-top: 1px solid var(--rule);
 }

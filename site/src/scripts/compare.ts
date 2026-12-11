@@ -8,6 +8,7 @@ import { areaUrl, url } from "../lib/paths";
 import { matchedPlace, searchAreas } from "../lib/search";
 import { lineChart } from "./charts";
 import { loadIndex } from "./stations";
+import { getSaved } from "./saved";
 
 const MAX = 3;
 const SERIES = ["--series-1", "--series-2", "--series-3"];
@@ -74,6 +75,10 @@ export async function initCompare(): Promise<void> {
   const suggestions = document.getElementById("add-results") as HTMLDivElement;
   const picked = document.getElementById("picked") as HTMLDivElement;
   const out = document.getElementById("out") as HTMLDivElement;
+  const status = document.getElementById("compare-status");
+  const say = (msg: string) => {
+    if (status) status.textContent = msg;
+  };
   const index = await loadIndex();
   const alias = new Map(index.flatMap((r) => r.aliases.map((a) => [a, r.id] as const)));
   const known = new Set(index.map((r) => r.id));
@@ -81,6 +86,14 @@ export async function initCompare(): Promise<void> {
   // Drop ids we don't have (an old or mistyped link) rather than blanking the whole comparison.
   const unknown = asked.filter((id) => !known.has(id));
   let ids = [...new Set(asked.filter((id) => known.has(id)))].slice(0, MAX);
+  // No areas in the link: start from the shortlist.
+  const fromShortlist = asked.length === 0 && getSaved().length > 0;
+  if (fromShortlist)
+    ids = getSaved()
+      .map((x) => x.id)
+      .filter((id) => known.has(id))
+      .slice(0, MAX);
+  const nameOf = (id: string) => index.find((r) => r.id === id)?.name ?? id;
   let chart: { destroy(): void } | undefined;
 
   const renderPicked = () => {
@@ -92,8 +105,13 @@ export async function initCompare(): Promise<void> {
         b.style.borderColor = `var(${SERIES[i]})`;
         b.setAttribute("aria-label", `Remove ${row?.name ?? id}`);
         b.addEventListener("click", () => {
+          const at = ids.indexOf(id);
           ids = ids.filter((x) => x !== id);
           update();
+          say(`${nameOf(id)} removed. Comparing ${ids.length} ${ids.length === 1 ? "area" : "areas"}.`);
+          // Focus the next chip, or the box once none are left.
+          const chips = picked.querySelectorAll<HTMLButtonElement>("button");
+          (chips[Math.min(at, chips.length - 1)] ?? input).focus();
         });
         return b;
       }),
@@ -114,7 +132,13 @@ export async function initCompare(): Promise<void> {
       : null;
     if (!ids.length) {
       const empty = el("div", "compare-empty");
-      empty.append(el("p", "muted", "No areas picked yet. Try one of these:"));
+      empty.append(
+        el(
+          "p",
+          "muted",
+          "No areas picked yet. Add areas above, or shortlist them as you browse and they appear here. Or try one of these:",
+        ),
+      );
       const ul = el("ul", "plain-links");
       for (const p of cfg.pairs) {
         const li = el("li");
@@ -138,7 +162,7 @@ export async function initCompare(): Promise<void> {
     const table = el("table", "compare-table");
     const thead = el("thead");
     const hr = el("tr");
-    hr.append(el("th", undefined, ""));
+    hr.append(el("td"));
     cards.forEach((c, i) => {
       const th = el("th");
       th.scope = "col";
@@ -151,6 +175,7 @@ export async function initCompare(): Promise<void> {
     thead.append(hr);
     const tbody = el("tbody");
     const section = (label: string) => {
+      stackSection(label);
       const tr = el("tr", "compare-section");
       const th = el("th", undefined, label);
       th.colSpan = cards.length + 1;
@@ -158,7 +183,25 @@ export async function initCompare(): Promise<void> {
       tr.append(th);
       tbody.append(tr);
     };
+    // Phones get the same rows as stacked blocks: one per measure, one line per area.
+    const stack = el("div", "compare-stack");
+    const stackSection = (label: string) => stack.append(el("h3", "compare-stack-section", label));
     const addRow = (label: string, cell: (c: AreaCard) => Node | string, cls = "") => {
+      const block = el("div", "compare-stack-row");
+      block.append(el("div", "compare-stack-label", label));
+      const dl = el("ul");
+      cards.forEach((c, i) => {
+        const li = el("li");
+        const nm = el("span", "compare-stack-area", c.name);
+        nm.style.setProperty("--swatch", `var(${SERIES[i]})`);
+        const v = cell(c);
+        const val = el("span", cls);
+        val.append(typeof v === "string" ? document.createTextNode(v) : v.cloneNode(true));
+        li.append(nm, val);
+        dl.append(li);
+      });
+      block.append(dl);
+      stack.append(block);
       const tr = el("tr");
       const th = el("th", undefined, label);
       th.scope = "row";
@@ -178,7 +221,18 @@ export async function initCompare(): Promise<void> {
       return span;
     };
 
-    addRow("In short", (c) => el("span", "small", c.verdict));
+    // The one-sentence verdicts, as a list above the table: in a table column they run 30 lines.
+    const short = el("ul", "compare-verdicts");
+    cards.forEach((c, i) => {
+      const li = el("li");
+      const nm = el("b", "compare-stack-area");
+      const link = el("a", undefined, c.name);
+      link.href = url(`area/${c.id}/`);
+      nm.append(link);
+      nm.style.setProperty("--swatch", `var(${SERIES[i]})`);
+      li.append(nm, document.createTextNode(` ${c.verdict}`));
+      short.append(li);
+    });
     addRow("Residents (Census 2022)", (c) => num(c.population), "num");
     section("Ratings, the same as on each area page");
     for (const [i, t0] of (cards[0]?.tiles ?? []).entries()) {
@@ -229,7 +283,7 @@ export async function initCompare(): Promise<void> {
     canvas.setAttribute("role", "img");
     canvas.setAttribute(
       "aria-label",
-      `Line chart of yearly serious crime per 100,000 residents at ${cards.map((c) => c.name).join(", ")}.`,
+      `Line chart of yearly serious crime per 100 000 residents at ${cards.map((c) => c.name).join(", ")}.`,
     );
     box.append(canvas);
     const card = el("div", "card");
@@ -252,7 +306,7 @@ export async function initCompare(): Promise<void> {
       ),
     );
 
-    const tableCard = el("div", "card table-wrap");
+    const tableCard = el("div", "card table-wrap compare-table-card");
     tableCard.tabIndex = 0;
     tableCard.setAttribute("role", "region");
     tableCard.setAttribute("aria-label", "Comparison table");
@@ -260,8 +314,11 @@ export async function initCompare(): Promise<void> {
     const wrap = el("div");
     wrap.style.marginTop = "1.5rem";
     card.style.marginTop = "1rem";
-    wrap.append(tableCard, card);
-    out.replaceChildren(...(note ? [note] : []), wrap);
+    wrap.append(short, tableCard, stack, card);
+    const from =
+      fromShortlist && !shownShortlistNote ? el("p", "small muted", "Comparing your shortlist.") : null;
+    shownShortlistNote = true;
+    out.replaceChildren(...(note ? [note] : []), ...(from ? [from] : []), wrap);
     chart = lineChart(
       canvas,
       cfg.years,
@@ -275,6 +332,7 @@ export async function initCompare(): Promise<void> {
     );
   };
 
+  let shownShortlistNote = false;
   const update = () => {
     writeUrl(ids);
     renderPicked();
@@ -298,17 +356,42 @@ export async function initCompare(): Promise<void> {
           input.value = "";
           suggestions.replaceChildren();
           update();
+          say(`${r.name} added. Comparing ${ids.length} ${ids.length === 1 ? "area" : "areas"}.`);
+          (input.disabled ? picked.querySelector<HTMLButtonElement>("button:last-child") : input)?.focus();
         });
         return b;
       }),
     );
   });
 
-  // Enter adds the first suggestion.
+  // Enter adds the first suggestion; the arrow keys move into the suggestions, as on the home page.
   input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      const first = suggestions.querySelector<HTMLButtonElement>("button");
+      if (first) {
+        e.preventDefault();
+        first.focus();
+      }
+      return;
+    }
     if (e.key !== "Enter") return;
     e.preventDefault();
     suggestions.querySelector<HTMLButtonElement>("button")?.click();
+  });
+  suggestions.addEventListener("keydown", (e) => {
+    const all = [...suggestions.querySelectorAll<HTMLButtonElement>("button")];
+    const i = all.indexOf(document.activeElement as HTMLButtonElement);
+    if (i < 0) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      e.preventDefault();
+      all[Math.min(all.length - 1, i + 1)]?.focus();
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      (i === 0 ? input : all[i - 1])?.focus();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      input.focus();
+    }
   });
 
   update();

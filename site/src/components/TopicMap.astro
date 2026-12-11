@@ -21,14 +21,34 @@ interface Props {
   pinLabels: string[];
   /** What the map shows, one sentence. */
   title: string;
+  /** No picture: a one-line strip with a button, which opens into the live map. */
+  compact?: boolean;
+  /** The compact strip's button text. */
+  button?: string;
+  /** "crime": a picture shaded by violent crime, with its key. Default: the plain outline. */
+  picture?: "outline" | "crime";
 }
-const { topic, id, name, lat, lon, neighbours, pinColors, pinLabels, title } = Astro.props;
+const {
+  topic,
+  id,
+  name,
+  lat,
+  lon,
+  neighbours,
+  pinColors,
+  pinLabels,
+  title,
+  compact = false,
+  button = "Show the map",
+  picture = "outline",
+} = Astro.props;
+const CRIME_KEY = ["#fde0d9", "#f6a493", "#e05a41", "#b42318", "#6c210d"];
 const opts = JSON.stringify({ topic, id, lat, lon, neighbours, pinColors, pinLabels });
 const outline = hasOutline(id);
 const canMap = outline || (lat !== null && lon !== null);
 ---
 
-<figure class="tmap" data-topic-map data-opts={opts}>
+<figure class:list={["tmap", { "tmap-compact": compact }]} data-topic-map data-opts={opts}>
   <figcaption class="chart-title">{title}</figcaption>
   <div class="tmap-stage">
     <div
@@ -36,10 +56,14 @@ const canMap = outline || (lat !== null && lon !== null);
       role="region"
       aria-label={`Map of ${name}: ${title}. The figures beside it give the same picture in numbers.`}
     >
-      {outline ? (
+      {compact ? (
+        canMap ? null : (
+          <p class="zmap-wait">No map: this area has no location yet.</p>
+        )
+      ) : outline ? (
         <img
           class="zmap-thumb"
-          src={url(`geo/${id}.svg`)}
+          src={url(picture === "crime" ? `geo/crime/${id}.svg` : `geo/${id}.svg`)}
           alt=""
           width={THUMB.w}
           height={THUMB.h}
@@ -53,13 +77,29 @@ const canMap = outline || (lat !== null && lon !== null);
       )}
       {canMap && (
         <button type="button" class="btn zmap-load" data-load-map hidden>
-          Show the map
+          {compact ? button : "Show the interactive map"}
         </button>
       )}
     </div>
     <div class="zmap-tip" data-tip hidden aria-hidden="true"></div>
   </div>
-  <div class="tmap-key" data-legend></div>
+  <div class="tmap-key" data-legend>
+    {!compact && outline && picture === "crime" && (
+      <div class="tmap-static-key">
+        <span class="zl-caption">Violent crime per resident, in fifths of all rated areas</span>
+        <span class="tmap-ramp" aria-hidden="true">
+          {CRIME_KEY.map((c) => (
+            <i style={`background:${c}`} />
+          ))}
+        </span>
+        <span class="tmap-ends">
+          <span>Least</span>
+          <span>Most</span>
+        </span>
+        <span class="small muted">Grey: not rated. {name} is outlined in black.</span>
+      </div>
+    )}
+  </div>
 </figure>
 
 <script>
@@ -94,7 +134,47 @@ const canMap = outline || (lat !== null && lon !== null);
   }
   .tmap-key {
     margin-top: 0.5rem;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
+  }
+  .tmap-static-key {
+    display: grid;
+    gap: 0.25rem;
+    max-width: 22rem;
+  }
+  .tmap-ramp {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    height: 0.6rem;
+  }
+  .tmap-ends {
+    display: flex;
+    justify-content: space-between;
+    color: var(--soft);
+  }
+  /* Compact: a ruled strip with one button until the map is asked for. */
+  .tmap-compact .tmap-stage {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .tmap-compact:not(.is-live) .tmap-canvas {
+    height: auto;
+    min-height: 3.5rem;
+    background: none;
+    display: flex;
+    align-items: center;
+  }
+  .tmap-compact:not(.is-live) .tmap-canvas :global(.zmap-load) {
+    position: static;
+    transform: none;
+    margin: 0.5rem 0;
+  }
+  .tmap-compact:not(.is-live) .chart-title,
+  .tmap-compact:not(.is-live) .tmap-key {
+    display: none;
+  }
+  .tmap-compact {
+    margin: 0 0 1.5rem;
   }
   .tmap-key :global(.zl-cats) {
     display: flex;

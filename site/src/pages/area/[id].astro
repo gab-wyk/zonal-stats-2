@@ -13,19 +13,22 @@ import SchoolDots from "../../components/charts/SchoolDots.astro";
 import AuditRow from "../../components/charts/AuditRow.astro";
 import DistanceBars from "../../components/charts/DistanceBars.astro";
 import Glance from "../../components/Glance.astro";
+import SectionNav from "../../components/SectionNav.astro";
+import MonthBars from "../../components/charts/MonthBars.astro";
 import { schoolSummary } from "../../lib/extras";
 import Signup from "../../components/Signup.astro";
 import { getScorecard, provinceRateSeries, verdict } from "../../lib/scores";
 import { districtLabel } from "../../lib/scale";
 import { areaTopics, RATIO_KEYS } from "../../lib/topics";
 import { areaFaq, faqJsonLd } from "../../lib/faq";
-import { categoryLabel, getIndex, getMeta, getStation, inlineJson } from "../../lib/data";
+import { categoryLabel, getIndex, getMeta, getStation } from "../../lib/data";
 import { monthLabel, monthRange, num, ordinal, pct, slug, titleCase } from "../../lib/format";
 import { nearest } from "../../lib/geo";
 import { AMENITY_COLORS } from "../../lib/amenities";
 import { provinceUrl, areaUrl, url } from "../../lib/paths";
 import { embedSnippet } from "../../lib/embed";
 import { datasetPeriod } from "../../lib/seo";
+import { hasOutline } from "../../lib/geodata";
 
 export function getStaticPaths() {
   return getIndex().map((row) => ({ params: { id: row.id } }));
@@ -66,14 +69,7 @@ const near =
       )
     : [];
 
-const provAvg = meta.provinces[s.province] ?? [];
-const chartData = {
-  years: meta.years,
-  station: s.series,
-  province: provAvg,
-  months: meta.months.map(monthLabel),
-  monthly: s.monthly,
-};
+const monthLabels = meta.months.map(monthLabel);
 
 const lights = s.lights;
 const amenityLabels = areaMeta?.amenities?.categories ?? [];
@@ -128,7 +124,9 @@ const rated = st.status === "ok";
 const noData = st.status === "no_data";
 const neighbourRow = st.neighbour ? index.find((r) => r.id === st.neighbour) : undefined;
 const hasMap = s.lat !== null && s.lon !== null;
-// Per resident: the area's serious crime and its province's, both per 100,000 Census 2022 residents.
+// The one big map only when the area has an outline: without one it would be a screen of nothing.
+const showMap = hasMap && hasOutline(s.id);
+// Per resident: the area's serious crime and its province's, both per 100 000 Census 2022 residents.
 const pop = s.area?.population ?? null;
 const trendSeries = rated && pop ? s.series.map((v) => (v === null ? null : (v / pop) * 1e5)) : s.series;
 const trendProvince = rated && pop ? provinceRateSeries(s.province) : [];
@@ -155,6 +153,12 @@ const ratioRows = rated
   : [];
 
 const embedCode = embedSnippet(s.id, s.name, Astro.site);
+// Per-area share pictures exist when the deploy ran scripts/og-cards.mjs (it sets this).
+const areaCards = import.meta.env.PUBLIC_AREA_CARDS === "1";
+// What a shared link says beside the URL (WhatsApp shows only text and link).
+const shareText = rated
+  ? `${s.name}: violent crime ${card.violent?.word.toLowerCase() ?? "not rated"}, break-ins ${card.property?.word.toLowerCase() ?? "not rated"} (za-stats)`
+  : `${s.name} area profile (za-stats)`;
 const verdictText = verdict(s, card);
 const faq = areaFaq(s, card, placesNear ? [] : placeNames, latest, meta.station_count, areaMeta);
 const description =
@@ -202,6 +206,8 @@ const jsonLd = {
   title={`${s.name}: is it safe, and what is it like to live there?`}
   description={description}
   jsonLd={jsonLd}
+  ogImage={areaCards ? `area/${s.id}/og.jpg` : undefined}
+  ogImageAlt={`${s.name}: ${shareText}`}
 >
   <header class="area-top">
     <nav aria-label="Breadcrumb" class="small muted crumbs">
@@ -220,32 +226,63 @@ const jsonLd = {
       </p>
     )}
     <p class="area-verdict">{verdictText}</p>
-    <div class="actions no-print" role="group" aria-label="Area actions">
-      <button
-        type="button"
-        class="btn primary"
-        data-save={s.id}
-        data-name={s.name}
-        data-where={`${districtLabel(s.district)}, ${s.province}`}
-        aria-pressed="false"
-        hidden
-      >
-        <span class="label">Save area</span>
-      </button>
-      <a class="btn" href={`${areaUrl(s.id)}report/`}>
-        Area report (PDF)
-      </a>
-      <a class="btn" href={`${url("compare/")}?ids=${encodeURIComponent(s.id)}`}>
-        Compare
-      </a>
-      <button type="button" class="btn" data-share hidden>
-        <span class="label">Share</span>
-      </button>
-    </div>
-    <p class="small muted">Crime data to {dataTo}. Free, no sign-up.</p>
+    {hasOutline(s.id) && (
+      <figure class="locator" aria-hidden="true">
+        <img src={url(`geo/${s.id}.svg`)} alt="" width="800" height="500" decoding="async" />
+        <dl>
+          <div>
+            <dt>Residents</dt>
+            <dd>{s.area?.population ? num(Math.round(s.area.population / 100) * 100) : "–"}</dd>
+          </div>
+          <div>
+            <dt>Area</dt>
+            <dd>{s.area?.area_km2 ? `${num(s.area.area_km2, s.area.area_km2 < 100 ? 1 : 0)} km²` : "–"}</dd>
+          </div>
+          <div>
+            <dt>Council</dt>
+            <dd>{s.municipality?.name ?? districtLabel(s.district)}</dd>
+          </div>
+        </dl>
+      </figure>
+    )}
   </header>
 
-  <Glance station={s} card={card} />
+  <Glance station={s} card={card} dataTo={dataTo} />
+  <div class="actions area-actions no-print" role="group" aria-label="Area actions">
+    <button
+      type="button"
+      class="btn primary save-btn"
+      data-save={s.id}
+      data-name={s.name}
+      data-where={`${districtLabel(s.district)}, ${s.province}`}
+      aria-pressed="false"
+      aria-label={`Shortlist ${s.name}`}
+      hidden
+    >
+      <span class="when-off">Add to shortlist</span>
+      <span class="when-on" aria-hidden="true">
+        On your shortlist ✓
+      </span>
+    </button>
+    {!noData && (
+      <a class="btn" href={`${areaUrl(s.id)}report/`}>
+        Printable report
+      </a>
+    )}
+    {!noData && (
+      <a class="btn" data-compare-with={s.id} href={`${url("compare/")}?ids=${encodeURIComponent(s.id)}`}>
+        Compare with…
+      </a>
+    )}
+    {noData && neighbourRow && (
+      <a class="btn" href={areaUrl(neighbourRow.id)}>
+        See {neighbourRow.name}, where crime here is recorded
+      </a>
+    )}
+    <button type="button" class="btn" data-share data-text={shareText} hidden>
+      Share
+    </button>
+  </div>
   {card.visitorCaveat && (
     <p class="caveat">
       <strong>Visitors and commuters.</strong>{" "}
@@ -263,6 +300,20 @@ const jsonLd = {
       them, so a quiet suburb and the busy centre get the same ratings.
     </p>
   )}
+
+  <SectionNav
+    name={s.name}
+    items={[
+      { id: "h-safety", label: "Safety" },
+      ...(s.schools ? [{ id: "h-schools", label: "Schools" }] : []),
+      { id: "h-living", label: "Living here" },
+      ...(envLede ? [{ id: "h-environment", label: "Environment" }] : []),
+      ...(svcLede ? [{ id: "h-service-delivery", label: "Services" }] : []),
+      { id: "h-council", label: "Council" },
+      ...(showMap ? [{ id: "h-map", label: "Map" }] : []),
+      ...(saferPeers.length > 0 || saferNear.length > 0 ? [{ id: "h-alts", label: "Similar areas" }] : []),
+    ]}
+  />
 
   <section class="topic" aria-labelledby="h-safety">
     <h2 id="h-safety">Safety</h2>
@@ -282,7 +333,14 @@ const jsonLd = {
     {!noData && <p class="topic-lede">{safetyLede}</p>}
     {!noData && (
       <div class="topic-figs">
-        {hasMap && <TopicMap topic="safety" {...mapProps} title="Crime per resident here and next door" />}
+        {hasMap && (
+          <TopicMap
+            topic="safety"
+            {...mapProps}
+            picture="crime"
+            title="Violent crime per resident, here and next door"
+          />
+        )}
         <div class="topic-charts">
           <TrendLine
             name={s.name}
@@ -305,7 +363,7 @@ const jsonLd = {
     {safetyNums.length > 0 && <KeyFigures items={safetyNums} name={s.name} />}
     {!noData && (
       <details class="more" data-charts>
-        <summary>Every crime, the ten-year trend and how {s.name} compares</summary>
+        <summary>More on safety: every crime, the yearly figures and the neighbours</summary>
         <div class="more-body">
           <AreaAnalysis station={s} />
           {partial && s.partial && (
@@ -317,47 +375,35 @@ const jsonLd = {
 
           <h3 id="crime-detail">Crime in detail</h3>
           <div class="card">
-            <h3>Trend since {meta.years[0]}</h3>
-            <div class="legend" aria-hidden="true">
-              <span style="--swatch: var(--series-1)">{s.name}</span>
-              <span style="--swatch: var(--series-muted)">{s.province} average per area (cases)</span>
-            </div>
-            <div class="chart-box">
-              <canvas
-                id="trend"
-                role="img"
-                aria-label={`Line chart of yearly serious crimes in ${s.name}, ${meta.years[0]} to ${latest}, with the ${s.province} average per area. The same figures are in the table below.`}
-              ></canvas>
-            </div>
+            <h3>Serious crimes each year</h3>
             {s.peak && (
-              <p class="small muted" style="margin-top:.75rem">
+              <p class="small muted">
                 Peak: {num(s.peak.total)} in {s.peak.year}. {latest} is {pct(s.change_window)} on{" "}
-                {meta.trend_window[0]}.
+                {meta.trend_window[0]}. Cases recorded; the chart under Safety shows the same years per
+                resident.
               </p>
             )}
-            <details>
-              <summary>Show the figures as a table</summary>
-              <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
-                <table>
-                  <thead>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="t-yearly">
+              <table>
+                <caption id="t-yearly" class="visually-hidden">
+                  Serious crimes each year in {s.name}
+                </caption>
+                <thead>
+                  <tr>
+                    <th>Year</th>
+                    <th class="r">{s.name}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {meta.years.map((y, i) => (
                     <tr>
-                      <th>Year</th>
-                      <th class="r">{s.name}</th>
-                      <th class="r">{s.province} average</th>
+                      <td>{y}</td>
+                      <td class="r num">{num(s.series[i])}</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {meta.years.map((y, i) => (
-                      <tr>
-                        <td>{y}</td>
-                        <td class="r num">{num(s.series[i])}</td>
-                        <td class="r num">{num(provAvg[i])}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {s.monthly && (
@@ -366,13 +412,7 @@ const jsonLd = {
               <p class="small muted">
                 Serious crimes recorded each month (quarterly SAPS releases, preliminary).
               </p>
-              <div class="chart-box">
-                <canvas
-                  id="monthly"
-                  role="img"
-                  aria-label={`Bar chart of monthly serious crimes in ${s.name} over the last two years.`}
-                />
-              </div>
+              <MonthBars name={s.name} months={monthLabels} values={s.monthly} />
             </div>
           )}
 
@@ -382,15 +422,15 @@ const jsonLd = {
               Cases recorded, the change on {prevLabel}, and for the main crimes the rate per 100 000
               residents (smoothed where numbers are small) against South Africa's rate.
             </p>
-            <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+            <div class="table-wrap" tabindex="0" role="region" aria-label={`Main crimes, ${latest}`}>
               <table>
                 <thead>
                   <tr>
                     <th>Category</th>
                     <th class="r">{latest}</th>
                     <th class="r">Change</th>
-                    <th class="r">Per 100k residents</th>
-                    <th class="r">SA per 100k</th>
+                    <th class="r">Per 100 000 residents</th>
+                    <th class="r">SA per 100 000</th>
                     {partial && <th class="r">{partialRange}</th>}
                   </tr>
                 </thead>
@@ -402,7 +442,7 @@ const jsonLd = {
                       </th>
                       <td class="r num">{num(c.count)}</td>
                       <td class="r">
-                        <Delta change={c.yoy} against={prevLabel} />
+                        <Delta change={c.yoy} against={prevLabel} before={c.prev} after={c.count} />
                       </td>
                       <td class="r num">{rated ? rateFmt(rateOf(c.key)?.eb ?? rateOf(c.key)?.rate) : "–"}</td>
                       <td class="r num muted">{rateFmt(rateOf(c.key)?.national)}</td>
@@ -417,7 +457,7 @@ const jsonLd = {
               {groups.map((g) => (
                 <>
                   <h3 style="margin-top:1rem">{g.label}</h3>
-                  <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+                  <div class="table-wrap" tabindex="0" role="region" aria-label={g.label}>
                     <table>
                       <thead>
                         <tr>
@@ -434,7 +474,7 @@ const jsonLd = {
                             <td class="r num">{num(c.prev)}</td>
                             <td class="r num">{num(c.count)}</td>
                             <td class="r">
-                              <Delta change={c.yoy} />
+                              <Delta change={c.yoy} before={c.prev} after={c.count} />
                             </td>
                           </tr>
                         ))}
@@ -449,7 +489,7 @@ const jsonLd = {
           <div class="grid grid-2" style="margin-top:1rem">
             {s.rates && (
               <div class="card">
-                <h3>Crime per 100,000 people</h3>
+                <h3>Crime per 100 000 people</h3>
                 <p class="small muted">
                   For the wider {s.district} ({num(s.rates.district_population)} people), its province and the
                   country.
@@ -498,7 +538,7 @@ const jsonLd = {
           {s.neighbours.length > 0 && (
             <section class="card" aria-label="Neighbouring areas" style="margin-top:1rem">
               <h3 style="margin-top:0">Neighbouring areas</h3>
-              <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+              <div class="table-wrap" tabindex="0" role="region" aria-label="Neighbouring areas">
                 <table>
                   <thead>
                     <tr>
@@ -541,23 +581,11 @@ const jsonLd = {
     )}
   </section>
 
-  {hasMap && (
-    <ProfileMap
-      id={s.id}
-      name={s.name}
-      lat={s.lat}
-      lon={s.lon}
-      pinColors={AMENITY_COLORS}
-      pinLabels={s.amenities ? amenityLabels.map((c) => c.label) : []}
-    />
-  )}
-
   {s.schools && (
     <section class="topic" aria-labelledby="h-schools">
       <h2 id="h-schools">Schools</h2>
       <p class="topic-lede">{schoolSummary(s.name, s.schools, areaMeta?.schools)}</p>
       <div class="topic-figs">
-        {hasMap && <TopicMap topic="schools" {...mapProps} title="Every school, by matric pass rate" />}
         <div class="topic-charts">
           <SchoolDots
             name={s.name}
@@ -568,8 +596,17 @@ const jsonLd = {
         </div>
       </div>
       <KeyFigures items={schoolFigs} name={s.name} />
+      {hasMap && (
+        <TopicMap
+          topic="schools"
+          {...mapProps}
+          compact
+          title="Every school, by matric pass rate"
+          button="Show the schools on a map"
+        />
+      )}
       <details class="more">
-        <summary>All {num(s.schools.count)} schools</summary>
+        <summary>More on schools: all {num(s.schools.count)} schools</summary>
         <div class="more-body">
           <AreaExtras station={s} areaMeta={areaMeta} part="schools" />
         </div>
@@ -581,14 +618,22 @@ const jsonLd = {
     <h2 id="h-living">Living here</h2>
     <p class="topic-lede">{livingLede}</p>
     <div class="topic-figs">
-      {hasMap && <TopicMap topic="living" {...mapProps} title="Where people live, and everyday places" />}
       <div class="topic-charts">
         <DistanceBars name={s.name} rows={s.access ?? []} />
       </div>
     </div>
     {livingNums.length > 0 && <KeyFigures items={livingNums} name={s.name} />}
+    {hasMap && (
+      <TopicMap
+        topic="living"
+        {...mapProps}
+        compact
+        title="Where people live, and everyday places"
+        button="Show where people live on a map"
+      />
+    )}
     <details class="more">
-      <summary>Shops, clinics, transport, people and light at night</summary>
+      <summary>More on living here: shops, clinics, transport, people and light at night</summary>
       <div class="more-body profile-grid">
         <section class="card" aria-label="People and place">
           <h3>People and place</h3>
@@ -706,13 +751,21 @@ const jsonLd = {
       <h2 id="h-environment">Environment</h2>
       <p class="topic-lede">{envLede}</p>
       <div class="topic-figs">
-        {hasMap && <TopicMap topic="environment" {...mapProps} title="Air pollution here and next door" />}
         <div class="topic-charts">
           <KeyFigures items={envNums} name={s.name} />
         </div>
       </div>
+      {hasMap && (
+        <TopicMap
+          topic="environment"
+          {...mapProps}
+          compact
+          title="Air pollution here and next door"
+          button="Show air pollution on a map"
+        />
+      )}
       <details class="more">
-        <summary>Air, flood risk and climate in detail</summary>
+        <summary>More on the environment: air, flood risk and climate</summary>
         <div class="more-body profile-grid">
           <LivingExtras station={s} areaMeta={areaMeta} part="environment" />
         </div>
@@ -725,15 +778,21 @@ const jsonLd = {
       <h2 id="h-service-delivery">Service delivery</h2>
       <p class="topic-lede">{svcLede}</p>
       <div class="topic-figs">
-        {hasMap && (
-          <TopicMap topic="services" {...mapProps} title="Protest days nearby, with clinics and hospitals" />
-        )}
         <div class="topic-charts">
           <KeyFigures items={svcNums} name={s.name} />
         </div>
       </div>
+      {hasMap && (
+        <TopicMap
+          topic="services"
+          {...mapProps}
+          compact
+          title="Protest days nearby, with clinics and hospitals"
+          button="Show protests and clinics on a map"
+        />
+      )}
       <details class="more">
-        <summary>Protests, water quality, clinics and the household survey</summary>
+        <summary>More on services: protests, water quality, clinics and the household survey</summary>
         <div class="more-body profile-grid">
           <LivingExtras station={s} areaMeta={areaMeta} part="services" />
         </div>
@@ -745,16 +804,22 @@ const jsonLd = {
     <h2 id="h-council">Council and services</h2>
     <p class="topic-lede">{councilLede}</p>
     <div class="topic-figs">
-      {s.municipality && hasMap && (
-        <TopicMap topic="council" {...mapProps} title={`Who won each ward, ${muniName} and around`} />
-      )}
       <div class="topic-charts">
         <AuditRow muni={muniName} audit={audit} />
         <KeyFigures items={councilNums} name={s.name} />
       </div>
     </div>
+    {s.municipality && hasMap && (
+      <TopicMap
+        topic="council"
+        {...mapProps}
+        compact
+        title={`Who won each ward, ${muniName} and around`}
+        button="Show ward results on a map"
+      />
+    )}
     <details class="more">
-      <summary>Water, power, finances and election results</summary>
+      <summary>More on the council: water, power, finances and election results</summary>
       <div class="more-body profile-grid">
         <AreaExtras station={s} areaMeta={areaMeta} part="services" />
         <section class="card" aria-label="Local government">
@@ -822,6 +887,23 @@ const jsonLd = {
       </div>
     </details>
   </section>
+
+  {showMap && (
+    <section class="topic topic-map" aria-labelledby="h-map">
+      <h2 id="h-map">Map</h2>
+      <p class="topic-lede">
+        Streets, land use, schools and every mapped place in {s.name}, with the areas around it.
+      </p>
+      <ProfileMap
+        id={s.id}
+        name={s.name}
+        lat={s.lat}
+        lon={s.lon}
+        pinColors={AMENITY_COLORS}
+        pinLabels={s.amenities ? amenityLabels.map((c) => c.label) : []}
+      />
+    </section>
+  )}
 
   {(saferPeers.length > 0 || saferNear.length > 0) && (
     <section aria-labelledby="h-alts" class="alts">
@@ -895,7 +977,9 @@ const jsonLd = {
     <details class="embed no-print">
       <summary>Put this scorecard on your website</summary>
       <p class="small">
-        Free for estate agents, community groups and news sites. It updates itself when new figures come out.
+        Free with za-stats branding, for estate agents, community groups and news sites. It updates itself
+        when new figures come out. <a href={url("agents/")}>Agents' Pro plan</a> will put your own logo on it
+        instead.
       </p>
       <label for="embed-code" class="small muted">
         Copy this code
@@ -913,35 +997,15 @@ const jsonLd = {
       : `Crime figures are SAPS audited annual statistics.`}{" "}
     <a href={url("about/")}>Sources and methods</a>.
   </p>
-
-  <script type="application/json" id="chart-data" set:html={inlineJson(chartData)} />
 </Base>
 
 <script>
-  import { barChart, lineChart } from "../../scripts/charts";
-  import { initSaveButtons, initShareButtons } from "../../scripts/saved";
-  initSaveButtons();
+  import { compareHref, initShareButtons, onShortlistChange } from "../../scripts/saved";
   initShareButtons();
-
-  const raw = document.getElementById("chart-data")?.textContent;
-  if (raw) {
-    const d = JSON.parse(raw) as {
-      years: string[];
-      station: (number | null)[];
-      province: (number | null)[];
-      months: string[];
-      monthly: (number | null)[] | null;
-    };
-    const trend = document.getElementById("trend") as HTMLCanvasElement | null;
-    if (trend) {
-      lineChart(trend, d.years, [
-        { label: "This area", data: d.station, colorVar: "--series-1" },
-        { label: "Province average", data: d.province, colorVar: "--series-muted", dashed: true },
-      ]);
-    }
-    const monthly = document.getElementById("monthly") as HTMLCanvasElement | null;
-    if (monthly && d.monthly) {
-      barChart(monthly, d.months, { label: "Serious crimes", data: d.monthly, colorVar: "--series-1" });
-    }
+  const cmp = document.querySelector<HTMLAnchorElement>("[data-compare-with]");
+  if (cmp) {
+    const paint = () => (cmp.href = compareHref(cmp.dataset.compareWith));
+    paint();
+    onShortlistChange(paint);
   }
 </script>

@@ -33,10 +33,8 @@ const placed = rows.map((r) => {
   return { ...r, x, lane, r: 4 + Math.sqrt((r.wrote ?? 0) / maxW) * 6 };
 });
 const laneCount = Math.max(1, lanes.length);
-const lo = Math.max(
-  0,
-  Math.floor(Math.min(...rows.map((r) => r.pass_pct ?? 100), national ?? 100) / 10) * 10 - 10,
-);
+// The same axis on every page (40 to 100%), so pages can be compared; 0 to 100% if a school is below.
+const lo = Math.min(...rows.map((r) => r.pass_pct ?? 100)) < 40 ? 0 : 40;
 const pos = (v: number) => ((v - lo) / (100 - lo)) * 100;
 ---
 

@@ -69,6 +69,13 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           # Waitlist form endpoint: a repository variable (Settings > Secrets and variables > Actions > Variables).
           PUBLIC_SIGNUP_URL: ${{ vars.PUBLIC_SIGNUP_URL }}
+          # Area pages point og:image at area/<id>/og.jpg, made by the next step.
+          PUBLIC_AREA_CARDS: "1"
+      - name: Share pictures (one per area)
+        run: npx playwright install --with-deps chromium && node scripts/og-cards.mjs
+        working-directory: site
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist

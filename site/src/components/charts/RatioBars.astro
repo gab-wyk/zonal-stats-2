@@ -18,14 +18,22 @@ interface Props {
   caption: string;
 }
 const { name, rows, caption } = Astro.props;
-// Log scale centred on 1x, so "half" and "double" sit the same distance from the line.
-const extreme = Math.max(4, ...rows.map((r) => Math.max(r.ratio, 1 / Math.max(r.ratio, 0.01))));
-// The scale always reaches the largest multiple (up to 128×), so no bar is cut at the edge.
-const lim = Math.min(Math.ceil(Math.log2(extreme)), 7);
-const pos = (r: number) => 50 + (Math.max(-lim, Math.min(lim, Math.log2(Math.max(r, 0.01)))) / lim) * 50;
+// One fixed log scale on every page (⅛× to 8×), centred on the national rate, so "half" and
+// "double" sit the same distance from the line and a bar means the same on Sea Point as on
+// Moroka. Anything beyond is drawn to the edge with an arrow and its real multiple.
+const lim = 3;
+const pos = (r: number) => 50 + (Math.max(-lim, Math.min(lim, Math.log2(Math.max(r, 0.001)))) / lim) * 50;
+const clipped = (r: number) => Math.abs(Math.log2(Math.max(r, 0.001))) > lim;
 const word = (r: number) =>
   r >= 1.15 ? `${num(r, r < 10 ? 1 : 0)}×` : r <= 0.87 ? `${num(r, r < 0.1 ? 2 : 1)}×` : "≈1×";
-const k = 2 ** Math.floor(lim);
+const TICKS = [
+  { r: 1 / 8, label: "⅛×" },
+  { r: 1 / 4, label: "" },
+  { r: 1 / 2, label: "½×" },
+  { r: 2, label: "2×" },
+  { r: 4, label: "4×" },
+  { r: 8, label: "8×" },
+];
 ---
 
 <figure
@@ -38,25 +46,35 @@ const k = 2 ** Math.floor(lim);
     {rows.map((r) => {
       const at = pos(r.ratio);
       const worse = r.ratio > 1;
+      const cut = clipped(r.ratio);
+      // The multiple sits just past the bar's end; near the edge it sits on the bar in an ink chip.
+      const inside = worse ? at > 80 : at < 20;
       return (
         <li title={`${r.label}: ${num(r.count)} cases, ${num(r.ratio, 2)}× the national rate`}>
           <span class="rb-label">{r.label}</span>
           <span class="rb-track">
+            {TICKS.map((t) => (
+              <span class="rb-grid" style={`left:${pos(t.r)}%`} />
+            ))}
             <span
               class:list={["rb-bar", worse ? "worse" : "better"]}
               style={worse ? `left:50%;width:${at - 50}%` : `left:${at}%;width:${50 - at}%`}
             />
             <span
-              class:list={["rb-val", { inside: worse && at > 82 }]}
+              class:list={["rb-val", { inside }]}
               style={
                 worse
-                  ? at > 82
-                    ? `right:calc(${100 - at}% + 0.3rem)`
+                  ? inside
+                    ? `right:calc(${100 - at}% + 0.2rem)`
                     : `left:calc(${at}% + 0.3rem)`
-                  : `right:calc(${100 - at}% + 0.3rem)`
+                  : inside
+                    ? `left:calc(${at}% + 0.2rem)`
+                    : `right:calc(${100 - at}% + 0.3rem)`
               }
             >
+              {cut && !worse ? "◂ " : ""}
               {word(r.ratio)}
+              {cut && worse ? " ▸" : ""}
             </span>
           </span>
         </li>
@@ -66,9 +84,12 @@ const k = 2 ** Math.floor(lim);
   <div class="rb-axis" aria-hidden="true">
     <span />
     <span class="rb-ticks">
-      <i style={`left:${pos(1 / k)}%`}>{num(k)}× less</i>
-      <i style="left:50%">National rate</i>
-      <i style={`left:${pos(k)}%`}>{num(k)}× more</i>
+      {TICKS.filter((t) => t.label).map((t) => (
+        <i style={`left:${pos(t.r)}%`}>{t.label}</i>
+      ))}
+      <i class="rb-sa" style="left:50%">
+        SA rate
+      </i>
     </span>
   </div>
   <p class="rb-key">
@@ -92,6 +113,14 @@ const k = 2 ** Math.floor(lim);
   }
   .rb-val.inside {
     color: #ffffff;
+    background: var(--ink);
+    padding: 0 0.25rem;
+  }
+  .rb-grid {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--rule-soft);
   }
   li,
   .rb-axis {
@@ -119,17 +148,15 @@ const k = 2 ** Math.floor(lim);
     height: 0.7rem;
   }
   .rb-bar.worse {
-    background: var(--poor);
-    border-radius: 0 2px 2px 0;
+    background: var(--poor-fill);
   }
   .rb-bar.better {
-    background: var(--good-2);
-    border-radius: 2px 0 0 2px;
+    background: var(--good-fill);
   }
   .rb-val {
     position: absolute;
     top: 0.2rem;
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     font-weight: 600;
     color: var(--ink);
     font-variant-numeric: lining-nums tabular-nums;
@@ -143,7 +170,7 @@ const k = 2 ** Math.floor(lim);
   .rb-ticks {
     position: relative;
     height: 100%;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     color: var(--soft);
   }
   .rb-ticks i {
@@ -156,8 +183,12 @@ const k = 2 ** Math.floor(lim);
   .rb-ticks i:first-child {
     transform: none;
   }
-  .rb-ticks i:last-child {
+  .rb-ticks i:nth-last-child(2) {
     transform: translateX(-100%);
+  }
+  .rb-sa {
+    font-weight: 600;
+    color: var(--ink);
   }
   .rb-key {
     display: flex;
@@ -174,9 +205,9 @@ const k = 2 ** Math.floor(lim);
     margin-right: 0.25rem;
   }
   .sw.worse {
-    background: var(--poor);
+    background: var(--poor-fill);
   }
   .sw.better {
-    background: var(--good-2);
+    background: var(--good-fill);
   }
 </style>

@@ -288,12 +288,13 @@ function addLocalContext(
       const region = regionOf(stations.get(id)!).name;
       const n = rated.length;
       if (n < 5) continue;
+      // Short, to sit after the national reading: "In Cape Town: better than 81% (62 areas)".
       const of = (share: string) =>
-        `In ${region}: ${share.toLowerCase().replace(/ of areas$/, ` of its ${n} rated areas`)}`;
+        `In ${region}: ${share.toLowerCase().replace(/ of areas$/, "")} (${n} areas)`;
       if (c.violent && v.has(id)) c.violent.local = of(crimeShare(v.get(id)!));
       if (c.property && p.has(id)) c.property.local = of(crimeShare(p.get(id)!));
       if (c.convenience && a.has(id))
-        c.convenience.local = `In ${region}: better served than ${Math.max(1, Math.min(99, a.get(id)!))}% of its ${n} areas`;
+        c.convenience.local = `In ${region}: better served than ${Math.max(1, Math.min(99, a.get(id)!))}% (${n} areas)`;
     }
   }
 }
@@ -374,7 +375,7 @@ export function getScorecard(id: string): Scorecard {
 
 const provRate = new Map<string, (number | null)[]>();
 /**
- * Serious crime per 100,000 residents each year for a whole province: every rated area's cases over
+ * Serious crime per 100 000 residents each year for a whole province: every rated area's cases over
  * its Census 2022 residents. The same denominator for every year, so it shows the shape, not exact rates.
  */
 export function provinceRateSeries(province: string): (number | null)[] {

@@ -46,7 +46,8 @@ const word = (x: (typeof rows)[number], key: "violent" | "property") =>
     </label>
     <input id="filter" type="search" placeholder="Type to filter" style="margin-top:.35rem" />
   </div>
-  <div class="card table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
+  <p id="filter-status" class="small muted" role="status"></p>
+  <div class="card table-wrap" tabindex="0" role="region" aria-label="Areas in this province">
     <table id="areas">
       <thead>
         <tr>
@@ -93,5 +94,10 @@ const word = (x: (typeof rows)[number], key: "violent" | "property") =>
   input?.addEventListener("input", () => {
     const q = input.value.trim().toLowerCase();
     for (const tr of rows) tr.hidden = q.length > 0 && !(tr.dataset["search"] ?? "").includes(q);
+    const shown = rows.filter((tr) => !tr.hidden).length;
+    const status = document.getElementById("filter-status");
+    if (status)
+      status.textContent =
+        q.length === 0 ? "" : shown ? `Showing ${shown} of ${rows.length} areas` : "No areas match";
   });
 </script>

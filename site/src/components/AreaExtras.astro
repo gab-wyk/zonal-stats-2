@@ -28,8 +28,8 @@ const phaseLabel = { primary: "Primary", secondary: "High school", combined: "Co
 ---
 
 {want("schools") && sch && (
-  <section class="card span-all" aria-labelledby="h-schools" id="schools">
-    <h2 id="h-schools">Schools</h2>
+  <section class="card span-all" aria-labelledby="h-schools-list" id="schools">
+    <h3 id="h-schools-list">All schools in {s.name}</h3>
     <p>{schoolSummary(s.name, sch, sm)}</p>
     <dl class="facts">
       <div>
@@ -111,7 +111,7 @@ const phaseLabel = { primary: "Primary", secondary: "High school", combined: "Co
 
 {want("access") && access.length > 0 && (
   <section class="card" aria-labelledby="h-access" id="getting-around">
-    <h2 id="h-access">Getting around</h2>
+    <h3 id="h-access">Getting around</h3>
     <p class="small muted">{aroundText(s.name, access)}</p>
     <ul class="amen-list access-list">
       {access.map((a) => (
@@ -131,7 +131,7 @@ const phaseLabel = { primary: "Primary", secondary: "High school", combined: "Co
 
 {want("services") && (services.length > 0 || fin) && (
   <section class="card" aria-labelledby="h-services" id="services">
-    <h2 id="h-services">Services and council finances</h2>
+    <h3 id="h-services">Services and council finances</h3>
     {services.length > 0 && (
       <>
         <p class="small muted">

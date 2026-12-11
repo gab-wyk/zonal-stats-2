@@ -21,7 +21,6 @@ import {
   addRaster,
   addSchools,
   boundsOf,
-  classify,
   el,
   loadRegion,
   regionRows,
@@ -241,18 +240,24 @@ async function renderTopic(container: HTMLElement, o: TopicOptions) {
     let colorOf: (p: AreaProps) => string = () => NO_DATA;
     let valueOf: (p: AreaProps) => string = () => "";
     if (o.topic === "safety") {
-      const c = classify("rate", fc, NO_DATA);
+      // The same measure as the headline rating: violent crime per resident, in national fifths.
+      const c = steps(
+        "violent",
+        [20, 40, 60, 80],
+        ramp("--ramp-crime", ["#fde0d9", "#f6a493", "#e05a41", "#b42318", "#6c210d"]),
+        [],
+        "Violent crime per resident, in fifths of all rated areas",
+      );
       map.setPaintProperty("areas-fill", "fill-color", c.color);
-      renderLegend(o.legend, { ...c.legend, ends: ["Least crime", "Most crime"] } as Legend);
-      const cap = el("p", "zl-caption", "Serious crime per resident, in fifths of all areas");
-      o.legend?.prepend(cap);
+      renderLegend(o.legend, { ...c.legend, ends: ["Least violent crime", "Most"] } as Legend);
       colorOf = c.colorOf;
-      valueOf = (a) => (a.rate >= 0 ? `More crime per resident than ${a.rate}% of areas` : "No figure");
+      valueOf = (a) =>
+        (a.violent ?? -1) >= 0 ? `More violent crime per resident than ${a.violent}% of areas` : "Not rated";
     } else if (o.topic === "environment") {
       const c = steps(
         "pm25",
         [10, 15, 20, 30],
-        ramp("--ramp-lights", ["#fde7c4", "#f9c27a", "#f0953a", "#c96417", "#8a3d0c"]),
+        ramp("--ramp-air", ["#ebe6dc", "#cfc5b1", "#a99c84", "#786c58", "#4a4236"]),
         ["10", "15", "20", "30"],
         "Fine particles (PM2.5), µg/m³ a year. WHO guideline 5, SA limit 20",
       );

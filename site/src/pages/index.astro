@@ -10,18 +10,28 @@ import ExploreMap from "../components/ExploreMap.astro";
 import { areaUrl, url } from "../lib/paths";
 
 const meta = getMeta();
-const popular = [
+// Residential areas only, spread across the country: a business district's per-resident crime
+// overstates the risk, so it never stands for the site on its first screen.
+const popularRows = [
+  "claremont",
   "sea-point",
-  "sandton",
-  "stellenbosch",
   "durbanville",
-  "randburg",
-  "westville",
+  "linden",
+  "moroka",
   "garsfontein",
-  "knysna",
+  "durban-north",
+  "westville",
+  "bedfordview",
+  "stellenbosch",
 ]
   .map((id) => getIndex().find((r) => r.id === id))
-  .filter((r): r is NonNullable<typeof r> => Boolean(r));
+  .filter(
+    (r): r is NonNullable<typeof r> => Boolean(r) && !(r as { nonresidential?: string }).nonresidential,
+  );
+// The first row is not a red one.
+const firstCalm = popularRows.findIndex((r) => getScorecard(r.id).violent?.tone !== "poor");
+const popular =
+  firstCalm > 0 ? [popularRows[firstCalm]!, ...popularRows.filter((_, i) => i !== firstCalm)] : popularRows;
 const description = `Is it safe? What's nearby? Who runs it? A free, honest profile of every suburb and town in South Africa: crime per resident, trends, amenities and local government for ${num(meta.station_count)} areas.`;
 const jsonLd = {
   "@context": "https://schema.org",
@@ -40,12 +50,12 @@ const jsonLd = {
       before you sign.
     </h1>
     <p class="lede">
-      Crime per resident, schools, services and the council, for every police precinct in South Africa. Public
-      data, in plain words.
+      Crime per resident, schools, services and the council for {num(meta.station_count)} areas of South
+      Africa, each one a police precinct of a few suburbs. Public data, in plain words.
     </p>
     <form id="search-form" role="search" autocomplete="off" class="home-search">
-      <label for="q" class="visually-hidden">
-        Suburb, town or address
+      <label for="q" class="search-label">
+        Type a suburb, town or street address
       </label>
       <div class="row">
         <input
@@ -71,43 +81,52 @@ const jsonLd = {
   </section>
 
   <section id="saved" class="home-section" aria-labelledby="saved-h" hidden>
-    <h2 id="saved-h">Your saved areas</h2>
+    <h2 id="saved-h" tabindex="-1">
+      Your shortlist
+    </h2>
     <ul id="saved-list" class="saved-list"></ul>
+    <p>
+      <a class="btn" data-compare-shortlist href={url("compare/")} hidden>
+        Compare these
+      </a>
+    </p>
   </section>
 
   <section class="home-section" aria-labelledby="popular-h">
     <h2 id="popular-h">Popular areas</h2>
-    <table class="index-table">
-      <thead>
-        <tr>
-          <th scope="col">Area</th>
-          <th scope="col">City</th>
-          <th scope="col">Violent crime</th>
-          <th scope="col">Crime trend</th>
-          <th scope="col">Schools</th>
-        </tr>
-      </thead>
-      <tbody>
-        {popular.map((r) => {
-          const c = getScorecard(r.id);
-          return (
-            <tr>
-              <th scope="row">
-                <a href={areaUrl(r.id)}>{r.name}</a>
-              </th>
-              <td>
-                {districtLabel(r.district)
-                  .replace(/ District$/, "")
-                  .replace(/^City of /, "")}
-              </td>
-              <td class={`tone-${c.violent?.tone ?? "none"}`}>{c.violent?.word ?? "–"}</td>
-              <td class={`tone-${c.direction?.tone ?? "none"}`}>{c.direction?.word ?? "–"}</td>
-              <td class={`tone-${c.schools?.tone ?? "none"}`}>{c.schools?.word ?? "Too few to rate"}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="popular-h">
+      <table class="index-table popular-table">
+        <thead>
+          <tr>
+            <th scope="col">Area</th>
+            <th scope="col">City</th>
+            <th scope="col">Violent crime</th>
+            <th scope="col">Crime trend</th>
+            <th scope="col">Schools</th>
+          </tr>
+        </thead>
+        <tbody>
+          {popular.map((r) => {
+            const c = getScorecard(r.id);
+            return (
+              <tr>
+                <th scope="row">
+                  <a href={areaUrl(r.id)}>{r.name}</a>
+                </th>
+                <td>
+                  {districtLabel(r.district)
+                    .replace(/ District$/, "")
+                    .replace(/^City of /, "")}
+                </td>
+                <td class={`tone-${c.violent?.tone ?? "none"}`}>{c.violent?.word ?? "–"}</td>
+                <td class={`tone-${c.direction?.tone ?? "none"}`}>{c.direction?.word ?? "–"}</td>
+                <td class={`tone-${c.schools?.tone ?? "none"}`}>{c.schools?.word ?? "Too few to rate"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section class="home-section split" aria-labelledby="finder-h">
@@ -185,8 +204,9 @@ const jsonLd = {
       gap: 1rem;
       align-items: center;
       padding: 0.65rem 0.8rem;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      border: 0;
+      border-bottom: 1px solid var(--rule);
+      border-radius: 0;
       text-decoration: none;
       color: var(--ink);
       background: var(--surface);

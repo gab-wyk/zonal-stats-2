@@ -5,6 +5,7 @@ import type * as GeoJSON from "geojson";
 import { getIndex, getStation } from "./data";
 import { regionOf, type Region } from "./region";
 import type { AreaProps } from "./types";
+import { getScorecards } from "./scores";
 
 export type Areas = GeoJSON.FeatureCollection<GeoJSON.Geometry, AreaProps>;
 
@@ -34,7 +35,11 @@ export function getRegion(id: string): Region<AreaProps> {
       rows: new Map(getIndex().map((row) => [row.id, row])),
     });
     // Only what the area maps read: the rest stays in the national file for the home page.
-    r.features = r.features.map((f) => ({ ...f, properties: pick(f.properties) }));
+    const cards = getScorecards();
+    r.features = r.features.map((f) => ({
+      ...f,
+      properties: { ...pick(f.properties), violent: cards.get(f.properties.id)?.violent?.pct ?? -1 },
+    }));
     regions.set(id, r);
   }
   return r;

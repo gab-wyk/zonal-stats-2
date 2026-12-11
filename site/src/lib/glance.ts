@@ -18,6 +18,19 @@ export interface Tile {
   note?: string | undefined;
 }
 
+/** What a meter says to a screen reader, the same words on every page. */
+export const meterLabel = (level: number): string =>
+  `${["Worst", "Second-worst", "Middle", "Second-best", "Best"][Math.max(0, Math.min(4, Math.round(level)))]} fifth of areas`;
+
+/** The area-page section each rating is explained in. */
+export const TILE_SECTION: Record<Tile["key"], string> = {
+  violent: "h-safety",
+  property: "h-safety",
+  schools: "h-schools",
+  convenience: "h-living",
+  gov: "h-council",
+};
+
 export function glanceTiles(s: Station, card: Scorecard): Tile[] {
   const st = card.status.status;
   const unrated =

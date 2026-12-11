@@ -44,51 +44,51 @@ const access = (key: string) => (s: Station) => s.access?.find((a) => a.key === 
 
 export const DIST = {
   "rate-total": {
-    unit: "serious crimes per 100,000 residents, smoothed",
+    unit: "serious crimes per 100 000 residents, smoothed",
     get: rate("total"),
     better: "low",
     log: true,
   },
   "rate-murder": {
-    unit: "murders per 100,000 residents, smoothed",
+    unit: "murders per 100 000 residents, smoothed",
     get: rate("murder"),
     better: "low",
     log: true,
     dp: 1,
   },
   "rate-burglary": {
-    unit: "home burglaries per 100,000 residents, smoothed",
+    unit: "home burglaries per 100 000 residents, smoothed",
     get: rate("burglary-residential"),
     better: "low",
     log: true,
   },
   "rate-carjacking": {
-    unit: "carjackings per 100,000 residents, smoothed",
+    unit: "carjackings per 100 000 residents, smoothed",
     get: rate("carjacking"),
     better: "low",
     log: true,
     dp: 1,
   },
   "rate-robbery": {
-    unit: "armed robberies per 100,000 residents, smoothed",
+    unit: "armed robberies per 100 000 residents, smoothed",
     get: rate("robbery-aggravating"),
     better: "low",
     log: true,
   },
   "rate-assault": {
-    unit: "serious assaults per 100,000 residents, smoothed",
+    unit: "serious assaults per 100 000 residents, smoothed",
     get: rate("assault-gbh"),
     better: "low",
     log: true,
   },
   "rate-car-theft": {
-    unit: "thefts from cars per 100,000 residents, smoothed",
+    unit: "thefts from cars per 100 000 residents, smoothed",
     get: rate("theft-from-motor-vehicle"),
     better: "low",
     log: true,
   },
   "rate-rape": {
-    unit: "rapes per 100,000 residents, smoothed",
+    unit: "rapes per 100 000 residents, smoothed",
     get: rate("rape"),
     better: "low",
     log: true,
@@ -287,6 +287,12 @@ export function standing(key: DistKey, v: number): { text: string; tone: "good" 
   // Never "better than 100%": the area itself is one of them.
   const below = Math.max(1, Math.min(99, shareBelow(sp, v)));
   const of = m.of ?? "areas";
+  // Many areas share the value (most have no protests, say): a rank would be made up.
+  const tied = (sp.sorted.filter((x) => x === v).length / sp.sorted.length) * 100;
+  if (tied > 20) {
+    const t = Math.max(1, Math.min(99, Math.round(tied)));
+    return { text: v === 0 ? `None, like ${t}% of ${of}` : `The same as ${t}% of ${of}`, tone: "fair" };
+  }
   if (m.better === null) {
     const hi = Math.round(below);
     return hi >= 50
