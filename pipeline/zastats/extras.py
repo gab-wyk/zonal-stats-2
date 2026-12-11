@@ -153,7 +153,13 @@ NOT_HOSPITAL = re.compile(
     r"therapy|assessment|shop\w*|pharmacy|surgery|practice|day hospital)\b",
     re.IGNORECASE,
 )
-IS_HOSPITAL = re.compile(r"hospital|mediclinic|netcare|life healthcare|hospice", re.IGNORECASE)
+# Private hospital groups whose hospitals are named "clinic" or "medical centre": Mediclinic (also written
+# "Medi Clinic", "Medi-clinic"), Life Healthcare ("Life Flora Clinic", "Life Carstenhof"), Netcare, and
+# independents such as Arwyp Medical Centre (Kempton Park) and Carstenhof Clinic (Midrand).
+IS_HOSPITAL = re.compile(
+    r"hospital|medi[- ]?clinic|netcare|life healthcare|^life\b|\barwyp\b|\bcarstenhof\b|hospice",
+    re.IGNORECASE,
+)
 
 
 def is_hospital_name(name: str) -> bool:
@@ -164,10 +170,55 @@ def is_hospital_name(name: str) -> bool:
     return not NOT_HOSPITAL.search(n)
 
 
-def access_by_area(access: pd.DataFrame | None) -> tuple[dict[str, Any], dict[str, Any] | None]:
+# Not where a resident goes for general care: left out of the fallback for the nearest hospital.
+SPECIALIST = re.compile(r"hospice|psychiatric|mental|chest|\btb\b|tuberculosis|rehab|frail care", re.IGNORECASE)
+
+
+def _haversine_km(lat1: Any, lon1: Any, lat2: Any, lon2: Any) -> Any:
+    import numpy as np
+
+    p1, p2 = np.radians(lat1), np.radians(lat2)
+    dp, dl = p2 - p1, np.radians(lon2) - np.radians(lon1)
+    a = np.sin(dp / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
+    return 6371.0 * 2 * np.arcsin(np.sqrt(a))
+
+
+def nearest_named_hospitals(stations: pd.DataFrame | None, points: pd.DataFrame | None) -> dict[str, tuple[float, str]]:
+    """For every station: the nearest health facility whose name says it is a hospital, straight line in km.
+
+    Used when the nearest ``amenity=hospital`` in access.csv turns out to be a clinic: the next real
+    hospital, from the same OpenStreetMap extract (amenity_points, health facilities named as hospitals).
+    """
+    if stations is None or points is None or points.empty:
+        return {}
+    h = points[points["category"] == "health"].drop_duplicates(["name", "lat", "lon"])
+    named = h["name"].fillna("").astype(str)
+    real = named.map(lambda n: bool(IS_HOSPITAL.search(n)) and is_hospital_name(n) and not SPECIALIST.search(n))
+    h = h[named.str.strip().ne("") & real]
+    if h.empty:
+        return {}
+    lat, lon = h["lat"].to_numpy(dtype=float), h["lon"].to_numpy(dtype=float)
+    names = h["name"].astype(str).to_numpy()
+    st = stations.set_index("id") if "id" in stations.columns else stations
+    out: dict[str, tuple[float, str]] = {}
+    for sid, r in st.iterrows():
+        if pd.isna(r.get("lat")) or pd.isna(r.get("lon")):
+            continue
+        d = _haversine_km(float(r["lat"]), float(r["lon"]), lat, lon)
+        i = int(d.argmin())
+        out[str(sid)] = (round(float(d[i]), 1), str(names[i]))
+    return out
+
+
+def access_by_area(
+    access: pd.DataFrame | None,
+    stations: pd.DataFrame | None = None,
+    points: pd.DataFrame | None = None,
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
     if access is None or access.empty:
         return {}, None
     out: dict[str, Any] = {}
+    fallback: dict[str, tuple[float, str]] | None = None
     for r in access.to_dict("records"):
         items = []
         for k, label in ACCESS_LABELS.items():
@@ -183,7 +234,13 @@ def access_by_area(access: pd.DataFrame | None) -> tuple[dict[str, Any], dict[st
             # OpenStreetMap tags some clinics and day-care centres as hospitals: "hospital" is said only of
             # a hospital, so a clinic-named one is dropped rather than shown as the nearest hospital.
             if k == "hospital" and isinstance(name, str) and not is_hospital_name(name):
-                continue
+                # ...and replaced by the nearest facility named as a hospital, when there is one.
+                if fallback is None:
+                    fallback = nearest_named_hospitals(stations, points)
+                alt = fallback.get(str(r["station_id"]))
+                if alt is None:
+                    continue
+                km, name = alt
             items.append({"key": k, "label": label, "km": km, "name": name if isinstance(name, str) else ""})
         out[str(r["station_id"])] = items
     meta = {

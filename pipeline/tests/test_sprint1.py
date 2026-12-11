@@ -81,6 +81,49 @@ def test_hospital_means_a_hospital():
     assert is_hospital_name("Tintswalo Hospital")
     assert is_hospital_name("Mediclinic Cape Gate")
     assert is_hospital_name("")  # tagged amenity=hospital with no name
+    # Private hospitals named "clinic" or "medical centre" (S5, round 2) stay hospitals.
+    for real in [
+        "Medi Clinic Worcester",
+        "Medi clinic Sandton",
+        "Hoogland Medi-clinic",
+        "Legae Medi-Clinic",
+        "Life Flora Clinic",
+        "Arwyp Medical Centre",
+        "Carstenhof Clinic",
+        "Netcare Mulbarton Hospital",
+    ]:
+        assert is_hospital_name(real), real
+    for clinic in ["Kwazakhele Day Hospital", "Lenasia Clinic", "Sasol Medical Centre", "Imbalenhle CHC"]:
+        assert not is_hospital_name(clinic), clinic
+
+
+def test_a_clinic_tagged_as_a_hospital_gives_way_to_the_nearest_real_hospital():
+    from zastats.extras import access_by_area
+
+    access = pd.DataFrame(
+        [
+            {"station_id": "a", "hospital_km": 1.0, "hospital_name": "Lenasia Clinic"},
+            {"station_id": "b", "hospital_km": 2.0, "hospital_name": "Medi Clinic Worcester"},
+        ]
+    )
+    stations = pd.DataFrame([{"id": "a", "lat": -26.0, "lon": 28.0}, {"id": "b", "lat": -33.6, "lon": 19.4}])
+    points = pd.DataFrame(
+        [
+            {"station_id": "x", "category": "health", "name": "Lenasia Clinic", "lat": -26.0, "lon": 28.0},
+            {
+                "station_id": "x",
+                "category": "health",
+                "name": "Thabamoopo Psychiatric Hospital",
+                "lat": -26.0,
+                "lon": 28.01,
+            },
+            {"station_id": "x", "category": "health", "name": "Lenmed Hospital", "lat": -26.0, "lon": 28.05},
+        ]
+    )
+    out, _ = access_by_area(access, stations, points)
+    a = next(x for x in out["a"] if x["key"] == "hospital")
+    assert a["name"] == "Lenmed Hospital" and 4.5 < a["km"] < 5.5
+    assert next(x for x in out["b"] if x["key"] == "hospital")["name"] == "Medi Clinic Worcester"
 
 
 needs_counts = pytest.mark.skipif(not COUNTS.exists(), reason="canonical counts not present")
@@ -91,32 +134,64 @@ needs_site = pytest.mark.skipif(
 )
 
 
+def _recomputed_total_trend(sid: str) -> float:
+    """A station's ten-year trend recomputed from counts.parquet alone, as the chart draws it: SAPS's total
+    less commercial crime, and the newest quarterly-only year and the year before it both summed from the
+    monthly figures (one basis for the two years the change compares)."""
+    c = pd.read_parquet(COUNTS)
+    net = build.headline_counts(c[c["category"].isin([config.TOTAL, build.COMMERCIAL])])
+    tot = net[(net["category"] == config.TOTAL) & (net["station_id"] == sid)]
+    fy = tot[tot["period_type"] == "fy"].set_index("period")["count"]
+    months = tot[tot["period_type"] == "month"]
+    y0 = int(max(fy.index)[:4]) + 1  # the year after the newest annual file exists only as months
+
+    def fiscal(y: int) -> float:
+        m = months[(months["period"] >= f"{y}-04") & (months["period"] <= f"{y + 1}-03")]
+        return float(m["count"].sum())
+
+    years = [f"{y}/{(y + 1) % 100:02d}" for y in range(y0 - 9, y0 - 1)]
+    series = [float(fy[y]) for y in years] + [fiscal(y0 - 1), fiscal(y0)]
+    x = np.arange(len(series), dtype=float)
+    return stats.theilslopes(series, x)[0] / float(np.median(series)) * 100
+
+
 @needs_counts
 def test_b5_rondebosch_trend_reproduces_from_the_published_counts():
-    """Acceptance B5: Rondebosch's trend is unchanged by Sprint 1 and recomputable from counts.parquet alone."""
-    c = pd.read_parquet(COUNTS)
-    tot = c[(c["category"] == config.TOTAL)]
-    fy = tot[tot["period_type"] == "fy"].pivot_table(index="station_id", columns="period", values="count")
-    months = tot[tot["period_type"] == "month"]
-    # 2025/26 exists only as months (Apr 2025 to Mar 2026), and 2024/25 as both.
-    m2526 = months[(months["period"] >= "2025-04") & (months["period"] <= "2026-03")]
-    m2425 = months[(months["period"] >= "2024-04") & (months["period"] <= "2025-03")]
-    q26 = m2526.groupby("station_id")["count"].sum()
-    q25 = m2425.groupby("station_id")["count"].sum()
-    both = fy["2024/25"].dropna().index.intersection(q25.index)
-    nat = fy.loc[both, "2024/25"].sum() / q25[both].sum()
+    """Acceptance B5: Rondebosch's printed trend is recomputable from counts.parquet alone, on the same
+    series the chart draws (commercial crime left out). An invariant, not a frozen number: it holds after
+    every SAPS refresh. (Restated in round 2: on the charted series it is -9,8% a year, "falling", where
+    the raw 17-crime total gave -7,4%; see sprint1/builder-response.md.)"""
     sid = "rondebosch"
-    factor = (fy.at[sid, "2024/25"] + build.LATEST_BASIS_PRIOR * nat) / (q25[sid] + build.LATEST_BASIS_PRIOR)
-    years = [f"{y}/{(y + 1) % 100:02d}" for y in range(2016, 2025)]
-    series = [float(fy.at[sid, y]) for y in years] + [float(q26[sid]) * factor]
-    x = np.arange(len(series), dtype=float)
-    slope = stats.theilslopes(series, x)[0] / float(np.median(series)) * 100
-    assert round(slope, 1) == -7.4  # the figure published before Sprint 1
+    slope = _recomputed_total_trend(sid)
     if (SITE / "stations" / f"{sid}.json").exists():
         doc = json.loads((SITE / "stations" / f"{sid}.json").read_text())
         t = next(t for t in doc["analysis"]["trends"] if t["key"] == "total")
-        assert t["slope_pct"] == round(slope, 1) and t["from"] == "2016/17" and t["to"] == "2025/26"
-        assert t["label"] == "no-clear-trend"
+        assert t["slope_pct"] == round(slope, 1)
+
+
+@needs_site
+def test_trend_is_tested_on_the_series_the_chart_draws():
+    """S4: the printed ten-year slope is the slope of the drawn series, for every rankable area."""
+    from zastats import analysis
+
+    meta = json.loads((SITE / "meta.json").read_text())
+    years = meta["years"]
+    off, checked = [], 0
+    for f in (SITE / "stations").glob("*.json"):
+        d = json.loads(f.read_text())
+        if d.get("data_status") != "ok" or (d.get("area") or {}).get("population", 0) < 5000:
+            continue
+        t = next((t for t in (d.get("analysis") or {}).get("trends", []) if t["key"] == "total"), None)
+        if not t:
+            continue
+        i0, i1 = years.index(t["from"]), years.index(t["to"])
+        drawn = analysis.trend([None if v is None else float(v) for v in d["series"][i0 : i1 + 1]], years[i0 : i1 + 1])
+        if drawn:
+            checked += 1
+            if abs(drawn["slope_pct"] - t["slope_pct"]) > 0.05:
+                off.append((d["id"], t["slope_pct"], drawn["slope_pct"]))
+    assert checked > 500
+    assert off == []
 
 
 @needs_site
@@ -135,6 +210,9 @@ def test_built_data_has_one_basis_per_year_and_no_test_sites_or_protests():
         for a in d.get("access") or []:
             if a["key"] == "hospital" and a.get("name"):
                 assert is_hospital_name(a["name"]), (d["id"], a["name"])
+    for sid in ["worcester", "kempton-park", "fairland"]:
+        d = json.loads((SITE / "stations" / f"{sid}.json").read_text())
+        assert any(a["key"] == "hospital" for a in d.get("access") or []), sid
     mm = json.loads((SITE / "stations" / "mmametlake.json").read_text())
     assert mm["peak"]["total"] != 1379 and 1379 not in mm["series"]
     hd = json.loads((SITE / "stations" / "honeydew.json").read_text())

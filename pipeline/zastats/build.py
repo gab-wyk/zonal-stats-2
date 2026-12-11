@@ -257,8 +257,8 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     #   (Mmametlake: 358 in the annual 2024/25 file, 32 in the quarterly ones) and say nothing about the street.
     # - One basis per year: when the newest year exists only as quarterly sums, the year before is shown on the
     #   same quarterly basis, so a year's figure, its change and the peak agree.
-    # The statistics (trend tests, 12-month momentum, rates per resident, flags) keep SAPS's published 17-crime
-    # total on the annual basis, as the methodology says, so they are unchanged and reproducible from the counts.
+    # The trend tests and 12-month momentum use exactly the series the chart beside them draws (``shown`` and
+    # ``months_shown``). Rates per resident and the flags keep SAPS's published 17-crime total.
     head_table, head_cov = fiscal_years(headline_counts(counts[counts["category"].isin([config.TOTAL, COMMERCIAL])]))
     head_wide = head_table.pivot_table(index=["station_id", "category"], columns="year", values="count", aggfunc="sum")
     head_wide = head_wide.reindex(columns=years)
@@ -282,8 +282,6 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         except KeyError:
             return pd.Series(index=ids, dtype="float64")
         return s.reindex(ids)
-
-    compare_prev = cov["compare_prev"]
 
     def prev_like(cat: str) -> pd.Series:
         """Previous-year values on the same basis as the latest year (the headline total for ``total``)."""
@@ -446,28 +444,31 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
     new_stations = opening_neighbours(boundaries, total_series, years, profile["neighbours"], analysis.TREND_YEARS)
     # Areas whose boundaries changed in the last two years: their recent changes compare different areas.
     recently_split = {sid for sid, b in boundaries.items() if b["start"] >= len(years) - 2}
-    adjust = latest_basis_factors(wide, years, compare_prev, cov["basis"])
+    # The series the trend is tested on is the one the chart draws (``shown``): commercial crime out of the
+    # total, and the year before a quarterly-only year on the same quarterly basis. No rescaling, so the
+    # printed slope is recomputable from the drawn points.
+    trend_wide = shown
 
     def trend_series(sid: str, cat: str) -> list[float | None]:
-        s = station_series(sid, cat)
+        if (sid, cat) not in trend_wide.index:
+            s: list[float | None] = [None] * len(years)
+        else:
+            s = [None if pd.isna(v) else float(v) for v in trend_wide.loc[(sid, cat)].tolist()]
         o = analysis.opened(total_series[sid])
         if o is not None:
             s = [None if i < o else v for i, v in enumerate(s)]
-        if adjust is not None and s and s[-1] is not None:
-            s[-1] = s[-1] * adjust(sid, cat)
         return s
 
     def national_series(cat: str) -> list[float | None]:
         try:
-            w = wide.xs(cat, level="category").reindex(ids)
+            w = trend_wide.xs(cat, level="category").reindex(ids)
         except KeyError:
             return [None] * len(years)
-        # Only stations reported in every year, so new stations do not add a false rise.
-        w = w.dropna()
-        out = [float(v) for v in w.sum().tolist()]
-        if adjust is not None and out:
-            out[-1] = out[-1] * adjust(None, cat)
-        return out
+        # Only stations reported in every year, so new stations do not add a false rise. Years with no figure
+        # for any station (the headline total before SAPS split out commercial crime) stay empty.
+        cols = [y for y in years if w[y].notna().any()]
+        w = w.dropna(subset=cols)
+        return [float(w[y].sum()) if y in cols else None for y in years]
 
     # Analysed: stations that recorded crime this year and a comparable amount
     # last year. Stations that record nothing (satellite offices) or opened
@@ -486,7 +487,7 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
         series=trend_series,
         years=years,
         national_series=national_series,
-        months=months,
+        months=months_shown,
         f=feats,
         neighbours=profile["neighbours"],
         active=scored_ids,
@@ -707,13 +708,12 @@ def build(canonical: dict[str, Any]) -> dict[str, Any]:
             "neighbours": sorted({nb for sid in new_stations for nb in profile["neighbours"].get(sid, [])}),
         },
         "trend_basis": {
-            "latest_adjusted": adjust is not None,
+            "latest_adjusted": False,
             "note": (
-                f"{latest} exists only as quarterly figures. For trends it is scaled by each area's ratio of "
-                f"annual to quarterly figures in {prev}, so every year in a trend is on the annual basis. "
-                "Charts and counts show the figures as published."
+                "Trends are tested on the series the charts draw: serious crime less commercial crime, with "
+                f"{prev} on the same quarterly basis as {latest}."
             )
-            if adjust is not None
+            if cov["basis"].get("latest") == "quarterly"
             else None,
         },
         "area": profile["meta"],
@@ -759,9 +759,6 @@ def nearest_points(sid: str, coords: dict[str, tuple[float | None, float | None]
     others = [(o, la, lo) for o, (la, lo) in coords.items() if o != sid and la is not None and lo is not None]
     others.sort(key=lambda o: (o[1] - lat) ** 2 + ((o[2] - lon) * math.cos(math.radians(lat))) ** 2)
     return [o[0] for o in others[:k]]
-
-
-LATEST_BASIS_PRIOR = 10.0  # pseudo-counts pulling a station's annual/quarterly ratio to the national one
 
 
 COMMERCIAL = "commercial-crime"
@@ -842,35 +839,6 @@ def opening_neighbours(
     return sorted(new)
 
 
-def latest_basis_factors(
-    wide: pd.DataFrame, years: list[str], compare_prev: pd.Series | None, basis: dict[str, str]
-) -> Any:
-    """When the newest year is a sum of quarterly releases, a factor that puts it on the annual basis.
-
-    SAPS's audited annual figures differ from the sum of its quarterly releases for the same year (1-3%
-    nationally, more for some stations). The factor for a station and crime is its annual / quarterly ratio
-    in the year before, shrunk towards the national ratio with ``LATEST_BASIS_PRIOR`` pseudo-counts.
-    Returns ``factor(station_id | None, category) -> float`` or None when no adjustment is needed.
-    """
-    if basis.get("latest") != "quarterly" or compare_prev is None or len(years) < 2:
-        return None
-    prev = years[-2]
-    annual = wide[prev].dropna()
-    q = compare_prev.reindex(annual.index)
-    both = q.notna()
-    a, q = annual[both].astype(float), q[both].astype(float)
-    nat = (a.groupby(level="category").sum() / q.groupby(level="category").sum()).replace([float("inf")], 1.0)
-    nat = nat.fillna(1.0)
-
-    def factor(sid: str | None, cat: str) -> float:
-        r = float(nat.get(cat, 1.0))
-        if sid is None or (sid, cat) not in a.index:
-            return r
-        return float((a[(sid, cat)] + LATEST_BASIS_PRIOR * r) / (q[(sid, cat)] + LATEST_BASIS_PRIOR))
-
-    return factor
-
-
 def per_resident_ratios(
     latest: Any,
     population: pd.Series,
@@ -931,7 +899,9 @@ def area_profiles(canonical: dict[str, Any], ids: list[str]) -> dict[str, Any]:
     from . import extras
 
     out["schools"], meta["schools"] = extras.schools_by_area(canonical.get("schools"))
-    out["access"], meta["access"] = extras.access_by_area(canonical.get("access"))
+    out["access"], meta["access"] = extras.access_by_area(
+        canonical.get("access"), canonical.get("stations"), canonical.get("amenity_points")
+    )
     from . import living
 
     out["living"], meta["living"] = living.by_area(canonical)
