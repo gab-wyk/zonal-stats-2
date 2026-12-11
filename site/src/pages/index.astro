@@ -2,11 +2,10 @@
 import Base from "../layouts/Base.astro";
 import { getIndex, getMeta } from "../lib/data";
 import { METROS } from "../lib/rankings";
-import { PRESETS } from "../lib/finder";
+import { shownPresets } from "../lib/presets";
 import { getScorecard } from "../lib/scores";
 import { num } from "../lib/format";
 import { districtLabel } from "../lib/scale";
-import ExploreMap from "../components/ExploreMap.astro";
 import { areaUrl, url } from "../lib/paths";
 
 const meta = getMeta();
@@ -32,7 +31,7 @@ const popularRows = [
 const firstCalm = popularRows.findIndex((r) => getScorecard(r.id).violent?.tone !== "poor");
 const popular =
   firstCalm > 0 ? [popularRows[firstCalm]!, ...popularRows.filter((_, i) => i !== firstCalm)] : popularRows;
-const description = `Is it safe? What's nearby? Who runs it? A free, honest profile of every suburb and town in South Africa: crime per resident, trends, amenities and local government for ${num(meta.station_count)} areas.`;
+const description = `What's recorded, what's nearby, who runs it: a free, plain profile of every police-precinct area in South Africa: recorded crime against the SA rate, trends, schools, amenities and local government for ${num(meta.station_count)} areas.`;
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -100,7 +99,7 @@ const jsonLd = {
           <tr>
             <th scope="col">Area</th>
             <th scope="col">City</th>
-            <th scope="col">Violent crime</th>
+            <th scope="col">Violent crime (recorded, against the SA rate)</th>
             <th scope="col">Crime trend</th>
             <th scope="col">Schools</th>
           </tr>
@@ -134,10 +133,10 @@ const jsonLd = {
     <div>
       <p class="muted">
         Pick who it's for and the city or province you're looking in, and we rank its areas. Each list has
-        minimums, so a place with high violent crime or no clinic nearby can't top it.
+        minimums, so a place with violent crime above the SA rate or few everyday places can't make it.
       </p>
       <ul class="plain-links">
-        {PRESETS.map((p) => (
+        {shownPresets().map((p) => (
           <li>
             <a href={url(`finder/?for=${p.key}`)}>{p.label}</a>
           </li>
@@ -174,15 +173,17 @@ const jsonLd = {
         <a href={url("about/")}>sources and methods</a> page.
       </li>
       <li>
-        <b>Free for home-seekers.</b> No sign-up and no ads. Estate agents will be able to pay for reports
-        with their own branding; <a href={url("agents/")}>see the plans</a>.
+        <b>Free in beta.</b> No sign-up, no ads and nothing for sale.{" "}
+        <a href={url("agents/")}>For estate agents</a>.
       </li>
     </ol>
   </section>
 
-  <section class="home-section" aria-labelledby="map-h">
+  <section class="home-section split" aria-labelledby="map-h">
     <h2 id="map-h">The whole country</h2>
-    <ExploreMap initial="rate" />
+    <p>
+      <a href={url("map/")}>Open the national map</a>: every area, shaded by the measure you pick.
+    </p>
   </section>
 
   <style>

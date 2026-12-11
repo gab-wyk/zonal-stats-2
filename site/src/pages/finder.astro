@@ -1,7 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
 import { getIndex } from "../lib/data";
-import { FACTORS, METROS, MIN_RESIDENTS, PRESETS } from "../lib/finder";
+import { FACTORS, METROS, MIN_RESIDENTS } from "../lib/finder";
+import { shownPresets } from "../lib/presets";
 import { num } from "../lib/format";
 import { url } from "../lib/paths";
 
@@ -21,7 +22,7 @@ const description =
   <form id="finder" class="finder card">
     <div class="finder-presets" role="group" aria-label="Start from">
       <span class="small muted">Start from:</span>
-      {PRESETS.map((p) => (
+      {shownPresets().map((p) => (
         <button type="button" class="toggle" data-preset={p.key} data-blurb={p.blurb} aria-pressed="false">
           {p.label}
         </button>
@@ -42,9 +43,6 @@ const description =
           {provinces.map((p) => (
             <option value={`prov:${p}`}>{p}</option>
           ))}
-        </optgroup>
-        <optgroup label="Whole country">
-          <option value="all">All of South Africa (favours quiet rural areas)</option>
         </optgroup>
       </select>
     </label>
@@ -84,10 +82,11 @@ const description =
 
   <p class="small muted">
     A match of 100% would mean the best area in the country on everything you picked. Where an area has no
-    figure for something you picked, it is matched on the rest and the result says so. The presets also set
-    minimums: no area with high violent crime, few everyday places or poor services makes their lists. Each
-    reading is explained in <a href={url("about/#scorecard")}>how the ratings work</a>. Recorded burglary is
-    often low where few homes are insured, so treat that factor with care.
+    figure for something you picked, it is matched on the rest and the result says so. Each preset's minimums
+    are in its description, and every area it lists is checked against that description when the site is
+    built. Crime is recorded crime against the SA rate. Each reading is explained in{" "}
+    <a href={url("about/#scorecard")}>how the ratings work</a>. Recorded burglary is often low where few homes
+    are insured, so treat that factor with care.
   </p>
 </Base>
 

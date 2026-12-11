@@ -3,10 +3,25 @@ import Base from "../layouts/Base.astro";
 import { getMeta } from "../lib/data";
 import { monthRange, num } from "../lib/format";
 import { url } from "../lib/paths";
-import { MIN_RANKED_RESIDENTS, MIN_RATED_RESIDENTS, MIN_RATED_SCHOOLS } from "../lib/scale";
+import {
+  MIN_CASES_FOR_RATIO,
+  MIN_RANKED_RESIDENTS,
+  MIN_RATED_RESIDENTS,
+  MIN_RATED_SCHOOLS,
+  VISITOR_RATIO,
+  XSA_EDGES,
+  XSA_WORDS,
+} from "../lib/scale";
 import { VIOLENT_WEIGHTS } from "../lib/scores";
 
 const meta = getMeta();
+const openings = meta.openings ?? { stations: [], neighbours: [] };
+const band = (i: number) =>
+  i === 0
+    ? `under ${XSA_EDGES[0]}×`
+    : i === XSA_EDGES.length
+      ? `${XSA_EDGES[i - 1]}× or more`
+      : `${XSA_EDGES[i - 1]}× to under ${XSA_EDGES[i]}×`;
 const partial = meta.partial;
 const saps = meta.sources.filter((s) => s.id.startsWith("saps-"));
 const v1 = meta.sources.find((s) => s.id === "v1-seed");
@@ -51,11 +66,17 @@ const jsonLd = {
 
     <h2>Which crimes are counted</h2>
     <p>
-      Headline figures use SAPS's <strong>17 community-reported serious crimes</strong>: contact crimes
-      (murder, sexual offences, assault, robbery), contact-related crimes (arson, malicious damage), property
-      crimes (burglary, vehicle theft, stock theft) and other serious crimes (theft, commercial crime,
-      shoplifting). Crimes found through police action, such as drug possession, are shown per area but left
-      out of the headline total, because they measure police activity as much as crime.
+      Headline totals, peaks and changes use SAPS's{" "}
+      <strong>community-reported serious crimes, without commercial crime</strong>: contact crimes (murder,
+      sexual offences, assault, robbery), contact-related crimes (arson, malicious damage), property crimes
+      (burglary, vehicle theft, stock theft), other theft and shoplifting. Commercial crime (fraud and
+      similar) is left out of the headline: its dockets arrive in batches at a few stations and say nothing
+      about the street (Mmametlake's 2024/25 annual figure held 358 commercial cases, its quarterly figures
+      32). It is still shown in each area's table of every category. SAPS published commercial crime
+      separately from 2015/16, so headline totals start that year. Crimes found through police action, such as
+      drug possession, are shown per area but left out of the headline total, because they measure police
+      activity as much as crime. The tested ten-year trends and the 12-month comparison use SAPS's published
+      17-crime total on its annual basis, unchanged, so they can be reproduced from the published files.
     </p>
 
     <h2>Years</h2>
@@ -63,7 +84,7 @@ const jsonLd = {
       SAPS reports by financial year, April to March. The latest complete year is{" "}
       <strong>{meta.latest_year}</strong>.
       {meta.basis.latest === "quarterly"
-        ? ` SAPS has not yet published its audited annual figures for ${meta.latest_year}, so that year is the sum of its four quarterly releases. Changes against ${meta.previous_year} compare quarterly figures with quarterly figures, so both years are counted the same way.`
+        ? ` SAPS has not yet published its audited annual figures for ${meta.latest_year}, so that year is the sum of its four quarterly releases. ${meta.previous_year} is then shown on the same quarterly basis everywhere (counts, charts, peaks and changes), never the audited annual figure beside a quarterly one, so a year has one figure on every page.`
         : ""}
     </p>
     {partial && (
@@ -79,10 +100,11 @@ const jsonLd = {
     <p>
       Every area page opens with five ratings. Search, compare, the province lists, the finder and the
       printable report use the same five, in the same words; there is no other safety scale on the site.
-      Crime, schools and shops are <strong>percentiles</strong>: where the area sits among South Africa's
-      rated areas, so "Low" means "lower than most of South Africa", never a judgement that an area is safe or
-      unsafe. The council rating is a category. There is no single overall score: what matters differs from
-      person to person, so the <a href={url("finder/")}>area finder</a> lets you weigh the ratings yourself.
+      <strong>Crime is recorded crime against the SA rate</strong>: each crime's rate per resident divided by
+      South Africa's rate, so 1× is the national rate. The word never judges whether an area is safe. Schools
+      and shops are <strong>percentiles</strong>: where the area sits among South Africa's rated areas. The
+      council rating is a category. There is no single overall score: what matters differs from person to
+      person, so the <a href={url("finder/")}>area finder</a> lets you weigh the ratings yourself.
     </p>
     <table>
       <thead>
@@ -99,25 +121,38 @@ const jsonLd = {
             Murder, rape, armed robbery, serious assault and carjacking per resident, each smoothed for small
             populations (empirical Bayes) and divided by the national rate, then combined with fixed weights:
             murder {VIOLENT_WEIGHTS["murder"]}, rape {VIOLENT_WEIGHTS["rape"]}, armed robbery{" "}
-            {VIOLENT_WEIGHTS["robbery-aggravating"]}, serious assault and carjacking 1. The combined figure is
-            ranked against every rated area
+            {VIOLENT_WEIGHTS["robbery-aggravating"]}, serious assault and carjacking 1. The word comes from
+            the weighted mean of those ratios. The mean itself is never shown as a number, because one crime
+            can dominate it: the note under the word gives the murder line (always) and the crime that drives
+            the reading most, each against the SA rate. Murder guard: when the area's smoothed murder rate is
+            above the national rate, the word is never below "About the SA rate"
           </td>
-          <td>Very low (best fifth) · Low · Average · High · Very high (worst fifth)</td>
+          <td>
+            {XSA_WORDS.map((w, i) => (
+              <span>
+                {w} ({band(i)}){i < XSA_WORDS.length - 1 ? " · " : ""}
+              </span>
+            ))}
+          </td>
         </tr>
         <tr>
           <td>Break-ins and car crime</td>
           <td>
-            Home burglary and theft from cars per resident, same method, equal weights. These are crimes
-            reported to the police: where few homes are insured, many go unreported, so a low figure can mean
-            under-reporting rather than safety
+            Home burglary and theft from cars per resident, same method, equal weights; the note gives each of
+            the two against the SA rate, never one combined figure (theft from cars can be 35× the SA rate
+            where home burglary is under 2×). These are crimes reported to the police: where few homes are
+            insured, many go unreported, so a low figure can mean under-reporting rather than safety
           </td>
-          <td>Same fifths</td>
+          <td>The same bands</td>
         </tr>
         <tr>
           <td>Schools</td>
           <td>
             The combined matric pass rate of the area's schools, ranked against other areas. Rated only where
-            at least {MIN_RATED_SCHOOLS} schools wrote matric; otherwise "Too few to rate"
+            at least {MIN_RATED_SCHOOLS} schools wrote matric, <strong>and</strong> more than half of the
+            area's high schools (secondary and combined) have a public NSC result. Independent schools mostly
+            write the IEB, which publishes no school-level results, so where they are the majority the tile
+            reads "Not rated" rather than rating the area on its few public schools
           </td>
           <td>Low · Below average · Average · Good · Very good</td>
         </tr>
@@ -144,9 +179,41 @@ const jsonLd = {
     <p>
       The area page and the report also give the <strong>crime trend</strong>, a category: the tested ten-year
       trend in recorded serious crime (Theil–Sen slope, Mann–Kendall test), and whether the latest 12 months
-      moved more than normal ups and downs. Each statement names its window. Under the crime and shops
-      ratings, the same figure is given within the area's own city (for the eight metros) or province.
+      moved more than normal ups and downs. Each statement names its window. Under the crime ratings, the
+      national position ("worse than 93% of areas") and the position within the area's own city (for the eight
+      metros) or province follow as secondary lines; under shops, the city or province position.
     </p>
+
+    <h3 id="openings">When a new police station opens</h3>
+    <p>
+      A new station takes over part of its neighbours' ground, and the counts cannot say how much. So every
+      area next to a station that opened inside the ten-year trend window ({num(openings.stations.length)}{" "}
+      stations, {num(openings.neighbours.length)} neighbouring areas in this release) is trended only from the
+      first full year after the opening. Where that leaves too few years, the page says so instead of giving a
+      trend, and these areas are left out of the "clearest fall" and "clearest rise" lists.
+    </p>
+
+    <h3 id="visitors">The visitor rule</h3>
+    <p>
+      Crime is counted per resident, so a place many people visit, work in or shop in reads higher than the
+      risk to the people who live there. The note "Visitors and commuters" is added by a fixed rule, not by
+      hand, whenever any of these holds:
+    </p>
+    <ol>
+      <li>
+        the area is a business district, harbour, airport or busy commercial area (flagged in the data);
+      </li>
+      <li>
+        any one of the seven rated crimes (murder, rape, armed robbery, serious assault, carjacking, home
+        burglary, theft from cars) is recorded at {VISITOR_RATIO}× the SA rate per resident or more, on at
+        least {MIN_CASES_FOR_RATIO} cases;
+      </li>
+      <li>
+        the area is in the brightest fifth of areas at night but below the 60th percentile for residential
+        density.
+      </li>
+    </ol>
+    <p>The note names which test it met, for example the crime and its ratio.</p>
 
     <h2 id="not-rated">Areas that are not rated</h2>
     <ul>
@@ -171,9 +238,9 @@ const jsonLd = {
       </li>
     </ul>
     <div class="callout">
-      <strong>Free for home-seekers.</strong> za-stats needs no account and shows no ads, and every area page
-      and report is free. Estate agents will be able to pay for reports with their own branding. We never sell
-      or share anything about visitors; saved areas stay in your own browser.
+      <strong>Free in beta.</strong> za-stats needs no account and shows no ads, and every area page and
+      report is free. Nothing is for sale. We never sell or share anything about visitors; saved areas stay in
+      your own browser.
     </div>
 
     <h2>Municipal and metro figures</h2>
@@ -345,11 +412,6 @@ const jsonLd = {
         show no speed.
       </li>
       <li>
-        <strong>Protests.</strong> Days with a protest reported in the news at a named place within 5 km of
-        the area's main centre, from the GDELT event database. Reports placed only at a big city's centre are
-        left out.
-      </li>
-      <li>
         <strong>Tap water.</strong> The 2023 Blue Drop score of the water services authority that runs the
         area's water (its own municipality, or the district), and of each supply system.
       </li>
@@ -400,9 +462,8 @@ const jsonLd = {
       </li>
       <li>
         Internet speeds: Speedtest by Ookla Global Fixed and Mobile Network Performance Maps (
-        <a href="https://github.com/teamookla/ookla-open-data">Ookla open data</a>, CC BY-NC-SA 4.0).
-        Protests:
-        <a href="https://www.gdeltproject.org">The GDELT Project</a>. Air: Washington University ACAG
+        <a href="https://github.com/teamookla/ookla-open-data">Ookla open data</a>, CC BY-NC-SA 4.0). Air:
+        Washington University ACAG
         <a href="https://www.satpm.org">SatPM2.5 V6.GL.03</a> (CC BY 4.0). Climate:
         <a href="https://chelsa-climate.org">CHELSA V2.1</a> (CC BY 4.0). Flood zones: JRC Global River Flood
         Hazard Maps v2.1, Copernicus Emergency Management Service. Commute: OSRM on OpenStreetMap roads.

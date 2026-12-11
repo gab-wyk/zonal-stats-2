@@ -34,7 +34,7 @@ const noindex =
   (areaRow !== undefined && !indexable(areaRow as { data_status?: string }));
 const fullTitle =
   title === "za-stats"
-    ? "za-stats: is it safe? Know any area in South Africa before you move"
+    ? "za-stats: recorded crime, schools and services for any area in South Africa"
     : `${title} | za-stats`;
 const metaDescription = clip(description);
 const image = new URL(/^https?:/.test(ogImage) ? ogImage : url(ogImage), Astro.site).href;
@@ -51,6 +51,7 @@ const nav = [
   { href: url("finder/"), label: "Area finder" },
   { href: url("rankings/"), label: "Rankings" },
   { href: url("compare/"), label: "Compare" },
+  { href: url("map/"), label: "Map" },
   { href: url("agents/"), label: "For agents" },
 ];
 const isHome = current === url("");
@@ -140,7 +141,6 @@ const isHome = current === url("");
         <div>
           <nav aria-label="Footer" class="footer-links">
             <a href={url("province/")}>Areas by province</a>
-            <a href={url("analysis/")}>National insights</a>
             <a href={url("agents/")}>For estate agents</a>
             <a href={url("about/")}>Sources and methods</a>
             <a href={url("licences/")}>Data licences</a>

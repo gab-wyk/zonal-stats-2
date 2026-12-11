@@ -97,6 +97,7 @@ for (const path of [
   "./rankings/cape-town/",
   "./agents/",
   "./finder/",
+  "./map/",
   "./area/sea-point/embed/",
   "./privacy/",
   "./licences/",
@@ -239,8 +240,8 @@ test("pages carry share cards and the right index rules", async ({ page }) => {
 test("area page answers the common questions and links to its report", async ({ page }) => {
   await page.goto("./area/sea-point/");
   await expect(page.getByRole("heading", { name: "Questions about Sea Point" })).toBeVisible();
-  await page.getByText("Is Sea Point safe?").click();
-  await expect(page.getByText(/Violent crime \(murder/)).toBeVisible();
+  await page.getByText("How much crime is recorded in Sea Point?").click();
+  await expect(page.getByText(/Recorded violent crime \(murder/)).toBeVisible();
   await page.getByRole("link", { name: "Printable report" }).click();
   await expect(page).toHaveURL(/area\/sea-point\/report\/$/);
   await expect(page.getByRole("button", { name: "Print / Save as PDF" })).toBeVisible();
@@ -262,9 +263,10 @@ test("the shortlist follows you from an area to the home page and compare", asyn
 test("rankings and agents pages render", async ({ page }) => {
   await page.goto("./rankings/cape-town/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cape Town: areas ranked");
-  await expect(page.getByRole("heading", { name: "Lowest violent crime" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lowest recorded violent crime" })).toBeVisible();
   await page.goto("./agents/");
-  await expect(page.getByRole("heading", { name: "Pricing" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Free in beta" })).toBeVisible();
+  await expect(page.getByText(/R249|Coming soon/)).toHaveCount(0);
 });
 
 test("area finder ranks areas for a preset and keeps it in the URL", async ({ page }) => {
@@ -319,7 +321,7 @@ test("search finds every Soweto area and shows the area page's words", async ({ 
   await expect(page.locator(".result-group")).toContainText("Soweto is covered by");
   await expect(page.locator(".results").getByRole("link", { name: /Moroka/ })).toBeVisible();
   await expect(page.locator(".result").first()).toContainText(
-    /Violent crime (very low|low|average|high|very high)/,
+    /Violent crime (well below|below|about|above|well above) the SA rate/,
   );
   await expect(page.locator(".results")).not.toContainText(/Critical|Elevated|Moderate/);
 });
@@ -348,8 +350,11 @@ test("the finder asks where first and says when its data fails", async ({ page }
   await expect(page.locator("#finder-status")).toContainText("didn't load");
 });
 
-test("home page map has a measure picker and a key", async ({ page }) => {
+test("the map page has a measure picker and a key; the home page links to it", async ({ page }) => {
   await page.goto("./");
+  await expect(page.locator(".zmap-explore")).toHaveCount(0);
+  await expect(page.locator('main a[href$="/map/"]').first()).toBeVisible();
+  await page.goto("./map/");
   const pick = page.getByLabel("Colour areas by");
   await expect(pick).toHaveValue("rate");
   await expect(pick.locator("optgroup")).toHaveCount(2);
