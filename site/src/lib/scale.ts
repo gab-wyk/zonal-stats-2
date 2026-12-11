@@ -57,6 +57,24 @@ export function xsaBand(index: number, murderAboveSA = false): Band {
   if (murderAboveSA && b < 2) b = 2;
   return b as Band;
 }
+/** A ratio at or above this, printed beside a crime word, means the word may not say "below". */
+export const SHOWN_HIGH = 1.25;
+
+/**
+ * Word and number never contradict: a crime word reads "Below" or "Well below the SA rate" only when no
+ * crime it shows (10 or more cases) is at 1.25× the SA rate or more, and, for break-ins, only when home
+ * burglary reads under the SA rate (below 1,0× as printed). Otherwise it reads "About the SA rate". Only lifts a band, never lowers it.
+ */
+export function consistentBand(b: Band, ratios: CrimeRatio[], kind: "violent" | "property"): Band {
+  if (b >= 2) return b;
+  const high = ratios.some((r) => !few(r) && r.ratio >= SHOWN_HIGH);
+  // As printed: 0.96 reads "1,0×", which is not below the SA rate.
+  const burglary =
+    kind === "property" &&
+    ratios.some((r) => r.key === "burglary-residential" && Math.round(r.ratio * 10) >= 10);
+  return high || burglary ? 2 : b;
+}
+
 export const bandWord = (b: Band | number): string => XSA_WORDS[Math.max(0, Math.min(4, b))]!;
 export const bandTone = (b: Band | number): Tone => (b <= 1 ? "good" : b === 2 ? "fair" : "poor");
 /** Meter level, 0-4, further right is better: well below the SA rate fills all five. */
@@ -81,12 +99,22 @@ export interface CrimeRatio {
 export const MIN_CASES_FOR_RATIO = 10;
 
 const few = (c: CrimeRatio) => c.count !== null && c.count < MIN_CASES_FOR_RATIO;
+const cases = (n: number) => `${n} ${n === 1 ? "case" : "cases"}`;
+/**
+ * "murder 1,2×", or "murder 3 cases" when too few for a ratio. Murder at or above the SA rate is never
+ * hidden behind a small count: its smoothed ratio is the one the murder guard uses, so it is shown with
+ * the count, "murder 1,7× (6 cases)".
+ */
 const one = (c: CrimeRatio) =>
-  few(c) ? `${c.label} ${c.count} ${c.count === 1 ? "case" : "cases"}` : `${c.label} ${ratioText(c.ratio)}`;
+  !few(c)
+    ? `${c.label} ${ratioText(c.ratio)}`
+    : c.key === "murder" && c.ratio >= 1
+      ? `${c.label} ${ratioText(c.ratio)} (${cases(c.count!)})`
+      : `${c.label} ${cases(c.count!)}`;
 /** "Recorded: a, b the SA rate"; "the SA rate" only follows a ratio. */
 function note(list: CrimeRatio[]): string {
   if (!list.length) return "";
-  return `Recorded: ${list.map(one).join(", ")}${few(list.at(-1)!) ? "" : " the SA rate"}`;
+  return `Recorded: ${list.map(one).join(", ")}${/×$/.test(one(list.at(-1)!)) ? " the SA rate" : ""}`;
 }
 
 /**
@@ -109,8 +137,22 @@ export function propertyNote(ratios: CrimeRatio[]): string {
 
 // ---- the visitor caveat -----------------------------------------------------------------------
 
-/** Any rated crime at this many times the SA rate per resident or more triggers the visitor caveat. */
+/** A visitor crime at this many times the SA rate per resident or more can trigger the visitor caveat. */
 export const VISITOR_RATIO = 5;
+/**
+ * Crimes that fall on whoever is passing through: cars parked by visitors, street and shop robberies,
+ * hijackings on busy roads. Murder, rape, serious assault and home burglary fall mostly on residents, so
+ * they can never trigger the caveat: a high murder rate is residents' risk, not an artefact of visitors.
+ */
+export const VISITOR_CRIMES = ["theft-from-motor-vehicle", "robbery-aggravating", "carjacking"] as const;
+/** Crimes against the person that residents bear at home: the contrast the visitor crime must clear. */
+export const RESIDENT_CRIMES = ["murder", "rape", "assault-gbh"] as const;
+/**
+ * The visitor crime must be at least this many times the area's highest resident-crime ratio. A township
+ * where carjacking is 9.7× and murder 2.9× (Lingelethu West) fails it: crime there is high across the board,
+ * and residents bear it. A beachfront where theft from cars is 35× and murder 0.4× (Sea Point) passes it.
+ */
+export const VISITOR_CONTRAST = 4;
 
 export interface VisitorFacts {
   nonres: Nonresidential | null;
@@ -123,24 +165,43 @@ export interface VisitorFacts {
 }
 
 export type VisitorReason =
-  { kind: "nonres"; nonres: Nonresidential } | { kind: "ratio"; crime: CrimeRatio } | { kind: "light" };
+  | { kind: "nonres"; nonres: Nonresidential }
+  | {
+      kind: "ratio";
+      crime: CrimeRatio;
+      /** The highest of murder, rape and serious assault against the SA rate. */
+      resident: number;
+    }
+  | { kind: "light" };
 
 /**
  * The visitor caveat, mechanically. An area's crime per resident overstates residents' own risk when far
  * more people pass through than live there. The caveat shows when any of these holds, checked in order:
  * 1. the area is a business district, harbour, airport or busy commercial area (pipeline flags.py);
- * 2. any one of the seven rated crimes is recorded at 5× the SA rate per resident or more (with at least
- *    10 cases), which residents alone rarely produce;
- * 3. it is in the brightest fifth of areas at night but below the 60th percentile for residential density.
+ * 2. a visitor crime (theft from cars, armed robbery, carjacking) is recorded at 5× the SA rate per
+ *    resident or more, on at least 10 cases, AND at least 4× the area's highest ratio for murder, rape and
+ *    serious assault, so the excess is not crime residents themselves bear;
+ * 3. it is in the brightest fifth of areas at night but below the 60th percentile for residential density,
+ *    and murder, rape and serious assault are each below twice the SA rate.
  * Published on the about page. Pure; unit-tested.
  */
 export function visitorReason(f: VisitorFacts): VisitorReason | null {
   if (f.nonres) return { kind: "nonres", nonres: f.nonres };
+  const resident = Math.max(
+    0,
+    ...f.ratios.filter((r) => (RESIDENT_CRIMES as readonly string[]).includes(r.key)).map((r) => r.ratio),
+  );
   const top = f.ratios
-    .filter((r) => r.ratio >= VISITOR_RATIO && (r.count === null || r.count >= MIN_CASES_FOR_RATIO))
+    .filter(
+      (r) =>
+        (VISITOR_CRIMES as readonly string[]).includes(r.key) &&
+        r.ratio >= VISITOR_RATIO &&
+        r.ratio >= VISITOR_CONTRAST * resident &&
+        (r.count === null || r.count >= MIN_CASES_FOR_RATIO),
+    )
     .sort((a, b) => b.ratio - a.ratio)[0];
-  if (top) return { kind: "ratio", crime: top };
-  if ((f.lightPct ?? 0) >= 80 && (f.densityPct ?? 100) < 60) return { kind: "light" };
+  if (top) return { kind: "ratio", crime: top, resident };
+  if ((f.lightPct ?? 0) >= 80 && (f.densityPct ?? 100) < 60 && resident < 2) return { kind: "light" };
   return null;
 }
 

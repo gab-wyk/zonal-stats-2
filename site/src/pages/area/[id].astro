@@ -287,7 +287,7 @@ const jsonLd = {
     </button>
   </div>
   {card.visitor && (
-    <p class="caveat">
+    <p class="caveat" data-visitor>
       <strong>Visitors and commuters.</strong> {visitorText(s.name, card.visitor)}
       {st.nonres ? " The area is left out of rankings and the finder." : ""}{" "}
       <a href={`${url("about/")}#visitors`}>The rule</a>

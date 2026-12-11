@@ -8,6 +8,7 @@ import {
   MIN_RANKED_RESIDENTS,
   MIN_RATED_RESIDENTS,
   MIN_RATED_SCHOOLS,
+  VISITOR_CONTRAST,
   VISITOR_RATIO,
   XSA_EDGES,
   XSA_WORDS,
@@ -75,8 +76,9 @@ const jsonLd = {
       32). It is still shown in each area's table of every category. SAPS published commercial crime
       separately from 2015/16, so headline totals start that year. Crimes found through police action, such as
       drug possession, are shown per area but left out of the headline total, because they measure police
-      activity as much as crime. The tested ten-year trends and the 12-month comparison use SAPS's published
-      17-crime total on its annual basis, unchanged, so they can be reproduced from the published files.
+      activity as much as crime. The tested ten-year trends and the 12-month comparison are computed on
+      exactly the series the charts draw (this headline total, one basis per year), so a printed trend can be
+      recomputed from the points beside it.
     </p>
 
     <h2>Years</h2>
@@ -204,15 +206,21 @@ const jsonLd = {
         the area is a business district, harbour, airport or busy commercial area (flagged in the data);
       </li>
       <li>
-        any one of the seven rated crimes (murder, rape, armed robbery, serious assault, carjacking, home
-        burglary, theft from cars) is recorded at {VISITOR_RATIO}× the SA rate per resident or more, on at
-        least {MIN_CASES_FOR_RATIO} cases;
+        a crime that falls on people passing through (theft from cars, armed robbery or carjacking) is
+        recorded at {VISITOR_RATIO}× the SA rate per resident or more, on at least {MIN_CASES_FOR_RATIO}{" "}
+        cases, <em>and</em> at least {VISITOR_CONTRAST} times the area's highest ratio for murder, rape and
+        serious assault;
       </li>
       <li>
         the area is in the brightest fifth of areas at night but below the 60th percentile for residential
-        density.
+        density, and murder, rape and serious assault are each below twice the SA rate.
       </li>
     </ol>
+    <p>
+      Murder, rape, serious assault and home burglary never trigger the note: they fall mostly on residents,
+      so a high rate is residents' own risk. Where crime against the person is high too, as in many dense
+      townships, there is no note, because the figures do not overstate what residents face.
+    </p>
     <p>The note names which test it met, for example the crime and its ratio.</p>
 
     <h2 id="not-rated">Areas that are not rated</h2>

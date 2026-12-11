@@ -59,7 +59,8 @@ export function visitorText(name: string, v: VisitorReason): string {
   if (v.kind === "nonres")
     return `${name} is ${NONRES_NOTE[v.nonres]}: far more people work, shop or travel through it than live in it. ${tail}`;
   if (v.kind === "ratio")
-    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, a level residents alone rarely produce: visitors, workers and shoppers add to it. ${tail}`;
+    // Only the visitor crime is said to overstate residents' risk: never murder, rape or assault.
+    return `Recorded ${v.crime.label} is ${ratioText(v.crime.ratio)} the SA rate per resident, while murder, rape and serious assault are at most ${ratioText(v.resident)}: visitors, workers and shoppers add to ${v.crime.label}. It is counted per resident, so ${v.crime.label} reads higher than the risk to residents.`;
   return `${name} is among the brightest fifth of areas at night but not densely lived in: it draws many visitors, workers and shoppers. ${tail}`;
 }
 

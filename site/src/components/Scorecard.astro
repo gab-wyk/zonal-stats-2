@@ -35,7 +35,9 @@ const tiles = glanceTiles(station, card);
       {(!compact || x.key === "violent" || x.key === "property") && x.note && (
         <p class="score-detail">{x.note}</p>
       )}
-      {!compact && (x.lines ?? []).map((l) => <p class="score-detail muted">{l}</p>)}
+      {/* The national and city positions too (amendment d): on every surface, the embed included. */}
+      {(!compact || x.key === "violent" || x.key === "property") &&
+        (x.lines ?? []).map((l) => <p class="score-detail muted">{l}</p>)}
     </li>
   ))}
 </ul>

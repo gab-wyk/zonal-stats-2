@@ -130,18 +130,35 @@ describe("crime against the SA rate (2R)", () => {
 
 describe("the visitor rule (published on /about/#visitors)", () => {
   const base = { nonres: null, ratios: [], lightPct: 10, densityPct: 90 };
+  const cr = (key: string, ratio: number, count = 40) => ({ key, label: key, ratio, count });
   it("fires for flagged non-residential areas first", () => {
     expect(visitorReason({ ...base, nonres: "cbd" })).toEqual({ kind: "nonres", nonres: "cbd" });
   });
-  it("fires for any rated crime at 5x the SA rate or more on 10+ cases", () => {
-    const car = { key: "theft-from-motor-vehicle", label: "theft from cars", ratio: 5, count: 40 };
-    expect(visitorReason({ ...base, ratios: [car] })).toEqual({ kind: "ratio", crime: car });
+  it("fires for a visitor crime at 5x the SA rate on 10+ cases, far above crime against residents", () => {
+    // Sea Point: theft from cars 35x, murder 0.4x, rape 0.8x.
+    const car = cr("theft-from-motor-vehicle", 35.2);
+    const sea = [car, cr("murder", 0.4), cr("rape", 0.8)];
+    expect(visitorReason({ ...base, ratios: sea })).toEqual({ kind: "ratio", crime: car, resident: 0.8 });
     expect(visitorReason({ ...base, ratios: [{ ...car, ratio: 4.99 }] })).toBeNull();
     expect(visitorReason({ ...base, ratios: [{ ...car, count: 9 }] })).toBeNull();
   });
-  it("fires for bright, thinly lived-in areas", () => {
+  it("never fires on murder, rape, serious assault or home burglary, however high", () => {
+    for (const key of ["murder", "rape", "assault-gbh", "burglary-residential"])
+      expect(visitorReason({ ...base, ratios: [cr(key, 9)] }), key).toBeNull();
+  });
+  it("never fires where crime against residents is high too (dense townships)", () => {
+    // Lingelethu West: carjacking 9.7x, murder 2.9x. KwaZakhele: carjacking 5.4x, murder 4.6x.
+    expect(visitorReason({ ...base, ratios: [cr("carjacking", 9.7), cr("murder", 2.9)] })).toBeNull();
+    expect(visitorReason({ ...base, ratios: [cr("carjacking", 5.4), cr("murder", 4.6)] })).toBeNull();
+    // Philippi East: murder 5.8x, armed robbery 3.7x.
+    expect(
+      visitorReason({ ...base, ratios: [cr("murder", 5.8), cr("robbery-aggravating", 3.7)] }),
+    ).toBeNull();
+  });
+  it("fires for bright, thinly lived-in areas, unless crime against residents is high", () => {
     expect(visitorReason({ ...base, lightPct: 85, densityPct: 40 })).toEqual({ kind: "light" });
     expect(visitorReason({ ...base, lightPct: 85, densityPct: 70 })).toBeNull();
+    expect(visitorReason({ ...base, lightPct: 85, densityPct: 40, ratios: [cr("murder", 2.1)] })).toBeNull();
   });
 });
 
